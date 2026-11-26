@@ -2416,6 +2416,8 @@ def home_visit_checks() -> None:
     pending = create_user("hv-doctor-pending", "DOCTOR", doctor_status="pending")
     off = create_user("hv-doctor-off", "DOCTOR")
     hv_setup_doctor(d1, F10)
+    with engine.begin() as conn:
+        conn.execute(text("update doctor_profiles set consultation_fee = 1500 where user_id = :u"), {"u": d1})
     hv_setup_doctor(d2, BLUE_AREA)
     hv_setup_doctor(far, LAHORE)
     hv_setup_doctor(pending, F10)
@@ -2466,6 +2468,8 @@ def home_visit_checks() -> None:
     ids = [c["doctor_id"] for c in search["doctors"]]
     check("only enabled, approved doctors inside their radius are listed, nearest first", ids == [d1, d2], f"got {ids}")
     check("distance is worded as a straight line, rounded", all("straight-line" in c["distance"] for c in search["doctors"]))
+    fees = {c["doctor_id"]: c["consultation_fee"] for c in search["doctors"]}
+    check("each doctor's listed fee is shown, or null when not set", fees == {d1: 1500, d2: None}, f"got {fees}")
     check("the list shows no phone, address or coordinates", "latitude" not in json.dumps(search) and "0300" not in json.dumps(search))
 
     print("\n[hv-5] request, decline, accept")

@@ -24,6 +24,7 @@ class DemoDoctor:
     latitude: float
     longitude: float
     radius_km: float
+    fee: int  # PKR, a made-up demo fee
 
     @property
     def email(self) -> str:
@@ -39,10 +40,10 @@ class DemoDoctor:
 
 
 DOCTORS = (
-    DemoDoctor("f10", "Dr. Demo Farah", "General Physician", "F-10", 33.6938, 73.0129, 10),
-    DemoDoctor("g11", "Dr. Demo Ghazal", "General Physician", "G-11", 33.6710, 72.9930, 10),
-    DemoDoctor("bluearea", "Dr. Demo Bilal", "Dermatologist", "Blue Area", 33.7100, 73.0551, 10),
-    DemoDoctor("bahria", "Dr. Demo Basit", "Pediatrician", "Bahria Town", 33.5240, 73.1190, 25),
+    DemoDoctor("f10", "Dr. Demo Farah", "General Physician", "F-10", 33.6938, 73.0129, 10, 2000),
+    DemoDoctor("g11", "Dr. Demo Ghazal", "General Physician", "G-11", 33.6710, 72.9930, 10, 1800),
+    DemoDoctor("bluearea", "Dr. Demo Bilal", "Dermatologist", "Blue Area", 33.7100, 73.0551, 10, 2500),
+    DemoDoctor("bahria", "Dr. Demo Basit", "Pediatrician", "Bahria Town", 33.5240, 73.1190, 25, 2200),
 )
 
 

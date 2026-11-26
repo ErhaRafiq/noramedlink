@@ -36,7 +36,8 @@ export function DoctorChoices({
   return (
     <section aria-label="Doctors near you">
       <p className="text-sm text-ink-muted">
-        Choose one doctor. Your request goes to that doctor only, and they have 10 minutes to answer.
+        Choose one doctor. Your request goes to that doctor only, and they have 10 minutes to answer. The fee is the one the
+        doctor lists; nothing is paid here.
       </p>
       <ul className="mt-3 space-y-3">
         {choices.map((doctor) => (
@@ -47,6 +48,11 @@ export function DoctorChoices({
                 <p className="break-words text-xs text-ink-muted">
                   {doctor.specialty}
                   {doctor.hospital ? `, ${doctor.hospital}` : ""}
+                </p>
+                <p className="mt-1 text-sm font-medium text-ink">
+                  {doctor.consultation_fee === null
+                    ? "Consultation fee: not set by the doctor"
+                    : `Consultation fee: PKR ${doctor.consultation_fee.toLocaleString("en-PK")}`}
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                   <span>{doctor.distance}</span>

@@ -120,6 +120,7 @@ def search_doctors(
     ranked = rank(candidates, payload.location.latitude, payload.location.longitude, result.specialty or "")
     people = views._doctors(db, {r.doctor_id for r in ranked})
     availability = {c.doctor_id: c.availability for c in candidates}
+    fees = views.fees_for(db, {r.doctor_id for r in ranked})
     choices = [
         DoctorChoice(
             doctor_id=r.doctor_id,
@@ -128,6 +129,7 @@ def search_doctors(
             hospital=people[r.doctor_id].hospital,
             distance=geo.distance_label(r.distance_km),
             availability=availability[r.doctor_id],
+            consultation_fee=fees.get(r.doctor_id),
         )
         for r in ranked
         if r.doctor_id in people

@@ -1095,6 +1095,8 @@ export type HomeVisitChoice = {
   /** "straight-line distance, about 3 km" */
   distance: string;
   availability: "now" | "soon";
+  /** The doctor's listed fee in PKR, or null when they have not set one. Information only: nothing is paid here. */
+  consultation_fee: number | null;
 };
 
 export type HomeVisitSummary = { findings: string; advice: string; follow_up: string };

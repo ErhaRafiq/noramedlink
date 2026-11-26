@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Search, Send } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
@@ -33,6 +33,7 @@ export function RequestForm({
   const [address, setAddress] = useState("");
   const [mode, setMode] = useState<"auto" | "choose">("auto");
   const [showErrors, setShowErrors] = useState(false);
+  const summaryRef = useRef<HTMLDivElement>(null);
 
   const answered = questions.every((q) => answers[q.id] !== undefined);
   const anyYes = questions.some((q) => answers[q.id] === true);
@@ -60,7 +61,11 @@ export function RequestForm({
     if (busy) return;
     setShowErrors(true);
     const payload = check();
-    if (!ready || !payload) return;
+    if (!ready || !payload) {
+      // The missing parts can be far above the button: bring the list of them into view.
+      window.setTimeout(() => summaryRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
+      return;
+    }
     if (mode === "choose") void request.search(payload);
     else void request.send({ ...payload, mode: "auto", phone: phone.trim(), address_text: address.trim() });
   }
@@ -129,6 +134,20 @@ export function RequestForm({
           ))}
         </div>
       </fieldset>
+      {showErrors && !ready ? (
+        <div ref={summaryRef}>
+          <Alert tone="error" title={mode === "choose" ? "Before we can search for doctors" : "Before we can send the request"}>
+            <ul className="list-disc pl-5">
+              {Object.values(problems)
+                .filter(Boolean)
+                .map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              {anyYes ? <li>You answered Yes to a safety question: this may be an emergency, so call 1122.</li> : null}
+            </ul>
+          </Alert>
+        </div>
+      ) : null}
       {request.error ? <Alert tone="error">{request.error}</Alert> : null}
       <Button
         type="submit"

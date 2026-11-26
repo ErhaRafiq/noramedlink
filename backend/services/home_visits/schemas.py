@@ -82,6 +82,7 @@ class DoctorChoice(BaseModel):
     hospital: str | None
     distance: str  # "straight-line distance, about 3 km"
     availability: Literal["now", "soon"]
+    consultation_fee: int | None  # the doctor's listed fee in PKR; None when the doctor has not set one
 
 
 class DoctorPublic(BaseModel):

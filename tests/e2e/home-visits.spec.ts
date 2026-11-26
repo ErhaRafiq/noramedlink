@@ -144,7 +144,20 @@ test.describe("home visits: the patient's page", () => {
     await expect(page.getByText("Location typed by you.")).toBeVisible();
     // Without a location a request cannot be sent: after typing it and clearing nothing else, the form still asks for the rest.
     await page.getByRole("button", { name: "Send request" }).click();
-    await expect(page.getByText("Describe the problem in a few words.")).toBeVisible();
+    await expect(page.getByText("Describe the problem in a few words.").first()).toBeVisible();
+  });
+
+  test("searching with parts missing lists what is missing next to the button", async ({ page }) => {
+    await signInAs(page, fixtures().users.patientHomeA);
+    await page.goto("/emergency");
+    await expect(page.getByLabel("What is the problem?")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("radio", { name: /I will choose a doctor/ }).check();
+    await page.getByRole("button", { name: "Find doctors near me" }).click();
+    const summary = page.getByRole("alert").filter({ hasText: "Before we can search for doctors" });
+    await expect(summary).toBeVisible();
+    await expect(summary.getByText("Describe the problem in a few words.")).toBeVisible();
+    await expect(summary.getByText("Answer every safety question.")).toBeVisible();
+    await expect(summary.getByText("Add your location first.")).toBeVisible();
   });
 
   test("a request cannot be sent without a location", async ({ page }) => {
@@ -153,7 +166,7 @@ test.describe("home visits: the patient's page", () => {
     await expect(page.getByLabel("What is the problem?")).toBeVisible({ timeout: 30_000 });
     await fillRequest(page);
     await page.getByRole("button", { name: "Send request" }).click();
-    await expect(page.getByText("Add your location first.")).toBeVisible();
+    await expect(page.getByText("Add your location first.").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Your home visit" })).toHaveCount(0);
   });
 
@@ -215,6 +228,7 @@ test.describe("home visits: the patient's page", () => {
     await expect(list.getByText(fixtures().users.doctorHomeVisit.fullName)).toBeVisible({ timeout: 30_000 });
     await expect(list.getByText(/straight-line distance, (about|less than)/)).toBeVisible();
     await expect(list.getByText("Available now")).toBeVisible();
+    await expect(list.getByText(/Consultation fee: (PKR [\d,]+|not set by the doctor)/)).toBeVisible();
     await expect(list.getByText(/road|minutes away|ETA/i)).toHaveCount(0);
     await list.getByRole("button", { name: /^Send the request to / }).click();
 

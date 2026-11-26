@@ -58,11 +58,11 @@ def seed() -> None:
             conn.execute(
                 text(
                     "insert into doctor_profiles (user_id, pmdc_number, specialization, hospital_name, verification_status, "
-                    "consultation_modes, city, home_visits_enabled, service_radius_km, base_latitude, base_longitude) "
-                    "values (:u, :pmdc, :spec, :hosp, 'approved', 'in_clinic,home', 'Islamabad', true, :r, :la, :lo)"
+                    "consultation_modes, city, home_visits_enabled, service_radius_km, base_latitude, base_longitude, consultation_fee) "
+                    "values (:u, :pmdc, :spec, :hosp, 'approved', 'in_clinic,home', 'Islamabad', true, :r, :la, :lo, :fee)"
                 ),
                 {"u": user_id, "pmdc": doctor.pmdc, "spec": doctor.specialty, "hosp": HOSPITAL, "r": doctor.radius_km,
-                 "la": doctor.latitude, "lo": doctor.longitude},
+                 "la": doctor.latitude, "lo": doctor.longitude, "fee": doctor.fee},
             )
             for weekday in range(7):
                 conn.execute(

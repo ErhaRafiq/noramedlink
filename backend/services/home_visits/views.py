@@ -48,6 +48,15 @@ def _doctors(db: Session, ids: set[int]) -> dict[int, DoctorPublic]:
     return {i: DoctorPublic(id=i, name=n, specialty=s, hospital=h) for i, n, s, h in rows}
 
 
+def fees_for(db: Session, ids: set[int]) -> dict[int, int | None]:
+    """The consultation fee each doctor has listed (whole PKR), None when not set. Shown for information only."""
+    if not ids:
+        return {}
+    return dict(
+        db.query(DoctorProfile.user_id, DoctorProfile.consultation_fee).filter(DoctorProfile.user_id.in_(ids)).all()
+    )
+
+
 def patient_views(db: Session, requests: list[HomeVisitRequest]) -> list[PatientVisit]:
     ids = [r.id for r in requests]
     counts: dict[int, int] = {}
