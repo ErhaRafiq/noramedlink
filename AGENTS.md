@@ -125,7 +125,7 @@ The app needs **two terminals running at the same time**: backend and frontend.
 | Screenshots for review | `npm run screenshots` (dev server running; uses the installed Microsoft Edge) |
 | Phone overflow check | `node scripts/find-overflow.mjs http://localhost:3000/<page>` (lists elements wider than 390px) |
 | Backend smoke tests | `$env:HF_HUB_OFFLINE="1"; backend\venv\Scripts\python.exe backend\test_quick.py` |
-| Demo home-visit doctors | `backend\venv\Scripts\python.exe scripts\home_visit_demo.py seed` (then `status`, `remove`); four `[DEMO]` doctors on a local database; set `DEMO_DOCTOR_PASSWORD` first to be able to sign in as one |
+| Demo home-visit doctors | `backend\venv\Scripts\python.exe scripts\home_visit_demo.py seed` (then `status`, `remove`); sixteen `[DEMO]` doctors across Islamabad, PMDC-verified badge with a note that they were never checked on the register; local database only unless you add `--remote` (for example Neon); set `DEMO_DOCTOR_PASSWORD` first to be able to sign in as one |
 | Migration state | `cd backend; .\venv\Scripts\python.exe -m alembic current` |
 | Query counts (N+1) | `$env:DISABLE_PAID_SERVICES="1"; backendenv\Scripts\python.exe tests\query_count_test.py` (local database only; fails if any list endpoint runs more SQL with 15 rows than with 3) |
 | Schema drift check | `cd backend; .\venv\Scripts\python.exe -m alembic check` (must report no new operations) |

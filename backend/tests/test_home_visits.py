@@ -476,7 +476,8 @@ from services.home_visits import demo_data  # noqa: E402
 
 
 def test_demo_doctors_are_labelled_valid_and_resolve_to_home_visit_specialties():
-    assert len(demo_data.DOCTORS) == 4 and len({d.key for d in demo_data.DOCTORS}) == 4
+    assert len(demo_data.DOCTORS) == 16 and len({d.key for d in demo_data.DOCTORS}) == 16
+    assert len({d.area for d in demo_data.DOCTORS}) == 16 and len({d.full_name for d in demo_data.DOCTORS}) == 16
     for doctor in demo_data.DOCTORS:
         assert (
             doctor.full_name.startswith("[DEMO] ")
@@ -486,7 +487,25 @@ def test_demo_doctors_are_labelled_valid_and_resolve_to_home_visit_specialties()
         assert geo.validate_coordinates(doctor.latitude, doctor.longitude)
         assert 1 <= doctor.radius_km <= 50
         assert suitability.is_suitable(suitability.specialty_of(doctor.specialty))
-    assert {d.area for d in demo_data.DOCTORS} == {"F-10", "G-11", "Blue Area", "Bahria Town"}
+    assert {
+        "F-6",
+        "F-7",
+        "F-8",
+        "F-10",
+        "F-11",
+        "G-6",
+        "G-9",
+        "G-10",
+        "G-11",
+        "G-13",
+        "I-8",
+        "I-10",
+        "E-11",
+        "Blue Area",
+        "DHA Phase 2",
+        "Bahria Town",
+    } == {d.area for d in demo_data.DOCTORS}
+    assert all(d.fee > 0 for d in demo_data.DOCTORS) and "not checked" in demo_data.PMDC_NOTE
 
 
 def test_only_accounts_matching_both_the_email_and_the_name_are_demo_accounts():
@@ -497,14 +516,26 @@ def test_only_accounts_matching_both_the_email_and_the_name_are_demo_accounts():
     assert not demo_data.is_demo_account("demo-homevisit-x@gmail.com", doctor.full_name)
 
 
-def test_a_patient_at_f10_is_matched_to_the_nearer_general_physicians_first():
+def test_a_patient_at_f10_is_offered_nearby_general_physicians_nearest_first_and_never_a_specialist():
     candidates = [
         Candidate(i, d.specialty, d.latitude, d.longitude, d.radius_km, AVAILABLE_NOW)
         for i, d in enumerate(demo_data.DOCTORS, start=1)
     ]
+    by_id = dict(enumerate(demo_data.DOCTORS, start=1))
     ranked = matching.rank(candidates, 33.6940, 73.0130, "General Physician")
-    assert [r.doctor_id for r in ranked][:2] == [
-        1,
-        2,
-    ]  # F-10 then G-11; the dermatologist and pediatrician are not offered
-    assert {r.doctor_id for r in ranked} == {1, 2}
+    assert len(ranked) >= 4  # several options, as in a ride-hailing list
+    assert all(by_id[r.doctor_id].specialty == "General Physician" for r in ranked)
+    assert by_id[ranked[0].doctor_id].area == "F-10"  # the doctor in the same sector comes first
+    distances = [r.distance_km for r in ranked]
+    assert distances == sorted(distances)  # equal scores otherwise, so nearer is first
+    assert all(r.distance_km <= by_id[r.doctor_id].radius_km for r in ranked)
+
+
+def test_every_demo_area_of_islamabad_has_at_least_one_doctor_in_range_of_its_own_centre():
+    candidates = [
+        Candidate(i, d.specialty, d.latitude, d.longitude, d.radius_km, AVAILABLE_NOW)
+        for i, d in enumerate(demo_data.DOCTORS, start=1)
+    ]
+    for d in demo_data.DOCTORS:
+        reachable = matching.rank(candidates, d.latitude, d.longitude, "General Physician")
+        assert reachable, d.area  # a patient standing in any seeded area gets at least one option

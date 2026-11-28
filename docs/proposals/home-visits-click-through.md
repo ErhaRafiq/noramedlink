@@ -4,7 +4,7 @@ Run the backend with `DISABLE_PAID_SERVICES=1`, then `npm run dev` and open http
 You need a patient, a doctor, and the demo doctors if you want matching without setting a doctor up by hand.
 
 ## Set up (once)
-1. `backend\venv\Scripts\python.exe scripts\home_visit_demo.py seed` creates four `[DEMO]` doctors (F-10, G-11, Blue Area, Bahria Town). To sign in as one, set `$env:DEMO_DOCTOR_PASSWORD` first and use `demo-homevisit-f10@example.test` (or g11, bluearea, bahria).
+1. `backend\venv\Scripts\python.exe scripts\home_visit_demo.py seed` creates sixteen `[DEMO]` doctors across Islamabad (F-6 to I-10, E-11, Blue Area, DHA, Bahria Town), each with a made-up fee. Add `--remote` to seed a database that is not on this computer (for example Neon). To sign in as one, set `$env:DEMO_DOCTOR_PASSWORD` first and use `demo-homevisit-f10@example.test` (or g11, bluearea, bahria).
 2. Or use your own doctor: sign in, open **My profile**, scroll to **Visiting patients at home**, tick **I take home visits**, set a radius (for example 10), press **Use my current location** (or **Type latitude and longitude instead**, for example 33.6938 and 73.0129), **Save**. Switching it on without a location says so.
 
 ## Patient (open /emergency)
