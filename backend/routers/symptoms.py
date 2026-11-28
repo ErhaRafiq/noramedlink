@@ -50,7 +50,7 @@ def check_symptoms(
         )
 
     suggestions = checker.suggest_specialties(payload.text)
-    directory = verified_directory(db)
+    directory = verified_directory(db, specialty_aliases=sorted({a for s in suggestions for a in s.aliases}))
     session.specialty = suggestions[0].specialty
     db.add(session)
     db.commit()

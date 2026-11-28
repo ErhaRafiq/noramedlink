@@ -57,6 +57,13 @@ def fees_for(db: Session, ids: set[int]) -> dict[int, int | None]:
     )
 
 
+def profiles_for(db: Session, ids: set[int]) -> dict[int, DoctorProfile]:
+    """The doctors' profiles, one query: gender, home-visit fee, PMDC badge and demo marker for the choice list."""
+    if not ids:
+        return {}
+    return {p.user_id: p for p in db.query(DoctorProfile).filter(DoctorProfile.user_id.in_(ids))}
+
+
 def patient_views(db: Session, requests: list[HomeVisitRequest]) -> list[PatientVisit]:
     ids = [r.id for r in requests]
     counts: dict[int, int] = {}

@@ -57,6 +57,7 @@ def candidates(db: Session, now: datetime) -> list[Candidate]:
             radius_km=profile.service_radius_km,
             availability=availability_state([(w.weekday, w.start_time, w.end_time) for w in windows[user.id]], now),
             busy=user.id in busy,
+            gender=profile.gender,
         )
         for user, profile in rows
     ]

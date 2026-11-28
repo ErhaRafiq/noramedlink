@@ -117,10 +117,17 @@ def search_doctors(
         return stop
     now = clock.now()
     candidates = repository.candidates(db, now)
-    ranked = rank(candidates, payload.location.latitude, payload.location.longitude, result.specialty or "")
+    ranked = rank(
+        candidates,
+        payload.location.latitude,
+        payload.location.longitude,
+        result.specialty or "",
+        gender=payload.doctor_gender,
+    )
     people = views._doctors(db, {r.doctor_id for r in ranked})
     availability = {c.doctor_id: c.availability for c in candidates}
     fees = views.fees_for(db, {r.doctor_id for r in ranked})
+    profiles = views.profiles_for(db, {r.doctor_id for r in ranked})
     choices = [
         DoctorChoice(
             doctor_id=r.doctor_id,
@@ -130,9 +137,13 @@ def search_doctors(
             distance=geo.distance_label(r.distance_km),
             availability=availability[r.doctor_id],
             consultation_fee=fees.get(r.doctor_id),
+            home_visit_fee=profiles[r.doctor_id].home_visit_fee,
+            gender=profiles[r.doctor_id].gender,
+            pmdc_verified=profiles[r.doctor_id].pmdc_verified,
+            is_demo=profiles[r.doctor_id].is_demo,
         )
         for r in ranked
-        if r.doctor_id in people
+        if r.doctor_id in people and r.doctor_id in profiles
     ]
     return Outcome(outcome="doctors", doctors=choices, specialty=result.specialty)
 
@@ -154,7 +165,11 @@ def create_request(
         raise HTTPException(status_code=422, detail="Choose a doctor, or use automatic matching.")
     now = clock.now()
     ranked = rank(
-        repository.candidates(db, now), payload.location.latitude, payload.location.longitude, result.specialty or ""
+        repository.candidates(db, now),
+        payload.location.latitude,
+        payload.location.longitude,
+        result.specialty or "",
+        gender=payload.doctor_gender,
     )
     try:
         visit = workflow.create(db, current_user, payload, result.specialty or "", ranked, now)
@@ -209,6 +224,7 @@ def _settings_out(profile: DoctorProfile) -> SettingsOut:
         radius_km=profile.service_radius_km,
         latitude=profile.base_latitude,
         longitude=profile.base_longitude,
+        home_visit_fee=profile.home_visit_fee,
         note=LOCATION_NOTE,
     )
 
@@ -229,7 +245,13 @@ def put_settings(payload: SettingsIn, current_user: User = Depends(require_docto
             raise HTTPException(status_code=422, detail=str(exc)) from None
     try:
         profile = workflow.save_settings(
-            db, _profile(db, current_user), payload.enabled, payload.radius_km, payload.latitude, payload.longitude
+            db,
+            _profile(db, current_user),
+            payload.enabled,
+            payload.radius_km,
+            payload.latitude,
+            payload.longitude,
+            payload.home_visit_fee,
         )
     except workflow.VisitError as exc:
         raise _refuse(exc) from None

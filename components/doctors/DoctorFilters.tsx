@@ -2,7 +2,7 @@ import { Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ALL_SPECIALTIES, type useDoctorDirectory } from "@/hooks/doctors/use-doctor-directory";
-import type { ConsultationMode, DoctorSort } from "@/lib/types";
+import type { ConsultationMode, DoctorGender, DoctorSort } from "@/lib/types";
 
 type Directory = ReturnType<typeof useDoctorDirectory>;
 
@@ -59,6 +59,14 @@ export function DoctorFilters({ directory }: { directory: Directory }) {
         <label className="block">
           <span className="sr-only">Maximum fee in PKR</span>
           <input type="number" inputMode="numeric" min={0} value={filters.maxFee} onChange={(event) => filters.setMaxFee(event.target.value)} placeholder="Max fee (PKR)" className="form-field" />
+        </label>
+        <label className="block">
+          <span className="sr-only">Doctor&apos;s gender</span>
+          <select value={filters.gender} onChange={(event) => filters.setGender(event.target.value as DoctorGender | "")} className="form-field">
+            <option value="">Any gender</option>
+            <option value="female">Female doctor</option>
+            <option value="male">Male doctor</option>
+          </select>
         </label>
         <label className="block">
           <span className="sr-only">Minimum rating</span>

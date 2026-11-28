@@ -14,6 +14,17 @@ export const PMDC_REGISTER_URL = "https://pmdc.pk/";
 const PREFIX = /^(?:(?:PM\s*&\s*DC|PM\s*AND\s*DC|PMDC|PMC|REGISTRATION|REGD?|NUMBER|NO|NUM|ID)\b[\s.:#/-]*)+/;
 const NUMBER = /^([0-9]{1,7})\s*[-/\s]?\s*([A-Z]{1,3})$/;
 
+/** Numbers from 9,900,000 up are reserved for demo accounts (7 digits: the register has none), so no signup may use one. */
+export const PMDC_DEMO_RESERVED_FROM = 9_900_000;
+export const PMDC_DEMO_RESERVED_HELP =
+  "That number is in the range reserved for demo accounts, so it cannot be used to sign up. Enter the number printed on your PMDC certificate.";
+
+/** True for a registration number in the range reserved for demo accounts. */
+export function isReservedPmdc(raw: string): boolean {
+  const normalized = normalizePmdc(raw);
+  return normalized !== null && parseInt(normalized.split("-")[0], 10) >= PMDC_DEMO_RESERVED_FROM;
+}
+
 /** The number in the form the register searches on ("12345-P"), or null when it does not fit. */
 export function normalizePmdc(raw: string): string | null {
   const dashed = raw.replace(/[‐-—−]/g, "-").toUpperCase().split(/\s+/).filter(Boolean).join(" ");

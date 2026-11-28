@@ -1,5 +1,6 @@
 import { UserRound } from "lucide-react";
 
+import { PmdcBadge } from "@/components/doctors/PmdcBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -47,12 +48,16 @@ export function DoctorChoices({
                 <p className="break-words text-sm font-semibold text-ink">{doctor.name}</p>
                 <p className="break-words text-xs text-ink-muted">
                   {doctor.specialty}
+                  {doctor.gender ? ` · ${doctor.gender === "female" ? "Female" : "Male"} doctor` : ""}
                   {doctor.hospital ? `, ${doctor.hospital}` : ""}
                 </p>
+                <PmdcBadge verified={doctor.pmdc_verified} demo={doctor.is_demo} className="mt-1" />
                 <p className="mt-1 text-sm font-medium text-ink">
-                  {doctor.consultation_fee === null
-                    ? "Consultation fee: not set by the doctor"
-                    : `Consultation fee: PKR ${doctor.consultation_fee.toLocaleString("en-PK")}`}
+                  {doctor.home_visit_fee !== null
+                    ? `Home-visit fee: PKR ${doctor.home_visit_fee.toLocaleString("en-PK")}`
+                    : doctor.consultation_fee !== null
+                      ? `Consultation fee: PKR ${doctor.consultation_fee.toLocaleString("en-PK")}`
+                      : "Fee: not set by the doctor"}
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                   <span>{doctor.distance}</span>

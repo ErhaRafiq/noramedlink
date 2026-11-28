@@ -1,4 +1,4 @@
-import { normalizePmdc, PMDC_FORMAT_HELP } from "@/lib/pmdc";
+import { isReservedPmdc, normalizePmdc, PMDC_DEMO_RESERVED_HELP, PMDC_FORMAT_HELP } from "@/lib/pmdc";
 import type { SignupPayload, UserRole } from "@/lib/types";
 
 export type SignupValues = {
@@ -57,6 +57,7 @@ export function validateSignup(values: SignupValues): Partial<Record<keyof Signu
   if (values.role === "doctor") {
     if (!values.pmdc_number.trim()) errors.pmdc_number = "Enter your PMDC registration number.";
     else if (normalizePmdc(values.pmdc_number) === null) errors.pmdc_number = `That number is not in a recognised form. ${PMDC_FORMAT_HELP}`;
+    else if (isReservedPmdc(values.pmdc_number)) errors.pmdc_number = PMDC_DEMO_RESERVED_HELP;
     if (!values.specialization.trim()) errors.specialization = "Enter your specialization.";
     if (!values.hospital_name.trim()) errors.hospital_name = "Enter your hospital or clinic.";
   }

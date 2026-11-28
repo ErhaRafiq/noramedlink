@@ -50,7 +50,13 @@ def _now() -> datetime:
 
 
 def eligible(user: User | None) -> bool:
-    return bool(user and user.is_active and user.is_email_verified and user.email)
+    return bool(
+        user
+        and user.is_active
+        and user.is_email_verified
+        and user.email
+        and not email_client.is_demo_address(user.email)
+    )
 
 
 def enqueue(

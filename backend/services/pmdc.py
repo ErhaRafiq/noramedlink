@@ -43,6 +43,13 @@ FORMAT_HELP = (
     "Enter the registration number as it is printed on your PMDC certificate: digits, a dash and the ending "
     f"({', '.join(SUFFIXES)}), for example {EXAMPLE} or 1815-AJK."
 )
+# Numbers from 9,900,000 up (7 digits, none of which the register has) are reserved for the demo accounts that
+# scripts/demo_dataset.py creates; no real signup may use one, and the register is never asked about one.
+DEMO_RESERVED_FROM = 9_900_000
+DEMO_RESERVED_HELP = (
+    "That number is in the range reserved for demo accounts, so it cannot be used to sign up. "
+    "Enter the number printed on your PMDC certificate."
+)
 REGISTER_URL = "https://pmdc.pk/"  # the human page: "Search for Any Doctor ... by Registration Number"
 
 # Words people put in front of the number.
@@ -67,6 +74,12 @@ def normalize_registration(raw: str | None) -> str | None:
     if suffix not in SUFFIXES or number < 1 or number > 9_999_999:  # checked after the zeros go: idempotent
         return None
     return f"{number}-{suffix}"
+
+
+def is_reserved_for_demo(raw: str | None) -> bool:
+    """True for a registration number in the range reserved for demo accounts (digits 9,900,000 and above)."""
+    normalized = normalize_registration(raw)
+    return normalized is not None and int(normalized.split("-")[0]) >= DEMO_RESERVED_FROM
 
 
 class PmdcError(Exception):
@@ -156,6 +169,7 @@ OUTCOMES = {
     "not_found": "The register does not list this number.",
     "format_invalid": "The number is not in a form the register can search (digits, a dash and a letter, like 12345-P).",
     "manual": "An administrator decided by hand.",
+    "demo": "Demo doctor: the verification was simulated by the demo seed and never checked on the register.",
 }
 
 
@@ -167,7 +181,14 @@ def check_doctor(
 ) -> str:
     """Ask the register about the doctor's number and record the answer. Returns the outcome.
 
-    Raises PmdcDisabled or PmdcUnavailable without touching the profile. The caller commits."""
+    Raises PmdcDisabled or PmdcUnavailable without touching the profile. The caller commits.
+    A demo doctor is never looked up: the register is not asked about a made-up number."""
+    if profile.is_demo:
+        profile.pmdc_outcome = "demo"
+        profile.pmdc_verified = True
+        profile.pmdc_source = profile.pmdc_source or "demo seed"
+        profile.pmdc_checked_at = profile.pmdc_checked_at or datetime.now(UTC)
+        return "demo"
     number = normalize_registration(profile.pmdc_number)
     if number is None:
         record, outcome = None, "format_invalid"
@@ -188,6 +209,7 @@ def check_doctor(
     profile.pmdc_register_name = record.name if record else None
     profile.pmdc_register_status = record.status if record else None
     profile.pmdc_note = None
+    profile.pmdc_source = "register"
     log.info("PMDC check finished: %s", outcome)
     return outcome
 
@@ -199,12 +221,15 @@ def set_by_hand(profile: DoctorProfile, verified: bool, note: str, admin_id: int
     profile.pmdc_checked_at = datetime.now(UTC)
     profile.pmdc_checked_by_id = admin_id
     profile.pmdc_note = note.strip()[:300]
+    profile.pmdc_source = "admin"
 
 
 def status_out(profile: DoctorProfile, names: dict[int, str] | None = None) -> PmdcStatusOut:
     """What an administrator sees: the number, whether it can be searched, and the last result."""
     searchable = normalize_registration(profile.pmdc_number)
-    if profile.pmdc_checked_at is None:
+    if profile.is_demo:
+        message = OUTCOMES["demo"]
+    elif profile.pmdc_checked_at is None:
         message = "Not checked yet."
     elif profile.pmdc_outcome == "manual":
         message = f"An administrator decided by hand: {profile.pmdc_note or 'no note'}"
@@ -222,6 +247,8 @@ def status_out(profile: DoctorProfile, names: dict[int, str] | None = None) -> P
         checked_at=profile.pmdc_checked_at,
         checked_by_name=(names or {}).get(profile.pmdc_checked_by_id) if profile.pmdc_checked_by_id else None,
         note=profile.pmdc_note,
+        demo=profile.is_demo,
+        source=profile.pmdc_source,
     )
 
 

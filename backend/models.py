@@ -168,6 +168,14 @@ class DoctorProfile(Base):
     service_radius_km: Mapped[float | None] = mapped_column(Float, nullable=True)
     base_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     base_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # What a patient sees when choosing a doctor for a home visit, and the demo marker. gender is "male" or "female"
+    # (a patient may ask for a female doctor); home_visit_fee is whole PKR. is_demo marks a seeded demo doctor
+    # (scripts/demo_dataset.py): its PMDC badge was simulated, and pmdc_source says where a verification came from
+    # ("register", "admin" or "demo seed"; None for rows from before this column).
+    gender: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    home_visit_fee: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=expression.false(), nullable=False)
+    pmdc_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -315,6 +323,8 @@ class HomeVisitRequest(Base):
     visit_advice: Mapped[str | None] = mapped_column(Text, nullable=True)
     visit_follow_up: Mapped[str | None] = mapped_column(Text, nullable=True)
     ended_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # "female" or "male" when the patient asked for that kind of doctor; every offer of this request respects it.
+    preferred_gender: Mapped[str | None] = mapped_column(String(10), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     en_route_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

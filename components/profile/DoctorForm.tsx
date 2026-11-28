@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { TextAreaField, TextField } from "@/components/ui/field";
+import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import type { SaveResult } from "@/hooks/profile/use-profile";
 import { cn } from "@/lib/cn";
 import type { ConsultationMode, DoctorProfile, DoctorProfileInput } from "@/lib/types";
@@ -44,6 +44,7 @@ export function DoctorForm({
   const [modes, setModes] = useState<ConsultationMode[]>(doctor.consultation_modes);
   const [fee, setFee] = useState(doctor.consultation_fee === null ? "" : String(doctor.consultation_fee));
   const [bio, setBio] = useState(doctor.bio ?? "");
+  const [gender, setGender] = useState<"" | "female" | "male">(doctor.gender ?? "");
   const [errors, setErrors] = useState<{ hospital?: string; experience?: string; fee?: string; modes?: string }>({});
   const [notice, setNotice] = useState<NoticeState>(null);
   const status = STATUS[doctor.verification_status.toLowerCase()] ?? { label: doctor.verification_status, tone: "neutral" as const };
@@ -72,6 +73,7 @@ export function DoctorForm({
       languages: languages.split(",").map((l) => l.trim()).filter(Boolean),
       consultation_modes: modes,
       consultation_fee: price,
+      gender: gender || null,
     });
     setNotice(result.ok ? { tone: "success", text: "Your doctor profile was saved." } : { tone: "error", text: result.message });
   }
@@ -94,7 +96,7 @@ export function DoctorForm({
           <TextField label="PMDC / PMC number" value={doctor.pmdc_number} readOnly hint="Only an administrator can change this number." />
           <div className="mt-2 text-xs text-ink-muted" data-testid="pmdc-status">
             {doctor.pmdc_verified ? (
-              <PmdcBadge verified checkedAt={doctor.pmdc_checked_at} />
+              <PmdcBadge verified checkedAt={doctor.pmdc_checked_at} demo={doctor.is_demo} />
             ) : doctor.pmdc_outcome && doctor.pmdc_outcome !== "manual" ? (
               <>Not PMDC verified: an administrator could not match this number on the PMDC register. Contact them if it is correct.</>
             ) : (
@@ -105,6 +107,11 @@ export function DoctorForm({
         <TextField label="Hospital or clinic" value={hospital} onChange={(e) => setHospital(e.target.value)} error={errors.hospital} />
         <TextField label="City" value={city} onChange={(e) => setCity(e.target.value)} />
         <TextAreaField label="Qualifications" rows={2} value={qualifications} onChange={(e) => setQualifications(e.target.value)} hint="For example: MBBS, FCPS (Cardiology)" wrapperClassName="sm:col-span-2" />
+        <SelectField label="Gender" value={gender} onChange={(e) => setGender(e.target.value as "" | "female" | "male")} hint="Patients can ask for a female or a male doctor for a home visit.">
+          <option value="">Prefer not to say</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+        </SelectField>
         <TextField label="Years of experience" type="number" inputMode="numeric" min={0} max={70} value={experience} onChange={(e) => setExperience(e.target.value)} error={errors.experience} />
         <TextField label="Languages" value={languages} onChange={(e) => setLanguages(e.target.value)} hint="Separate with commas: Urdu, English" />
         <TextField label="Consultation fee (PKR)" type="number" inputMode="numeric" min={200} max={100000} value={fee} onChange={(e) => setFee(e.target.value)} error={errors.fee} hint="Patients pay this online by card. Empty: they cannot pay online yet." />

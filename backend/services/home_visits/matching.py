@@ -31,6 +31,7 @@ class Candidate:
     radius_km: float | None
     availability: str = UNAVAILABLE
     busy: bool = False
+    gender: str | None = None
 
 
 @dataclass(frozen=True)
@@ -79,9 +80,16 @@ def evaluate(candidate: Candidate, lat: float, lon: float, request_specialty: st
 
 
 def rank(
-    candidates: list[Candidate], lat: float, lon: float, request_specialty: str, limit: int | None = None
+    candidates: list[Candidate],
+    lat: float,
+    lon: float,
+    request_specialty: str,
+    limit: int | None = None,
+    gender: str | None = None,
 ) -> list[Ranked]:
-    """Eligible doctors, best first: highest score, then nearest, then lowest id (so ties are stable)."""
-    found = [r for c in candidates if (r := evaluate(c, lat, lon, request_specialty))]
+    """Eligible doctors, best first: highest score, then nearest, then lowest id (so ties are stable).
+    With `gender` set (the patient asked for a female or a male doctor) only doctors of that gender are ranked."""
+    wanted = [c for c in candidates if gender is None or c.gender == gender]
+    found = [r for c in wanted if (r := evaluate(c, lat, lon, request_specialty))]
     found.sort(key=lambda r: (-r.score, r.distance_km, r.doctor_id))
     return found[:limit] if limit is not None else found

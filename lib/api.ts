@@ -624,6 +624,7 @@ export const api = {
       min_rating: search.minRating,
       sort: search.sort,
       pmdc_verified: search.pmdcVerified ? "true" : undefined,
+      gender: search.gender,
     });
     return apiRequest<AppointmentDoctor[]>(path, { signal: init?.signal });
   },

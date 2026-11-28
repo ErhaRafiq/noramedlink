@@ -155,7 +155,7 @@ export type AdminUser = {
   updatedAt: string;
 };
 
-export type PmdcOutcome = "verified" | "inactive" | "name_mismatch" | "not_found" | "format_invalid" | "manual";
+export type PmdcOutcome = "verified" | "inactive" | "name_mismatch" | "not_found" | "format_invalid" | "manual" | "demo";
 
 /** Where a doctor's PMDC verification stands (backend/services/pmdc.py). */
 export type PmdcStatus = {
@@ -174,6 +174,10 @@ export type PmdcStatus = {
   checked_by_name: string | null;
   /** The reason for a decision by hand. */
   note: string | null;
+  /** A seeded demo doctor: the verification was simulated and nothing was checked on the register. */
+  demo: boolean;
+  /** register, admin or demo seed. */
+  source: string | null;
 };
 
 export type AdminDoctor = {
@@ -416,8 +420,15 @@ export type AppointmentDoctor = {
   /** The registration number was found ACTIVE on the PMDC public register under this name. */
   pmdc_verified: boolean;
   pmdc_checked_at: string | null;
+  gender: DoctorGender | null;
+  /** Whole PKR; null: not set. */
+  home_visit_fee: number | null;
+  /** A seeded demo doctor: the PMDC badge is simulated. */
+  is_demo: boolean;
   source: "registered";
 };
+
+export type DoctorGender = "male" | "female";
 
 export type Appointment = {
   id: number;
@@ -926,6 +937,9 @@ export type DoctorProfile = {
   pmdc_verified: boolean;
   pmdc_outcome: PmdcOutcome | null;
   pmdc_checked_at: string | null;
+  gender: DoctorGender | null;
+  home_visit_fee: number | null;
+  is_demo: boolean;
 };
 
 export type PatientProfileInput = {
@@ -947,6 +961,7 @@ export type DoctorProfileInput = {
   languages: string[];
   consultation_modes: ConsultationMode[];
   consultation_fee: number | null;
+  gender: DoctorGender | null;
 };
 
 /** One bookable time: `available` is false when it is taken or too soon. */
@@ -989,6 +1004,8 @@ export type DoctorSearch = {
   sort?: DoctorSort;
   /** Only doctors found on the PMDC register. */
   pmdcVerified?: boolean;
+  /** Only female or only male doctors. */
+  gender?: DoctorGender;
 };
 
 export type FileText = {
@@ -1076,6 +1093,8 @@ export type HomeVisitCheck = {
   /** Every checklist question id with true (yes) or false (no). */
   checklist: Record<string, boolean>;
   location: HomeVisitPlace;
+  /** Only female or only male doctors; left out: any. */
+  doctor_gender?: "female" | "male";
 };
 
 export type HomeVisitCreate = HomeVisitCheck & {
@@ -1097,6 +1116,12 @@ export type HomeVisitChoice = {
   availability: "now" | "soon";
   /** The doctor's listed fee in PKR, or null when they have not set one. Information only: nothing is paid here. */
   consultation_fee: number | null;
+  /** The doctor's home-visit fee in PKR, or null when not set. */
+  home_visit_fee: number | null;
+  gender: DoctorGender | null;
+  pmdc_verified: boolean;
+  /** A seeded demo doctor: the PMDC badge is simulated. */
+  is_demo: boolean;
 };
 
 export type HomeVisitSummary = { findings: string; advice: string; follow_up: string };
@@ -1146,10 +1171,12 @@ export type HomeVisitSettings = {
   radius_km: number | null;
   latitude: number | null;
   longitude: number | null;
+  /** Whole PKR; null: not set. */
+  home_visit_fee: number | null;
   note: string;
 };
 
-export type HomeVisitSettingsInput = Pick<HomeVisitSettings, "enabled" | "radius_km" | "latitude" | "longitude">;
+export type HomeVisitSettingsInput = Pick<HomeVisitSettings, "enabled" | "radius_km" | "latitude" | "longitude" | "home_visit_fee">;
 
 /** A request waiting for this doctor's answer: no name, phone or address yet. */
 export type DoctorHomeVisitOffer = {

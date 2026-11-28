@@ -25,6 +25,8 @@ class RequestCheck(BaseModel):
     reason: str = Field(max_length=1000)
     checklist: dict[str, bool] = Field(default_factory=dict)
     location: Location
+    # "female" or "male" when the patient wants that kind of doctor; None: any. Every offer of the request respects it.
+    doctor_gender: Literal["female", "male"] | None = None
 
     @field_validator("reason")
     @classmethod
@@ -65,6 +67,7 @@ class SettingsIn(BaseModel):
     radius_km: float | None = Field(default=None, ge=1, le=50)
     latitude: float | None = None
     longitude: float | None = None
+    home_visit_fee: int | None = Field(default=None, ge=200, le=100_000)  # whole PKR; None: not set
 
 
 class SettingsOut(BaseModel):
@@ -72,6 +75,7 @@ class SettingsOut(BaseModel):
     radius_km: float | None
     latitude: float | None
     longitude: float | None
+    home_visit_fee: int | None
     note: str
 
 
@@ -83,6 +87,10 @@ class DoctorChoice(BaseModel):
     distance: str  # "straight-line distance, about 3 km"
     availability: Literal["now", "soon"]
     consultation_fee: int | None  # the doctor's listed fee in PKR; None when the doctor has not set one
+    home_visit_fee: int | None  # the doctor's home-visit fee in PKR; None when not set
+    gender: Literal["male", "female"] | None
+    pmdc_verified: bool
+    is_demo: bool  # a seeded demo doctor: the badge was simulated
 
 
 class DoctorPublic(BaseModel):

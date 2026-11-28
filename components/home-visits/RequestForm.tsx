@@ -5,7 +5,7 @@ import { Search, Send } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { TextAreaField, TextField } from "@/components/ui/field";
+import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { useLocationPicker } from "@/hooks/home-visits/use-location-picker";
 import type { useHomeVisitRequest } from "@/hooks/home-visits/use-home-visit-request";
 import type { HomeVisitCheck } from "@/lib/types";
@@ -32,6 +32,7 @@ export function RequestForm({
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [mode, setMode] = useState<"auto" | "choose">("auto");
+  const [gender, setGender] = useState<"" | "female" | "male">("");
   const [showErrors, setShowErrors] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
 
@@ -53,6 +54,7 @@ export function RequestForm({
       reason: reason.trim(),
       checklist: Object.fromEntries(questions.map((q) => [q.id, answers[q.id] === true])),
       location: picker.place,
+      ...(gender ? { doctor_gender: gender } : {}),
     };
   }
 
@@ -117,6 +119,17 @@ export function RequestForm({
         onChange={(e) => setAddress(e.target.value)}
         error={showErrors ? problems.address : ""}
       />
+      <SelectField
+        label="Doctor's gender"
+        value={gender}
+        onChange={(event) => setGender(event.target.value as "" | "female" | "male")}
+        hint="Only doctors of this gender are offered your request, and no others."
+        wrapperClassName="max-w-xs"
+      >
+        <option value="">No preference</option>
+        <option value="female">Female doctor</option>
+        <option value="male">Male doctor</option>
+      </SelectField>
       <fieldset>
         <legend className="text-sm font-medium text-slate-700">Who should come?</legend>
         <div className="mt-2 space-y-2">

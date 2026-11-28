@@ -27,8 +27,11 @@ export function DoctorCard({ doctor, canBook, onBook }: { doctor: AppointmentDoc
     <article className="flex h-full flex-col rounded-card border border-line bg-white p-5 shadow-card transition-colors hover:border-line-strong">
       <div>
         <h3 className="break-words text-base font-semibold text-ink">{doctor.name}</h3>
-        <p className="mt-0.5 text-sm font-medium text-brand-blue">{doctor.specialty}</p>
-        <PmdcBadge verified={doctor.pmdc_verified} checkedAt={doctor.pmdc_checked_at} className="mt-1.5" />
+        <p className="mt-0.5 text-sm font-medium text-brand-blue">
+          {doctor.specialty}
+          {doctor.gender ? <span className="font-normal text-ink-muted"> · {doctor.gender === "female" ? "Female" : "Male"} doctor</span> : null}
+        </p>
+        <PmdcBadge verified={doctor.pmdc_verified} checkedAt={doctor.pmdc_checked_at} demo={doctor.is_demo} className="mt-1.5" />
         <RatingSummary rating={doctor.rating} count={doctor.rating_count} className="mt-1.5" />
         <Badge tone={badge.tone} className="mt-2 max-w-full whitespace-normal text-left">
           <Clock className="mr-1 inline h-3 w-3" aria-hidden />

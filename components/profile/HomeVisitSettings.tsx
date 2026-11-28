@@ -13,7 +13,7 @@ import { ErrorState } from "@/components/ui/spinner";
 import { useHomeVisitSettings } from "@/hooks/home-visits/use-home-visit-settings";
 import { useLocationPicker } from "@/hooks/home-visits/use-location-picker";
 import { coordinatesLabel } from "@/lib/location";
-import type { HomeVisitSettings as Settings } from "@/lib/types";
+import type { HomeVisitSettings as Settings, HomeVisitSettingsInput } from "@/lib/types";
 
 /** The doctor's home-visit switch, how far they travel, and the base location requests are measured from. */
 export function HomeVisitSettings() {
@@ -30,11 +30,12 @@ function SettingsForm({
 }: {
   settings: Settings;
   saving: boolean;
-  onSave: (input: Pick<Settings, "enabled" | "radius_km" | "latitude" | "longitude">) => Promise<string | null>;
+  onSave: (input: HomeVisitSettingsInput) => Promise<string | null>;
 }) {
   const picker = useLocationPicker();
   const [enabled, setEnabled] = useState(settings.enabled);
   const [radius, setRadius] = useState(settings.radius_km === null ? "" : String(settings.radius_km));
+  const [fee, setFee] = useState(settings.home_visit_fee === null ? "" : String(settings.home_visit_fee));
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
   // A newly chosen place replaces the saved one; otherwise the saved base is kept.
@@ -49,11 +50,16 @@ function SettingsForm({
       setMessage({ tone: "error", text: "The service radius must be between 1 and 50 km." });
       return;
     }
+    const price = fee.trim() === "" ? null : Number(fee);
+    if (price !== null && (!Number.isInteger(price) || price < 200 || price > 100_000)) {
+      setMessage({ tone: "error", text: "The home-visit fee must be a whole amount from PKR 200 to PKR 100,000, or left empty." });
+      return;
+    }
     if (enabled && (km === null || latitude === null || longitude === null)) {
       setMessage({ tone: "error", text: "Set your base location and service radius before switching home visits on." });
       return;
     }
-    const failed = await onSave({ enabled, radius_km: km, latitude, longitude });
+    const failed = await onSave({ enabled, radius_km: km, latitude, longitude, home_visit_fee: price });
     setMessage(failed ? { tone: "error", text: failed } : { tone: "success", text: "Home-visit settings saved." });
   }
 
@@ -80,6 +86,17 @@ function SettingsForm({
           hint="How far from your base you will travel: 1 to 50 km, measured as a straight line."
           value={radius}
           onChange={(e) => setRadius(e.target.value)}
+          wrapperClassName="max-w-xs"
+        />
+        <TextField
+          label="Home-visit fee (PKR)"
+          type="number"
+          inputMode="numeric"
+          min={200}
+          max={100000}
+          value={fee}
+          onChange={(e) => setFee(e.target.value)}
+          hint="Shown to patients choosing a doctor for a home visit. Nothing is paid in the app. Empty: your consultation fee is shown."
           wrapperClassName="max-w-xs"
         />
         <LocationPicker

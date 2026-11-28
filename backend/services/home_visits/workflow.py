@@ -119,7 +119,13 @@ def _next_or_end(db: Session, request: HomeVisitRequest, now: datetime, *, by_do
             notify.expired(db, request)
             _log(db, None, "home_visit.expire", request, "chosen doctor did not answer")
         return
-    ranked = rank(repository.candidates(db, now), request.latitude, request.longitude, request.specialty)
+    ranked = rank(
+        repository.candidates(db, now),
+        request.latitude,
+        request.longitude,
+        request.specialty,
+        gender=request.preferred_gender,
+    )
     following = offers.next_candidate(ranked, _tried(db, request.id))
     if following is not None:
         _offer(db, request, following, now)
@@ -201,6 +207,7 @@ def create(
         longitude=location.longitude,
         accuracy_m=location.accuracy_m,
         location_source=location.source,
+        preferred_gender=payload.doctor_gender,
         created_at=now,
     )
     db.add(request)
@@ -395,7 +402,13 @@ def escalate(db: Session, doctor: User, request: HomeVisitRequest, now: datetime
 
 
 def save_settings(
-    db: Session, profile: DoctorProfile, enabled: bool, radius: float | None, lat: float | None, lon: float | None
+    db: Session,
+    profile: DoctorProfile,
+    enabled: bool,
+    radius: float | None,
+    lat: float | None,
+    lon: float | None,
+    fee: int | None = None,
 ) -> DoctorProfile:
     """Home visits can be on only with a base location and a service radius."""
     if enabled and (radius is None or lat is None or lon is None):
@@ -404,5 +417,6 @@ def save_settings(
     profile.service_radius_km = radius
     profile.base_latitude = lat
     profile.base_longitude = lon
+    profile.home_visit_fee = fee
     db.commit()
     return profile
