@@ -4,7 +4,7 @@ Run the backend with `DISABLE_PAID_SERVICES=1`, then `npm run dev` and open http
 You need a patient, a doctor, and the demo doctors if you want matching without setting a doctor up by hand.
 
 ## Set up (once)
-1. `backend\venv\Scripts\python.exe scripts\home_visit_demo.py seed` creates sixteen `[DEMO]` doctors across Islamabad (F-6 to I-10, E-11, Blue Area, DHA, Bahria Town), each with a made-up fee. Add `--remote` to seed a database that is not on this computer (for example Neon). To sign in as one, set `$env:DEMO_DOCTOR_PASSWORD` first and use `demo-homevisit-f10@example.test` (or g11, bluearea, bahria).
+1. `backend\venv\Scripts\python.exe scripts\demo_dataset.py seed --target local` creates about 600 marked `[DEMO]` doctors across ten cities (and patients, appointments, reports and earlier home visits). Start with `estimate` to see the size first. The three demo logins (patient `patient-0001@demo.noramedlink.test`, doctor `doctor-0001@...`, admin `admin@...`) have random passwords in `.env.demo-logins.local` (git-ignored). Doctor 1 is a General Physician in F-6 who is on duty around the clock.
 2. Or use your own doctor: sign in, open **My profile**, scroll to **Visiting patients at home**, tick **I take home visits**, set a radius (for example 10), press **Use my current location** (or **Type latitude and longitude instead**, for example 33.6938 and 73.0129), **Save**. Switching it on without a location says so.
 
 ## Patient (open /emergency)
@@ -34,4 +34,4 @@ You need a patient, a doctor, and the demo doctors if you want matching without 
 4. Check the page at phone width (390 px): nothing scrolls sideways.
 
 ## Clean up
-`backend\venv\Scripts\python.exe scripts\home_visit_demo.py remove` deletes the demo doctors (patients' visits stay, without a doctor).
+`backend\venv\Scripts\python.exe scripts\demo_dataset.py remove --target local` deletes the demo accounts and everything that belongs to them, and nothing else.
