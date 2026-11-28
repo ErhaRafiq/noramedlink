@@ -4,11 +4,12 @@ import { BASE_URL, fixtures } from "./support/fixtures-file";
 import { expectNoHorizontalScroll, signInAs } from "./support/session";
 
 // The browser's location is mocked: granted with a known place and accuracy, or left blocked.
-const F10 = { latitude: 33.6940, longitude: 73.0130, accuracy: 120 };
+// Gilgit: no demo doctor covers it, so the demo dataset in the same database never joins these tests.
+const HOME = { latitude: 35.921, longitude: 74.3085, accuracy: 120 };
 
 async function grantLocation(context: BrowserContext) {
   await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation(F10);
+  await context.setGeolocation(HOME);
 }
 
 /** What a doctor's own browser would do, with the doctor's token (the page under test is the patient's). */
@@ -109,18 +110,18 @@ test.describe("home visits: the patient's page", () => {
   test("location: the numbers used are shown, a rough place is flagged, and it can be updated or cleared", async ({ page }) => {
     const context = page.context();
     await context.grantPermissions(["geolocation"]);
-    await context.setGeolocation({ latitude: 33.6938, longitude: 73.0129, accuracy: 5000 });
+    await context.setGeolocation({ latitude: 35.9208, longitude: 74.308, accuracy: 5000 });
     await signInAs(page, fixtures().users.patientHomeA);
     await page.goto("/emergency");
     await expect(page.getByLabel("What is the problem?")).toBeVisible({ timeout: 30_000 });
     await page.getByRole("button", { name: "Use my current location" }).click();
     await expect(page.getByText("Location found, accurate to about 5.0 km.")).toBeVisible();
-    await expect(page.getByText("Coordinates used: 33.69380, 73.01290")).toBeVisible();
+    await expect(page.getByText("Coordinates used: 35.92080, 74.30800")).toBeVisible();
     await expect(page.getByText(/only approximate/)).toBeVisible();
 
-    await context.setGeolocation({ latitude: 33.71, longitude: 73.055, accuracy: 30 });
+    await context.setGeolocation({ latitude: 35.937, longitude: 74.35, accuracy: 30 });
     await page.getByRole("button", { name: "Update my location" }).click();
-    await expect(page.getByText("Coordinates used: 33.71000, 73.05500")).toBeVisible();
+    await expect(page.getByText("Coordinates used: 35.93700, 74.35000")).toBeVisible();
     await expect(page.getByText("Location found, accurate to about 30 m.")).toBeVisible();
     await expect(page.getByText(/only approximate/)).toHaveCount(0);
 
@@ -228,7 +229,7 @@ test.describe("home visits: the patient's page", () => {
     await expect(list.getByText(fixtures().users.doctorHomeVisit.fullName)).toBeVisible({ timeout: 30_000 });
     await expect(list.getByText(/straight-line distance, (about|less than)/)).toBeVisible();
     await expect(list.getByText("Available now")).toBeVisible();
-    await expect(list.getByText(/Consultation fee: (PKR [\d,]+|not set by the doctor)/)).toBeVisible();
+    await expect(list.getByText(/(Home-visit fee|Consultation fee): PKR [\d,]+|Fee: not set by the doctor/)).toBeVisible();
     await expect(list.getByText(/road|minutes away|ETA/i)).toHaveCount(0);
     await list.getByRole("button", { name: /^Send the request to / }).click();
 
@@ -239,6 +240,46 @@ test.describe("home visits: the patient's page", () => {
     const history = page.getByRole("region", { name: "Earlier requests" });
     await expect(history.getByText("Cancelled")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByLabel("What is the problem?")).toBeVisible();
+  });
+
+  test("the list shows gender, the home-visit fee and the demo label; a gender preference narrows it", async ({ page }) => {
+    await grantLocation(page.context());
+    await signInAs(page, fixtures().users.patientHomeC);
+    await page.goto("/emergency");
+    await expect(page.getByLabel("What is the problem?")).toBeVisible({ timeout: 30_000 });
+    await fillRequest(page);
+    await page.getByRole("radio", { name: /I will choose a doctor/ }).check();
+    await page.getByRole("button", { name: "Use my current location" }).click();
+    await expect(page.getByText(/Location found/)).toBeVisible();
+
+    await page.getByLabel("Doctor's gender").selectOption("female");
+    await page.getByRole("button", { name: "Find doctors near me" }).click();
+    const list = page.getByRole("region", { name: "Doctors near you" });
+    const card = list.getByRole("listitem").filter({ hasText: fixtures().users.doctorHomeVisit.fullName });
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await expect(card.getByText("Female doctor")).toBeVisible();
+    await expect(card.getByText("Home-visit fee: PKR 2,400")).toBeVisible();
+    await expect(card.getByText("PMDC verified")).toBeVisible();
+    await expect(card.getByText("demo", { exact: true })).toBeVisible();
+
+    await list.getByRole("button", { name: "Back" }).click();
+    await page.getByLabel("Doctor's gender").selectOption("male");
+    await page.getByRole("button", { name: "Find doctors near me" }).click();
+    await expect(page.getByText("No doctor near you can take a home visit right now")).toBeVisible({ timeout: 30_000 });
+  });
+
+  test("the doctor directory can be filtered by gender and marks demo doctors", async ({ page }) => {
+    const doctor = fixtures().users.doctorHomeVisit;
+    await page.goto("/doctors");
+    await page.getByRole("searchbox", { name: "Search doctors" }).fill(doctor.fullName);
+    const card = page.getByRole("article").filter({ hasText: doctor.fullName });
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await expect(card.getByText("Female doctor")).toBeVisible();
+    await expect(card.getByText("demo", { exact: true })).toBeVisible();
+    await page.getByLabel("Doctor's gender").selectOption("male");
+    await expect(card).toHaveCount(0);
+    await page.getByLabel("Doctor's gender").selectOption("female");
+    await expect(card).toBeVisible();
   });
 
   test("the doctor referring to emergency care shows the 1122 notice to the patient", async ({ page }) => {

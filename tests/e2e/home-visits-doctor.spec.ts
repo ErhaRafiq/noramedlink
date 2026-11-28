@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 import { BASE_URL, fixtures, type TestUser } from "./support/fixtures-file";
 import { expectNoHorizontalScroll, signInAs } from "./support/session";
 
-const F10 = { latitude: 33.694, longitude: 73.013, accuracy: 120 };
+// Gilgit: no demo doctor covers it, so the demo dataset in the same database never joins these tests.
+const HOME = { latitude: 35.921, longitude: 74.3085, accuracy: 120 };
 const PHONE = "0300 7654321";
 const ADDRESS = "House 7, Street 9, F-10/3, Islamabad";
 
@@ -15,7 +16,7 @@ async function patientRequests(patient: TestUser) {
     body: JSON.stringify({
       reason: "mild fever and a cold for two days",
       checklist: Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`HC-${String(i + 1).padStart(2, "0")}`, false])),
-      location: { latitude: 33.694, longitude: 73.013, accuracy_m: 120, source: "device" },
+      location: { latitude: 35.921, longitude: 74.3085, accuracy_m: 120, source: "device" },
       mode: "auto",
       phone: PHONE,
       address_text: ADDRESS,
@@ -34,7 +35,7 @@ test.describe("home visits: the doctor's side", () => {
   test("a doctor sets the switch, radius and base location in the profile", async ({ page }) => {
     const context = page.context();
     await context.grantPermissions(["geolocation"]);
-    await context.setGeolocation(F10);
+    await context.setGeolocation(HOME);
     await signInAs(page, fixtures().users.doctorHomeSetup);
     await page.goto("/profile");
     const form = page.getByRole("form", { name: "Home-visit settings" });
@@ -53,13 +54,13 @@ test.describe("home visits: the doctor's side", () => {
     await form.getByLabel("Service radius (km)").fill("10");
 
     await form.getByRole("button", { name: "Use my current location" }).click();
-    await expect(form.getByText("Coordinates used: 33.69400, 73.01300")).toBeVisible();
+    await expect(form.getByText("Coordinates used: 35.92100, 74.30850")).toBeVisible();
     await form.getByRole("button", { name: "Save home-visit settings" }).click();
     await expect(form.getByText("Home-visit settings saved.")).toBeVisible();
 
     await page.reload();
     const again = page.getByRole("form", { name: "Home-visit settings" });
-    await expect(again.getByText("Saved base: 33.69400, 73.01300")).toBeVisible({ timeout: 30_000 });
+    await expect(again.getByText("Saved base: 35.92100, 74.30850")).toBeVisible({ timeout: 30_000 });
     await expect(again.getByLabel("I take home visits")).toBeChecked();
     await expect(again.getByLabel("Service radius (km)")).toHaveValue("10");
 
@@ -74,7 +75,7 @@ test.describe("home visits: the doctor's side", () => {
     await again.getByLabel("I take home visits").uncheck();
     await again.getByRole("button", { name: "Save home-visit settings" }).click();
     await expect(again.getByText("Home-visit settings saved.")).toBeVisible();
-    await expect(again.getByText("Saved base: 33.69400, 73.01300")).toBeVisible();
+    await expect(again.getByText("Saved base: 35.92100, 74.30850")).toBeVisible();
   });
 
   test("with nothing waiting, the card says so and links to the settings", async ({ page }) => {

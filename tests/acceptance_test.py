@@ -587,7 +587,7 @@ def run_tests() -> None:
           f"got {response.status_code} {skipped.get('status')}")
 
     print("\n[5e] Doctor search and booking: verified doctors only, nothing invented")
-    listed = call("GET", "/api/backend/appointments/doctors").json()
+    listed = call("GET", "/api/backend/appointments/doctors?query=phase0-test").json()
     listed_ids = {d["doctor_id"] for d in listed}
     check("approved doctor is listed", doctor in listed_ids)
     check("pending (unverified) doctor is not listed", doctor_pending not in listed_ids)
@@ -660,7 +660,7 @@ def run_tests() -> None:
     check("a fee under PKR 200 -> 422", response.status_code == 422, f"got {response.status_code}")
     response = call("PUT", "/api/backend/doctor/profile", tok_a, doctor_form)
     check("a patient saving a doctor profile -> 403", response.status_code == 403, f"got {response.status_code}")
-    listed = {d["doctor_id"]: d for d in call("GET", "/api/backend/appointments/doctors").json()}
+    listed = {d["doctor_id"]: d for d in call("GET", "/api/backend/appointments/doctors?query=phase0-test").json()}
     check("the directory shows the doctor's fee", (listed.get(doctor) or {}).get("consultation_fee") == 1500)
 
     response = call("POST", "/api/backend/appointments", tok_a, {"doctor_id": doctor, "date": next_slot(doctor), "reason": "Payment test"})
@@ -1707,7 +1707,7 @@ def run_tests() -> None:
 
     print("\n[17c] Doctor PMDC verification: the format at signup, the admin's check, the badge")
     signup_path = "/api/auth/signup"
-    pm_digits = str(9_000_000 + secrets.randbelow(900_000))  # seven digits, unlikely to be anyone's number
+    pm_digits = str(9_000_000 + secrets.randbelow(890_000))  # seven digits, below the 9,900,000 demo range, unlikely to be anyone's number
 
     def doctor_signup(tag: str, number: str):
         return httpx.post(f"{BASE_URL}{signup_path}", json={
@@ -1785,12 +1785,12 @@ def run_tests() -> None:
     check("the decision is on the audit log, without the note",
           scalar("select count(*) from audit_logs where action = 'admin.pmdc_manual' and target_id = :i", i=profile_id) == 1
           and "spelled differently" not in call("GET", "/api/backend/api/admin/audit-log?action=admin.pmdc_manual&limit=100", tok_admin).text)
-    public = call("GET", "/api/backend/appointments/doctors").json()
+    public = call("GET", "/api/backend/appointments/doctors?query=phase0-test").json()
     card = next((d for d in public if d["id"] == doctor), {})
     check("the public doctor card carries the PMDC verified flag and date, never the number",
           card.get("pmdc_verified") is True and card.get("pmdc_checked_at") and "pmdc_number" not in card and "pmdc_note" not in card
           and "pmdc_register_name" not in card)
-    only = call("GET", "/api/backend/appointments/doctors?pmdc_verified=true").json()
+    only = call("GET", "/api/backend/appointments/doctors?pmdc_verified=true&query=phase0-test").json()
     check("the PMDC verified filter lists only verified doctors", doctor in [d["id"] for d in only] and all(d["pmdc_verified"] for d in only))
     check("without the filter other doctors are still listed, unverified",
           any(d["pmdc_verified"] is False for d in public) or len(public) == len([d for d in public if d["pmdc_verified"]]))
@@ -1805,7 +1805,7 @@ def run_tests() -> None:
           all(d["id"] != new_doctor_profile for d in public) and new_doctor_profile not in [d["id"] for d in public])
     response = call("PUT", by_hand, tok_admin, {"verified": False, "note": "Withdrawn: the register shows a different doctor."})
     check("the administrator can take the badge away", response.status_code == 200 and response.json().get("verified") is False
-          and all(d["id"] != doctor for d in call("GET", "/api/backend/appointments/doctors?pmdc_verified=true").json()))
+          and all(d["id"] != doctor for d in call("GET", "/api/backend/appointments/doctors?pmdc_verified=true&query=phase0-test").json()))
     check("a doctor can be approved without any PMDC check",
           call("PATCH", f"/api/backend/api/admin/doctors/{new_doctor_profile}/approve", tok_admin).status_code == 200
           and scalar("select verification_status = 'approved' and not pmdc_verified from doctor_profiles where id = :i", i=new_doctor_profile) is True)
@@ -2223,7 +2223,7 @@ def run_tests() -> None:
     check("a doctor cannot change specialization or the PMDC number",
           response.status_code == 200 and response.json()["doctor"]["specialization"] == "General Physician"
           and scalar("select pmdc_number from doctor_profiles where user_id = :id", id=doctor) == pmdc_before, f"got {response.status_code}")
-    card = next((d for d in call("GET", "/api/backend/appointments/doctors").json() if d["doctor_id"] == doctor), {})
+    card = next((d for d in call("GET", "/api/backend/appointments/doctors?query=phase0-test").json() if d["doctor_id"] == doctor), {})
     check("the public doctor card shows qualifications, experience, languages, modes and fee",
           card.get("qualifications") == "MBBS, FCPS" and card.get("experience_years") == 8
           and card.get("languages") == ["Urdu", "English"] and card.get("consultation_modes") == ["online", "in_clinic"]
@@ -2317,7 +2317,7 @@ def run_tests() -> None:
           scalar("select count(*) from notifications where user_id = :u and kind = 'appointment_completed' and link = '/doctors'", u=patient_s1) == 1)
     check("a rating tells the doctor without saying who rated",
           scalar("select count(*) from notifications where user_id = :d and kind = 'review_received' and body not ilike '%' || :n || '%'", d=sched_doctor, n=f"{TEST_PREFIX}") == 1)
-    card = next((d for d in call("GET", "/api/backend/appointments/doctors").json() if d["doctor_id"] == sched_doctor), {})
+    card = next((d for d in call("GET", "/api/backend/appointments/doctors?query=phase0-test").json() if d["doctor_id"] == sched_doctor), {})
     check("the directory now shows the real average and count", card.get("rating") == 4.0 and card.get("rating_count") == 1, f"got {card.get('rating')}")
     reviews = call("GET", f"/api/backend/appointments/doctors/{sched_doctor}/reviews").json()
     check("reviews are public but carry no patient name", len(reviews) == 1 and set(reviews[0]) == {"rating", "comment", "created_at"})
@@ -2354,9 +2354,12 @@ def run_tests() -> None:
 # --------------------------------------------------------------------------- home visits (Module 6)
 
 HV = "/api/backend/home-visits"
-F10 = (33.6938, 73.0129)
-BLUE_AREA = (33.7100, 73.0551)
+# Gilgit: a place no demo doctor (scripts/demo_dataset.py) covers, so a database that also holds the demo dataset
+# gives these checks the same answers as an empty one. HV_NEARBY is about 4.6 km from HV_HOME.
+HV_HOME = (35.9208, 74.3080)
+HV_NEARBY = (35.9370, 74.3502)
 LAHORE = (31.5204, 74.3587)
+HV_UNCOVERED = (35.2971, 75.6333)  # Skardu: far from every doctor above
 HV_REASON = "mild fever and a cold for two days"
 HV_ANSWERS = {f"HC-{n:02d}": False for n in range(1, 12)}
 
@@ -2376,7 +2379,7 @@ def hv_setup_doctor(user_id: int, place: tuple[float, float] | None, *, enabled:
             )
 
 
-def hv_body(place=F10, *, reason=HV_REASON, answers=None, mode="auto", doctor_id=None, address="House 12, Street 4, F-10/2, Islamabad") -> dict:
+def hv_body(place=HV_HOME, *, reason=HV_REASON, answers=None, mode="auto", doctor_id=None, address="House 12, Street 4, F-10/2, Islamabad") -> dict:
     body = {
         "reason": reason,
         "checklist": dict(HV_ANSWERS) if answers is None else answers,
@@ -2415,18 +2418,23 @@ def home_visit_checks() -> None:
     far = create_user("hv-doctor-far", "DOCTOR")
     pending = create_user("hv-doctor-pending", "DOCTOR", doctor_status="pending")
     off = create_user("hv-doctor-off", "DOCTOR")
-    hv_setup_doctor(d1, F10)
+    hv_setup_doctor(d1, HV_HOME)
     with engine.begin() as conn:
         conn.execute(text("update doctor_profiles set consultation_fee = 1500 where user_id = :u"), {"u": d1})
-    hv_setup_doctor(d2, BLUE_AREA)
+    hv_setup_doctor(d2, HV_NEARBY)
     hv_setup_doctor(far, LAHORE)
-    hv_setup_doctor(pending, F10)
-    hv_setup_doctor(off, F10, enabled=False)
+    hv_setup_doctor(pending, HV_HOME)
+    hv_setup_doctor(off, HV_HOME, enabled=False)
     patients = {n: create_user(f"hv-patient-{n}", "PATIENT") for n in range(1, 7)}
     admin = create_user("hv-admin", "ADMIN")
     tp = {n: token_for(u) for n, u in patients.items()}
     t1, t2, tadmin, tfar = token_for(d1), token_for(d2), token_for(admin), token_for(far)
     p1 = patients[1]
+
+    wrong = httpx.post(f"{BACKEND_URL}/auth/login", json={"email": "patient-0001@demo.noramedlink.test", "password": "not-the-password-1"})
+    check("a sign-in with a demo-domain address reaches the password check (401), not the address check (422)", wrong.status_code == 401, f"got {wrong.status_code}")
+    other = httpx.post(f"{BACKEND_URL}/auth/login", json={"email": "someone@evil.test", "password": "not-the-password-1"})
+    check("any other reserved-domain address is still refused at sign-in (422)", other.status_code == 422, f"got {other.status_code}")
 
     print("\n[hv-1] sign-in and roles")
     for method, path in [("GET", "/checklist"), ("POST", "/requests"), ("POST", "/doctors/search"), ("GET", ""), ("GET", "/1"),
@@ -2446,7 +2454,7 @@ def home_visit_checks() -> None:
     check("a latitude out of range -> 422", call("PUT", HV + "/doctor/settings", t1, {"enabled": True, "radius_km": 5, "latitude": 91, "longitude": 70}).status_code == 422)
     check("a longitude out of range -> 422", call("PUT", HV + "/doctor/settings", t1, {"enabled": True, "radius_km": 5, "latitude": 30, "longitude": 181}).status_code == 422)
     check("a radius over 50 km -> 422", call("PUT", HV + "/doctor/settings", t1, {"enabled": True, "radius_km": 500, "latitude": 30, "longitude": 70}).status_code == 422)
-    saved = call("PUT", HV + "/doctor/settings", t1, {"enabled": True, "radius_km": 10, "latitude": F10[0], "longitude": F10[1]})
+    saved = call("PUT", HV + "/doctor/settings", t1, {"enabled": True, "radius_km": 10, "latitude": HV_HOME[0], "longitude": HV_HOME[1]})
     check("a doctor saves their base and radius", saved.status_code == 200 and saved.json()["enabled"] is True and "HTTPS" in saved.json()["note"])
 
     print("\n[hv-3] the emergency gate saves nothing")
@@ -2470,6 +2478,41 @@ def home_visit_checks() -> None:
     check("distance is worded as a straight line, rounded", all("straight-line" in c["distance"] for c in search["doctors"]))
     fees = {c["doctor_id"]: c["consultation_fee"] for c in search["doctors"]}
     check("each doctor's listed fee is shown, or null when not set", fees == {d1: 1500, d2: None}, f"got {fees}")
+    with engine.begin() as conn:
+        conn.execute(text("update doctor_profiles set gender = 'female', home_visit_fee = 2600 where user_id = :u"), {"u": d1})
+        conn.execute(text("update doctor_profiles set gender = 'male' where user_id = :u"), {"u": d2})
+    both = {c["doctor_id"]: c for c in call("POST", HV + "/doctors/search", tp[1], hv_check_body()).json()["doctors"]}
+    check("the choice list carries gender, the home-visit fee, the badge and the demo marker",
+          both[d1]["gender"] == "female" and both[d1]["home_visit_fee"] == 2600 and both[d2]["gender"] == "male"
+          and both[d2]["home_visit_fee"] is None and both[d1]["pmdc_verified"] is False and both[d1]["is_demo"] is False, str(both)[:200])
+    for wanted, expected in (("female", [d1]), ("male", [d2])):
+        listed = call("POST", HV + "/doctors/search", tp[1], {**hv_check_body(), "doctor_gender": wanted}).json()["doctors"]
+        check(f"asking for a {wanted} doctor lists only {wanted} doctors", [c["doctor_id"] for c in listed] == expected, str([c["gender"] for c in listed]))
+    check("a doctor gender other than female or male -> 422",
+          call("POST", HV + "/doctors/search", tp[1], {**hv_check_body(), "doctor_gender": "other"}).status_code == 422)
+    asked = call("POST", HV + "/requests", tp[6], {**hv_body(), "doctor_gender": "male"})
+    asked_id = asked.json()["visit"]["id"]
+    check("a request for a male doctor goes to the male doctor only", hv_offer_ids(t2) == [asked_id] and hv_offer_ids(t1) == [])
+    call("POST", HV + f"/{asked_id}/decline", t2)
+    check("when he declines it is not passed to the female doctor: it ends as no doctor found",
+          call("GET", HV + f"/{asked_id}", tp[6]).json()["status"] == "no_doctor_found" and hv_offer_ids(t1) == [])
+    with engine.begin() as conn:
+        conn.execute(text("delete from home_visit_requests where id = :i"), {"i": asked_id})
+    dirs = call("GET", "/api/backend/appointments/doctors?gender=female&query=phase0-test").json()
+    check("the doctor directory can be filtered by gender",
+          d1 in [d["doctor_id"] for d in dirs] and d2 not in [d["doctor_id"] for d in dirs] and all(d["gender"] == "female" for d in dirs))
+    with engine.begin() as conn:
+        conn.execute(text("update doctor_profiles set is_demo = true, pmdc_number = '9900001-P', pmdc_verified = true, pmdc_source = 'demo seed' where user_id = :u"), {"u": d1})
+    shown = {d["doctor_id"]: d for d in call("GET", "/api/backend/appointments/doctors?query=phase0-test").json()}
+    check("a demo doctor is marked demo in the directory, with the badge", shown[d1]["is_demo"] is True and shown[d1]["pmdc_verified"] is True and shown[d2]["is_demo"] is False)
+    profile_of_d1 = scalar("select id from doctor_profiles where user_id = :u", u=d1)
+    checked = call("POST", f"/api/backend/api/admin/doctors/{profile_of_d1}/pmdc-check", tadmin)
+    check("the PMDC register is never asked about a demo doctor (the admin check answers 'demo')",
+          checked.status_code == 200 and checked.json()["outcome"] == "demo" and checked.json()["demo"] is True
+          and checked.json()["source"] == "demo seed" and "simulated" in checked.json()["message"], f"got {checked.status_code} {checked.text[:120]}")
+    with engine.begin() as conn:
+        conn.execute(text("update doctor_profiles set is_demo = false, pmdc_number = :n, pmdc_verified = false, pmdc_source = null, pmdc_outcome = null where user_id = :u"),
+                     {"u": d1, "n": f"{TEST_PREFIX}hv-{run_id}"})
     check("the list shows no phone, address or coordinates", "latitude" not in json.dumps(search) and "0300" not in json.dumps(search))
 
     print("\n[hv-5] request, decline, accept")
@@ -2633,7 +2676,7 @@ def home_visit_checks() -> None:
     check("a cancel after the visit finished is refused -> 409", call("POST", HV + f"/{vid}/doctor-cancel", t2, {"reason": "other"}).status_code == 409)
 
     print("\n[hv-14] no doctor near the patient")
-    far_request = call("POST", HV + "/requests", tp[6], hv_body(place=(25.3960, 68.3578)))
+    far_request = call("POST", HV + "/requests", tp[6], hv_body(place=HV_UNCOVERED))
     check("a request with nobody in range is recorded as no doctor found", far_request.status_code == 201 and far_request.json()["visit"]["status"] == "no_doctor_found" and far_request.json()["visit"]["offered_to_count"] == 0)
     check("a doctor can switch home visits off", call("PUT", HV + "/doctor/settings", tfar, {"enabled": False}).json()["enabled"] is False)
     with engine.begin() as conn:

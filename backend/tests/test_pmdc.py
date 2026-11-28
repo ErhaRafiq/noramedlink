@@ -2,6 +2,7 @@
 the conftest switches the real lookup off."""
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import httpx
@@ -208,7 +209,7 @@ def test_the_lookup_is_off_in_a_test_run_and_makes_no_request():
 def profile(number="12345-P"):
     return SimpleNamespace(
         pmdc_number=number, pmdc_verified=False, pmdc_outcome=None, pmdc_checked_at=None, pmdc_checked_by_id=None,
-        pmdc_register_name=None, pmdc_register_status=None, pmdc_note="old note",
+        pmdc_register_name=None, pmdc_register_status=None, pmdc_note="old note", is_demo=False, pmdc_source=None,
     )  # fmt: skip
 
 
@@ -285,3 +286,58 @@ def test_a_decision_by_hand_keeps_the_reason_and_who_made_it():
     pmdc.set_by_hand(p, True, "  Checked on pmdc.pk: the name is spelled differently.  ", 9)
     assert (p.pmdc_verified, p.pmdc_outcome, p.pmdc_checked_by_id) == (True, "manual", 9)
     assert p.pmdc_note == "Checked on pmdc.pk: the name is spelled differently."
+
+
+# ---- demo accounts: the reserved range and no lookup ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("raw", "reserved"),
+    [
+        ("9900000-P", True),
+        ("9900001-P", True),
+        ("9900600-S", True),
+        ("9999999-N", True),
+        ("PMDC 9900001 B", True),
+        ("9899999-P", False),
+        ("99001-P", False),  # five digits: a number the register may well hold
+        ("100000-P", False),
+        ("12345-P", False),
+        ("1815-AJK", False),
+        ("not a number", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_the_reserved_demo_range_starts_at_nine_million_nine_hundred_thousand(raw, reserved):
+    assert pmdc.is_reserved_for_demo(raw) is reserved
+
+
+def test_the_range_is_one_the_register_cannot_hold():
+    """Seven digits: the register's numbers were found to run to six, so no real doctor has one."""
+    assert pmdc.DEMO_RESERVED_FROM == 9_900_000 and len(str(pmdc.DEMO_RESERVED_FROM)) == 7
+
+
+def test_a_demo_doctor_is_never_looked_up_and_is_marked_demo():
+    p = profile("9900001-P")
+    p.is_demo = True
+
+    def forbidden(_number):
+        raise AssertionError("the register must not be asked about a demo number")
+
+    assert pmdc.check_doctor(p, "[DEMO] Dr. Someone", None, lookup_fn=forbidden) == "demo"
+    assert p.pmdc_verified is True and p.pmdc_outcome == "demo" and p.pmdc_source == "demo seed"
+
+
+def test_a_real_check_records_where_it_came_from():
+    outcome, p = check(PmdcRecord("12345-P", "Erha Rafiq", "ACTIVE"))
+    assert outcome == "verified" and p.pmdc_source == "register"
+
+
+def test_the_administrator_status_says_demo_and_keeps_the_source():
+    p = profile("9900001-P")
+    p.is_demo, p.pmdc_verified, p.pmdc_outcome, p.pmdc_source = True, True, "demo", "demo seed"
+    p.pmdc_checked_at = datetime(2030, 1, 1, tzinfo=UTC)
+    p.id = 1
+    out = pmdc.status_out(p)
+    assert out.demo is True and out.source == "demo seed" and "simulated" in out.message
