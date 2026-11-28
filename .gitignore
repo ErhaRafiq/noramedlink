@@ -82,3 +82,4 @@ backend/models/
 
 # DDInter downloads (see scripts/ddinter_import/build.py; CC BY-NC-SA 4.0)
 /scripts/ddinter_import/raw/
+.neon
