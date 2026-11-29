@@ -256,7 +256,9 @@ def verified_directory(
     doctors = selected.order_by(User.full_name.asc()).all()
     ids = [doctor.id for doctor in doctors]
     ratings = booking.ratings_for(db, ids)
-    windows = scheduling.windows_of(db, ids, light=True)  # read once, used for both the next open slot and "has a schedule"
+    windows = scheduling.windows_of(
+        db, ids, light=True
+    )  # read once, used for both the next open slot and "has a schedule"
     availability = scheduling.directory_availability(db, ids, windows=windows)
     scheduled = {doctor_id for doctor_id, rows in windows.items() if rows}
     return [doctor_to_out(d, ratings.get(d.id), availability.get(d.id), d.id in scheduled) for d in doctors]

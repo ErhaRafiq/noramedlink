@@ -1035,7 +1035,9 @@ class PatientHealthEntry(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # allergy, diagnosis, chronic_condition or family_history
+    kind: Mapped[str] = mapped_column(
+        String(20), nullable=False
+    )  # allergy, diagnosis, chronic_condition or family_history
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     severity: Mapped[str | None] = mapped_column(String(20), nullable=True)  # allergies only: mild, moderate, severe
@@ -1176,4 +1178,6 @@ class LoginFailure(Base):
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
-    window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    window_started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

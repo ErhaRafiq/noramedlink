@@ -35,7 +35,7 @@ It is **not** a certified medical device. Every medical feature is advisory only
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, Tailwind CSS, lucide-react, Poppins (next/font) |
-| 3D | Three.js + @react-three/fiber, on the landing page only |
+| Charts | recharts, as quiet companions to tables (no 3D, no WebGL) |
 | Backend | **FastAPI** (the only backend), SQLAlchemy 2 ORM, slowapi rate limiting, ruff |
 | Database | PostgreSQL; schema managed by **Alembic** migrations |
 | Medication safety | MSCIE (`services/mscie/`): deterministic rules from CSV tables (interactions, contraindications, allergy cross-reactivity, dose limits, duplicate classes, alternatives, ranking weights) decide every alert; Behind the curated interaction rules: 160,235 rated pairs from DDInter 2.0 (`services/mscie/ddinter.py`, CC BY-NC-SA 4.0, academic use only), used for gaps and whenever they rate a pair higher. openFDA label text is shown as supporting evidence only and never changes an alert. High-risk alerts need a written reason to confirm, stored in `safety_overrides` |
@@ -92,7 +92,7 @@ backend/
   schemas.py              Pydantic request/response models
   dependencies.py         get_current_user, require_patient / require_doctor / require_admin
   routers/                One router per feature area; thin (parse, check access, call a service)
-  services/               Business logic (medicine_safety, patient_insights, report_service, OCR, AI, ...)
+  services/               Business logic (mscie/ medicine safety, report_service, scheduling, home_visits/, OCR, AI, ...)
     icse/                 Module 3: entities, flags, versioned clinical summaries, AI wording of key findings
     mscie/                Module 4: medication-safety engine, alternatives, patient context, prescribing
     home_visits/          Module 6: state machine, emergency gate, matching, offers, workflow, views, worker
@@ -338,11 +338,9 @@ spacing and states, not the palette.
 - Search and filters run on the server (for example `GET /patient/reports?q=&department=&validation_status=`).
   Department slugs come from `lib/departments.ts`, which mirrors the backend list.
 
-**Motion and 3D**
-- Three.js is used **only** in the landing hero (`components/landing/HeroScene.tsx`), loaded with
-  `next/dynamic` and `ssr: false` from a client component (`HeroVisual.tsx`). It renders a
-  single still frame under `prefers-reduced-motion` and while scrolled out of view; static art
-  (`HeroFallbackArt.tsx`) shows while it loads and when WebGL is unavailable. Do not add 3D elsewhere.
+**Motion**
+- There is no 3D or WebGL: three.js was removed with the landing redesign. The hero shows a still report-and-trend
+  preview (`components/landing/HeroPreview.tsx`). Do not add 3D back.
 - `Reveal` keeps content visible without JavaScript; only elements below the fold animate in.
 - Hover and press transitions are 200 ms; the scroll reveal is 500 ms. `prefers-reduced-motion`
   turns all of it off (`app/globals.css`). Motion never hides information.
@@ -367,7 +365,7 @@ spacing and states, not the palette.
   placeholder in the root `.env.example`. Never call `os.getenv` in app code.
 - **Routers stay thin:** parse the request, check identity and ownership, call a service, build
   the response. Rules, AI calls and data shaping go in `services/` (for example
-  `services/medicine_safety.py`, `services/patient_insights.py`, `services/report_service.py`).
+  `services/mscie/`, `services/scheduling.py`, `services/report_service.py`).
   Aim for files under ~400 lines.
 - **Rate limits:** endpoints that cost money or protect accounts (login, signup, uploads, OCR, AI,
   access codes) use `@limiter.limit(...)` from `rate_limit.py` and take `request: Request`.
