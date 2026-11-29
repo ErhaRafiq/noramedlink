@@ -48,8 +48,8 @@ export function DashboardShell({
   }
 
   return (
-    <div className="min-h-screen bg-surface-page">
-      <aside className="nm-sidebar fixed inset-y-3 left-3 z-30 hidden w-[248px] flex-col lg:flex">
+    <div className="min-h-screen bg-surface-page print:min-h-0 print:bg-white">
+      <aside className="site-chrome nm-sidebar fixed inset-y-3 left-3 z-30 hidden w-[248px] flex-col lg:flex">
         <NoraLogo inverse />
         <nav aria-label="Dashboard sections" className="mt-8 flex-1 space-y-1 overflow-y-auto">
           {nav.map((item) => (
@@ -81,7 +81,7 @@ export function DashboardShell({
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur-xl lg:hidden">
+      <header className="site-chrome sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur-xl lg:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <NoraLogo />
           <div className="flex items-center gap-1">
@@ -114,7 +114,7 @@ export function DashboardShell({
         </nav>
       </header>
 
-      <main className="min-w-0 lg:pl-[272px]">
+      <main className="nm-main min-w-0 lg:pl-[272px]">
         <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">{children}</div>
       </main>
     </div>

@@ -1,4 +1,4 @@
-"""The emails, in the look of Nora MedLink: calm clinical blue and teal, one clear action, plain wording.
+"""The emails, in the look of Nora MedLink: graphite and white with one blue accent, one clear action, plain wording.
 
 Built the way email clients need: table layout with inline styles (Outlook ignores most CSS), a 600px card that
 shrinks on a phone, a hidden preheader line, a "bulletproof" button, a dark-mode block for the clients that
@@ -14,9 +14,9 @@ from html import escape
 
 from config import settings
 
-BLUE, TEAL, NAVY = "#2563EB", "#00BFA6", "#06182F"
-INK, MUTED, LINE, SOFT, PAGE = "#0B1220", "#64748B", "#DCE8F5", "#F8FBFF", "#F4FAFF"
-FONT = "Poppins, 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif"
+BLUE = "#2563EB"  # the one accent; the same value as the app
+INK, MUTED, LINE, SOFT, PAGE = "#111827", "#5B6475", "#E4E8EE", "#F4F6F9", "#F5F7FA"
+FONT = "Inter, 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif"
 
 MODE_LABEL = {"online": "Online consultation", "in_clinic": "In clinic", "home": "Home visit"}
 SAFETY = "Nora MedLink is an academic prototype and not an emergency service. In an emergency call 1122."
@@ -49,16 +49,16 @@ def _rows(rows: list[tuple[str, str]]) -> str:
     )
     return (
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="soft bd" '
-        f'style="background:{SOFT};border:1px solid {LINE};border-radius:12px;border-collapse:separate;margin:20px 0 4px;">{cells}</table>'
+        f'style="background:{SOFT};border:1px solid {LINE};border-radius:8px;border-collapse:separate;margin:20px 0 4px;">{cells}</table>'
     )
 
 
 def _button(label: str, url: str) -> str:
     return (
         f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 8px;"><tr>'
-        f'<td align="center" bgcolor="{BLUE}" style="border-radius:12px;background:{BLUE};background-image:linear-gradient(90deg,{BLUE},{TEAL});">'
+        f'<td align="center" bgcolor="{BLUE}" style="border-radius:8px;background:{BLUE};">'
         f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener" '
-        f'style="display:inline-block;padding:14px 28px;font:600 15px/1 {FONT};color:#FFFFFF;text-decoration:none;border-radius:12px;">{escape(label)}</a>'
+        f'style="display:inline-block;padding:14px 28px;font:600 15px/1 {FONT};color:#FFFFFF;text-decoration:none;border-radius:8px;">{escape(label)}</a>'
         f"</td></tr></table>"
     )
 
@@ -66,9 +66,9 @@ def _button(label: str, url: str) -> str:
 def _code_box(code: str) -> str:
     return (
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="soft bd" '
-        f'style="background:{SOFT};border:1px solid {LINE};border-radius:12px;margin:20px 0 8px;"><tr>'
+        f'style="background:{SOFT};border:1px solid {LINE};border-radius:8px;margin:20px 0 8px;"><tr>'
         f"<td align=\"center\" style=\"padding:18px 12px;font:700 34px/1 'SFMono-Regular', Consolas, 'Courier New', monospace;"
-        f'letter-spacing:10px;color:{NAVY};" class="txt">{escape(code)}</td></tr></table>'
+        f'letter-spacing:10px;color:{INK};" class="txt">{escape(code)}</td></tr></table>'
     )
 
 
@@ -88,9 +88,9 @@ def _layout(*, title: str, preheader: str, body: str, footer_note: str) -> str:
 <style>
 @media only screen and (max-width:620px) {{ .container {{ width:100% !important; }} .px {{ padding-left:20px !important; padding-right:20px !important; }} }}
 @media (prefers-color-scheme: dark) {{
-  .page {{ background:#0B1220 !important; }} .card {{ background:#111C30 !important; border-color:#243349 !important; }}
-  .soft {{ background:#16243B !important; border-color:#243349 !important; }} .bd {{ border-color:#243349 !important; }}
-  .txt {{ color:#E6EEF8 !important; }} .muted {{ color:#9FB0C5 !important; }}
+  .page {{ background:#0F1115 !important; }} .card {{ background:#171A20 !important; border-color:#2A2F39 !important; }}
+  .soft {{ background:#1D2129 !important; border-color:#2A2F39 !important; }} .bd {{ border-color:#2A2F39 !important; }}
+  .txt {{ color:#E8EAEE !important; }} .muted {{ color:#A0A7B4 !important; }}
 }}
 </style></head>
 <body class="page" style="margin:0;padding:0;background:{PAGE};-webkit-text-size-adjust:100%;">
@@ -100,11 +100,10 @@ def _layout(*, title: str, preheader: str, body: str, footer_note: str) -> str:
 <tr><td style="padding:0 4px 16px;">
   <table role="presentation" cellpadding="0" cellspacing="0"><tr>
     <td style="padding-right:10px;"><img src="{escape(logo, quote=True)}" width="36" height="36" alt="Nora MedLink" style="display:block;border:0;border-radius:10px;"></td>
-    <td style="font:700 18px/1 {FONT};color:{NAVY};" class="txt">Nora MedLink</td>
+    <td style="font:700 18px/1 {FONT};color:{INK};" class="txt">Nora MedLink</td>
   </tr></table>
 </td></tr>
-<tr><td class="card" style="background:#FFFFFF;border:1px solid {LINE};border-radius:16px;overflow:hidden;">
-  <div style="height:4px;line-height:4px;font-size:0;background:{BLUE};background-image:linear-gradient(90deg,{BLUE},{TEAL});">&nbsp;</div>
+<tr><td class="card" style="background:#FFFFFF;border:1px solid {LINE};border-radius:10px;overflow:hidden;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="px" style="padding:28px 32px 26px;">
 {body}
   </td></tr></table>

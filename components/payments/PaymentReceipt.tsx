@@ -9,6 +9,7 @@ import { PageContainer, PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PrintLetterhead } from "@/components/ui/PrintLetterhead";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/datetime";
@@ -54,7 +55,9 @@ export function PaymentReceipt() {
 
   return (
     <PageContainer narrow>
-      <PageHeader eyebrow="Payments" title="Payment receipt" />
+      <div className="print:hidden">
+        <PageHeader eyebrow="Payments" title="Payment receipt" />
+      </div>
       {!id ? (
         <Alert tone="error">This link has no payment.</Alert>
       ) : ready && !signedIn ? (
@@ -74,7 +77,10 @@ export function PaymentReceipt() {
           <Skeleton className="h-4 w-1/2" />
         </div>
       ) : (
-        <article aria-label="Receipt" className="rounded-card border border-line bg-white p-5 shadow-card sm:p-6">
+        <article aria-label="Receipt" className="space-y-5 rounded-card border border-line bg-white p-5 shadow-card sm:p-6 print:space-y-4 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+          <div className="hidden print:block">
+            <PrintLetterhead title="Payment receipt" date={formatDateTime(payment.paid_at ?? payment.created_at)} />
+          </div>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-ink-muted">Receipt</p>

@@ -163,14 +163,24 @@
   }
 }
 
-/* A receipt prints on its own: no site header, footer or floating dev badge. */
+/* A printed document (receipt, health record) is the page content only: no site header, side menu, footer or dev badge. */
+@page {
+  size: A4;
+  margin: 16mm 18mm;
+}
 @media print {
-  header,
-  footer {
+  .site-chrome,
+  nextjs-portal {
     display: none !important;
   }
+  html,
   body {
     background: #fff !important;
+    font-size: 11pt;
+  }
+  .nm-main {
+    margin: 0 !important;
+    padding: 0 !important;
   }
 }
 

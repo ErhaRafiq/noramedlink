@@ -50,7 +50,7 @@ export function SiteHeader({ links = DEFAULT_LINKS, publicView = false }: { link
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b transition-colors duration-200",
+        "site-chrome sticky top-0 z-40 border-b transition-colors duration-200",
         scrolled ? "border-line bg-white/90 shadow-card backdrop-blur-xl" : "border-transparent bg-surface-page/70 backdrop-blur",
       )}
     >
