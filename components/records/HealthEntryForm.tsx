@@ -13,6 +13,7 @@ export const KIND_LABEL: Record<HealthKind, string> = {
   allergy: "Allergy",
   diagnosis: "Diagnosis",
   chronic_condition: "Long-term condition",
+  family_history: "Family history (a relative)",
 };
 
 /** Adds one entry. The name offers the words the medication check understands, but any name can be saved. */
@@ -76,7 +77,9 @@ export function HealthEntryForm({
             maxLength={160}
             list={listId}
             autoComplete="off"
-            placeholder={kind === "allergy" ? "For example: penicillin" : "For example: diabetes"}
+            placeholder={
+              kind === "allergy" ? "For example: penicillin" : kind === "family_history" ? "For example: diabetes in my mother" : "For example: diabetes"
+            }
             onChange={(event) => setName(event.target.value)}
           />
           <datalist id={listId}>
@@ -84,6 +87,9 @@ export function HealthEntryForm({
               <option key={suggestion} value={suggestion} />
             ))}
           </datalist>
+          {kind === "family_history" ? (
+            <p className="mt-1 text-xs text-ink-muted">About a relative. It is shown to your doctor and is not used in the medicine check.</p>
+          ) : null}
         </div>
         {kind === "allergy" ? (
           <SelectField label="How serious (optional)" value={severity} onChange={(event) => setSeverity(event.target.value)}>

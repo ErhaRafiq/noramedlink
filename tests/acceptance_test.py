@@ -45,6 +45,7 @@ from sqlalchemy.engine import make_url
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
+from auth import hash_password as bcrypt_hash  # noqa: E402
 from database import DATABASE_URL, get_upload_root_path  # noqa: E402  (backend/database.py; loads .env files first)
 from auth import create_access_token  # noqa: E402  (backend/auth.py; reads JWT secret from env)
 from config import settings  # noqa: E402  (Stripe webhook secret, to sign test events; never printed)
@@ -1184,6 +1185,32 @@ def run_tests() -> None:
     check("another email from the same client is still allowed (401, not 429)", other.status_code == 401,
           f"got {other.status_code}")
 
+    # Admin alerts (SRS FR-14.4): five failed sign-ins on a real account raise one alert until it is acknowledged.
+    target_id = create_user("alert-target", "PATIENT")
+    target_email = f"{TEST_PREFIX}alert-{run_id}@example.com"
+    with engine.begin() as conn:
+        conn.execute(text("update users set email = :e, hashed_password = :h where id = :i"),
+                     {"e": target_email, "h": bcrypt_hash(f"{TEST_PREFIX}real-{run_id}"), "i": target_id})
+    check("no alert before any failure", not any(a_["subject_user_id"] == target_id for a_ in call("GET", "/api/backend/api/admin/alerts", tok_admin).json()))
+    for _ in range(4):
+        call("POST", "/api/auth/login", body={"email": target_email, "password": "wrong-password"})
+    check("four failures raise no alert yet",
+          not any(a_["subject_user_id"] == target_id for a_ in call("GET", "/api/backend/api/admin/alerts", tok_admin).json()))
+    call("POST", "/api/auth/login", body={"email": target_email, "password": "wrong-password"})
+    alerts = [a_ for a_ in call("GET", "/api/backend/api/admin/alerts", tok_admin).json() if a_["subject_user_id"] == target_id]
+    check("the fifth failure raises one alert naming the account, never a password",
+          len(alerts) == 1 and target_email in alerts[0]["body"] and "wrong-password" not in alerts[0]["body"], f"got {alerts}")
+    check("the alert says what to do", alerts and "reset the password" in alerts[0]["body"])
+    check("only an administrator can read alerts", call("GET", "/api/backend/api/admin/alerts", tok_a).status_code == 403
+          and call("GET", "/api/backend/api/admin/alerts").status_code == 401)
+    check("only an administrator can acknowledge one -> 403",
+          call("POST", f"/api/backend/api/admin/alerts/{alerts[0]['id']}/acknowledge", tok_a).status_code == 403)
+    check("acknowledging an unknown alert -> 404", call("POST", "/api/backend/api/admin/alerts/999999999/acknowledge", tok_admin).status_code == 404)
+    check("the administrator acknowledges it -> 200",
+          call("POST", f"/api/backend/api/admin/alerts/{alerts[0]['id']}/acknowledge", tok_admin).status_code == 200)
+    check("an acknowledged alert leaves the open list",
+          not any(a_["subject_user_id"] == target_id for a_ in call("GET", "/api/backend/api/admin/alerts", tok_admin).json()))
+
     print("\n[15] Clinical summary for doctors: active grant only, versions, out of date after changes")
     patient_c = create_user("patient-summary", "PATIENT")
     doctor_c = create_user("doctor-summary", "DOCTOR")
@@ -2302,6 +2329,33 @@ def run_tests() -> None:
     check("a visit that has not started cannot be completed -> 409", call("PUT", appt_url, tok_sched, {"status": "COMPLETED"}).status_code == 409)
     check("a patient cannot rate before it is completed -> 409",
           call("POST", appt_url + "/review", tok_s1, {"rating": 5}).status_code == 409)
+
+    # The link for an online visit (SRS FR-4.2): the doctor adds it; the patient gets it only in the join window.
+    link = "https://meet.example.com/room-123"
+    check("a patient cannot add the link -> 403", call("PUT", appt_url, tok_s1, {"meeting_url": link}).status_code == 403)
+    check("a link that is not https -> 422", call("PUT", appt_url, tok_sched, {"meeting_url": "http://meet.example.com/x"}).status_code == 422)
+    check("text that is not a link -> 422", call("PUT", appt_url, tok_sched, {"meeting_url": "join me in the room"}).status_code == 422)
+    check("a link with a space -> 422", call("PUT", appt_url, tok_sched, {"meeting_url": "https://meet.example.com/a b"}).status_code == 422)
+    response = call("PUT", appt_url, tok_sched, {"meeting_url": link})
+    check("the doctor adds the link -> 200 and sees it", response.status_code == 200 and response.json()["meeting_url"] == link, f"got {response.status_code}")
+    mine_now = next(a_ for a_ in call("GET", "/api/backend/appointments", tok_s1).json()["items"] if a_["id"] == mine.get("id"))
+    check("the patient is told a link exists but does not get it days before the visit",
+          mine_now["has_meeting_link"] is True and mine_now["meeting_url"] is None)
+    check("the patient was told, without the link in the message",
+          scalar("select count(*) from notifications where user_id = :u and kind = 'appointment_link' and body not ilike '%meet.example.com%'", u=patient_s1) == 1)
+    with engine.begin() as conn:
+        conn.execute(text("update appointments set date = now() + interval '5 minutes' where id = :id"), {"id": mine.get("id")})
+    mine_soon = next(a_ for a_ in call("GET", "/api/backend/appointments", tok_s1).json()["items"] if a_["id"] == mine.get("id"))
+    check("inside the join window the patient gets the link", mine_soon["meeting_url"] == link, f"got {mine_soon['meeting_url']}")
+    with engine.begin() as conn:
+        conn.execute(text("update appointments set date = now() + interval '2 days' where id = :id"), {"id": mine.get("id")})
+    check("the doctor clears the link with an empty value",
+          call("PUT", appt_url, tok_sched, {"meeting_url": ""}).json()["has_meeting_link"] is False)
+    clinic = call("POST", "/api/backend/appointments", tok_s2, {"doctor_id": sched_doctor, "date": open_slots[5]["start"], "mode": "in_clinic"})
+    clinic_id = (clinic.json() or {}).get("appointment", {}).get("id") if clinic.status_code == 201 else None
+    check("a link is refused on an appointment that is not online -> 409",
+          clinic_id is not None and call("PUT", f"/api/backend/appointments/{clinic_id}", tok_sched, {"meeting_url": link}).status_code == 409,
+          f"booking {clinic.status_code}")
 
     # The visit "happens": move it into the past directly in the database (we cannot wait for real time).
     with engine.begin() as conn:

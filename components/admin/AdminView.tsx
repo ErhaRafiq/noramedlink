@@ -16,6 +16,7 @@ import { signOut as endSession } from "@/lib/auth";
 import type { AdminDoctor } from "@/lib/types";
 import { useAdminDashboard } from "@/hooks/admin/use-admin-dashboard";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
+import { AdminAlerts } from "./AdminAlerts";
 import { AdminCharts } from "./AdminCharts";
 import { AdminDoctorsSection } from "./AdminDoctorsSection";
 import { AuditLogSection } from "./AuditLogSection";
@@ -96,6 +97,8 @@ export function AdminView() {
             <StatCard label="Reports" value={stats.reportsUploaded} detail="uploaded by patients" icon={FileText} />
             <StatCard label="Appointments today" value={stats.appointmentsToday} detail="scheduled for today" icon={CalendarDays} />
           </section>
+
+          <AdminAlerts />
 
           <AdminCharts />
 

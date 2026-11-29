@@ -176,6 +176,13 @@ def rescheduled(db: Session, appointment: Appointment, patient_name: str, doctor
     schedule_reminders(db, appointment, patient_name, doctor_name)
 
 
+def meeting_link_added(db: Session, appointment: Appointment, doctor_name: str) -> None:
+    """The doctor added a video-call link to an online appointment (the link itself is not put in the message)."""
+    add(db, appointment.user_id, "appointment_link", "Link for your online visit",
+        f"{_dr(doctor_name)} added a link for your online visit on {when_text(appointment.date)}. "
+        "A Join button appears 15 minutes before it starts.", appointment.id, link="/dashboard/patient#appointments")  # fmt: skip
+
+
 def cancelled(db: Session, appointment: Appointment, patient_name: str, doctor_name: str, by_doctor: bool) -> None:
     clear_reminders(db, appointment.id)
     text = when_text(appointment.date)

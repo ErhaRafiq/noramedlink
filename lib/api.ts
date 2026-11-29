@@ -50,6 +50,7 @@ import type {
   AskTurn,
   SymptomStats,
   AdminActivity,
+  AdminAlert,
   AdminCharts,
   AdminDashboardStats,
   AdminDoctor,
@@ -297,6 +298,12 @@ export const api = {
   },
   adminCharts(days = 30) {
     return apiRequest<AdminCharts>(`/api/admin/charts?days=${days}`);
+  },
+  adminAlerts() {
+    return apiRequest<AdminAlert[]>("/api/admin/alerts");
+  },
+  acknowledgeAdminAlert(id: number) {
+    return apiRequest<AdminAlert>(`/api/admin/alerts/${id}/acknowledge`, { method: "POST" });
   },
   adminDashboardStats() {
     return apiRequest<AdminDashboardStats>("/api/admin/dashboard-stats");
@@ -705,6 +712,8 @@ export const api = {
       date?: string;
       status?: string;
       notes?: string | null;
+      /** Doctor only, online appointments only; "" clears it. */
+      meeting_url?: string | null;
     },
   ) {
     return apiRequest<Appointment>(`/appointments/${appointmentId}`, {

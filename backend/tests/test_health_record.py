@@ -95,6 +95,17 @@ def test_the_same_condition_listed_twice_counts_once(monkeypatch):
     assert [c["name"] for c in context.conditions] == ["diabetes mellitus"]
 
 
+def test_family_history_never_reaches_the_safety_check(monkeypatch):
+    """A relative's diabetes must not become the patient's own condition."""
+    context = build(monkeypatch, [entry("family_history", "diabetes"), entry("family_history", "penicillin", id_=2)])
+    assert context.conditions == [] and context.allergies == []
+
+
+def test_family_history_is_not_reported_as_unreadable():
+    assert health_record.recognised("family_history", "a grandmother with a heart condition") is True
+    assert health_record.kind_label("family_history") == "family history entry"
+
+
 def test_an_unrecognised_condition_is_kept_on_the_record_but_not_used(monkeypatch):
     assert build(monkeypatch, [entry("diagnosis", "feeling sad on mondays")]).conditions == []
 

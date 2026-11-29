@@ -1,4 +1,4 @@
-"""Structured allergies, diagnoses and long-term conditions (Module 2).
+"""Structured allergies, diagnoses, long-term conditions and family history (Module 2).
 
 The patient edits their own list; a doctor with an active access grant can add and change entries too.
 The medication-safety check reads the active entries (services/mscie/context.py). Nothing is deleted:
@@ -15,7 +15,12 @@ from schemas import HealthEntryOut
 from services import knowledge
 
 MAX_ENTRIES = 100
-KIND_WORDS = {"allergy": "allergy", "diagnosis": "diagnosis", "chronic_condition": "long-term condition"}
+KIND_WORDS = {
+    "allergy": "allergy",
+    "diagnosis": "diagnosis",
+    "chronic_condition": "long-term condition",
+    "family_history": "family history entry",
+}
 
 
 def kind_label(kind: str) -> str:
@@ -25,6 +30,8 @@ def kind_label(kind: str) -> str:
 
 def recognised(kind: str, name: str) -> bool:
     """Whether the medication check knows this word (so the patient is told when it cannot use an entry)."""
+    if kind == "family_history":
+        return True  # about a relative: the check never reads it, so there is nothing to warn about
     key = " ".join(name.lower().split())
     if kind == "allergy":
         return knowledge.resolve_medication(key) is not None or key in knowledge.allergy_classes()

@@ -10,7 +10,7 @@ from dependencies import get_current_user
 from models import User
 from rate_limit import LOGIN_LIMIT, SIGNUP_LIMIT, enforce_account_limit, ip_key, limiter
 from schemas import LoginRequest, MessageOut, RefreshRequest, SignupRequest, TokenResponse, UserOut
-from services import auth_tokens, notifications, sessions
+from services import admin_alerts, auth_tokens, notifications, sessions
 from services.account_email import send_account_email, verification_link
 from services.signup_service import (
     build_token_response,
@@ -61,10 +61,13 @@ def login(request: Request, payload: LoginRequest, db: Session = Depends(get_db)
     enforce_account_limit("login", email)
     user = db.query(User).filter(User.email == email).first()
     if not user or not user.is_active or not verify_password(payload.password, user.hashed_password):
+        if user is not None:
+            admin_alerts.record_failed_login(db, user)  # repeated failures raise an alert for the administrator
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
         )
+    admin_alerts.clear_failed_logins(db, user)
     return build_token_response(db, user)
 
 

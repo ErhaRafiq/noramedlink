@@ -133,7 +133,23 @@ export function useDoctorDashboard(signedIn: boolean) {
     [changingAppointmentId, reload, signedIn],
   );
 
+  /** Adds, changes or clears the video-call link of an online appointment. Resolves to an error message or null. */
+  const setMeetingLink = useCallback(
+    async (appointmentId: number, url: string): Promise<string | null> => {
+      try {
+        await api.updateAppointment(appointmentId, { meeting_url: url });
+        setNotice({ tone: "success", text: url.trim() ? "Link saved; the patient was told." : "Link removed." });
+        await reload();
+        return null;
+      } catch (error) {
+        return error instanceof Error ? error.message : "Unable to save the link.";
+      }
+    },
+    [reload],
+  );
+
   return {
+    setMeetingLink,
     changeAppointment,
     changingAppointmentId,
     profile,

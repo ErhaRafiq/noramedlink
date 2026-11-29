@@ -48,9 +48,15 @@ def fees_for(db: Session, doctor_ids: set[int]) -> dict[int, int | None]:
 
 
 def appointment_to_out(
-    appointment: Appointment, fees: dict[int, int | None] | None = None, reviewed: set[int] | None = None
+    appointment: Appointment,
+    fees: dict[int, int | None] | None = None,
+    reviewed: set[int] | None = None,
+    viewer_role: str = "patient",
 ) -> AppointmentOut:
-    """`fees` and `reviewed` are looked up once per page (fees_for, reviewed_ids)."""
+    """`fees` and `reviewed` are looked up once per page (fees_for, reviewed_ids). The doctor sees the meeting link
+    at once; the patient only while the join window is open (15 minutes before the start until the end)."""
+    link = appointment.meeting_url
+    shown_link = link if link and (viewer_role == "doctor" or booking.join_window_open(appointment)) else None
     return AppointmentOut(
         id=appointment.id,
         user_id=appointment.user_id,
@@ -64,6 +70,8 @@ def appointment_to_out(
         notes=appointment.notes,
         specialty=appointment.specialty,
         reason=appointment.reason,
+        meeting_url=shown_link,
+        has_meeting_link=bool(link),
         consultation_fee=(fees or {}).get(appointment.doctor_id) if appointment.doctor_id else None,
         reviewed=appointment.id in (reviewed or set()),
         created_at=appointment.created_at,
@@ -78,9 +86,9 @@ def reviewed_ids(db: Session, appointment_ids: list[int]) -> set[int]:
     return {appointment_id for (appointment_id,) in rows}
 
 
-def one_out(db: Session, appointment: Appointment) -> AppointmentOut:
+def one_out(db: Session, appointment: Appointment, viewer_role: str = "patient") -> AppointmentOut:
     doctor_ids = {appointment.doctor_id} if appointment.doctor_id else set()
-    return appointment_to_out(appointment, fees_for(db, doctor_ids), reviewed_ids(db, [appointment.id]))
+    return appointment_to_out(appointment, fees_for(db, doctor_ids), reviewed_ids(db, [appointment.id]), viewer_role)
 
 
 def can_access_appointment(user: User, appointment: Appointment) -> bool:
@@ -369,7 +377,8 @@ def list_appointments(
     page = paginate(query.order_by(Appointment.date.desc(), Appointment.id.desc()), params, lambda a: a)
     fees = fees_for(db, {a.doctor_id for a in page["items"] if a.doctor_id})
     reviewed = reviewed_ids(db, [a.id for a in page["items"]])
-    return {**page, "items": [appointment_to_out(a, fees, reviewed) for a in page["items"]]}
+    role = current_user.role.lower()
+    return {**page, "items": [appointment_to_out(a, fees, reviewed, role) for a in page["items"]]}
 
 
 @router.post("", response_model=AppointmentBookingResponse, status_code=status.HTTP_201_CREATED)
@@ -438,6 +447,8 @@ def update_appointment(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=who)
     if payload.date is not None and role != "patient":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the patient can move an appointment.")
+    if "meeting_url" in payload.model_fields_set and role != "doctor":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the doctor can add the meeting link.")
 
     patient = current_user if role == "patient" else db.get(User, appointment.user_id)
     if payload.date is not None:
@@ -446,12 +457,14 @@ def update_appointment(
         booking.cancel(db, appointment, patient, by_doctor=role == "doctor")
     elif new_status is not None:
         booking.finish(db, appointment, new_status)
+    if "meeting_url" in payload.model_fields_set:
+        booking.set_meeting_link(db, appointment, payload.meeting_url, current_user)
     if payload.notes is not None:
         appointment.notes = payload.notes.strip() or None
 
     db.commit()
     db.refresh(appointment)
-    return one_out(db, appointment)
+    return one_out(db, appointment, role)
 
 
 @router.post("/{appointment_id}/review", response_model=ReviewOut, status_code=status.HTTP_201_CREATED)

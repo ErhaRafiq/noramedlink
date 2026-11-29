@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 from dependencies import require_admin
-from models import Appointment, DoctorProfile, PatientReport, SymptomSession, User
+from models import AdminAlert, Appointment, DoctorProfile, PatientReport, SymptomSession, User
 from pagination import Page, PageParams, page_params, paginate
-from schemas import AdminChartsOut, SymptomStatsOut
-from services import audit, notifications, pmdc
+from schemas import AdminAlertOut, AdminChartsOut, SymptomStatsOut
+from services import admin_alerts, audit, notifications, pmdc
 from services.signup_service import pmdc_matches
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -83,6 +83,22 @@ def dashboard_stats(
             db.query(DoctorProfile.id).filter(func.lower(DoctorProfile.verification_status) == "pending").count()
         ),
     }
+
+
+@router.get("/alerts", response_model=list[AdminAlertOut])
+def list_alerts(_: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Open alerts, newest first. They stay here until an administrator acknowledges them."""
+    return admin_alerts.open_alerts(db)
+
+
+@router.post("/alerts/{alert_id}/acknowledge", response_model=AdminAlertOut)
+def acknowledge_alert(alert_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    alert = db.get(AdminAlert, alert_id)
+    if alert is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found.")
+    admin_alerts.acknowledge(db, alert, admin)
+    db.commit()
+    return alert
 
 
 @router.get("/charts", response_model=AdminChartsOut)

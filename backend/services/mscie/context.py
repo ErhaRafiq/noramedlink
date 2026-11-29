@@ -159,6 +159,8 @@ def _add_structured_entries(db: Session, patient: User, context: PatientContext)
     """The patient's own list of allergies and conditions. An entry the knowledge base cannot read is not
     guessed at: it stays on the record but the check cannot use it (the record page says so)."""
     for entry in health_record.active_entries(db, patient.id):
+        if entry.kind == "family_history":
+            continue  # a relative's condition is not the patient's: it never reaches the safety check
         if entry.kind == "allergy":
             key = " ".join(entry.name.lower().split())
             info = knowledge.resolve_medication(key)

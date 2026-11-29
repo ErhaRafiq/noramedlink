@@ -24,6 +24,7 @@ const KIND_LABEL: Record<HealthEntry["kind"], string> = {
   allergy: "Allergies",
   chronic_condition: "Long-term conditions",
   diagnosis: "Diagnoses",
+  family_history: "Family history",
 };
 
 function day(iso: string | null | undefined) {
@@ -130,7 +131,7 @@ export function PatientRecordPrint() {
             </p>
           </Section>
 
-          {(["allergy", "chronic_condition", "diagnosis"] as const).map((kind) => {
+          {(["allergy", "chronic_condition", "diagnosis", "family_history"] as const).map((kind) => {
             const rows = entries.filter((e) => e.kind === kind && e.status === "active");
             return (
               <Section key={kind} title={KIND_LABEL[kind]}>

@@ -204,6 +204,8 @@ class Appointment(Base):
     # The length of the booked slot and how the consultation happens (services/scheduling.py).
     duration_minutes: Mapped[int] = mapped_column(Integer, default=30, server_default="30", nullable=False)
     mode: Mapped[str] = mapped_column(String(20), default="in_clinic", server_default="in_clinic", nullable=False)
+    # The video-call link the doctor adds to an online appointment (https only); None until they do.
+    meeting_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -1033,7 +1035,7 @@ class PatientHealthEntry(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # allergy, diagnosis or chronic_condition
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # allergy, diagnosis, chronic_condition or family_history
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     severity: Mapped[str | None] = mapped_column(String(20), nullable=True)  # allergies only: mild, moderate, severe
@@ -1137,3 +1139,41 @@ class Notification(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+
+
+class AdminAlert(Base):
+    """Something an administrator should look at and acknowledge, such as repeated failed sign-ins on one account
+    (services/admin_alerts.py). It stays on the list until acknowledged; there is one open alert per kind and account."""
+
+    __tablename__ = "admin_alerts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    severity: Mapped[str] = mapped_column(String(10), default="warning", server_default="warning", nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    subject_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    acknowledged_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    __table_args__ = (
+        Index("admin_alerts_open_idx", "acknowledged_at", "created_at"),
+        Index(
+            "admin_alerts_open_uq",
+            "kind",
+            "subject_user_id",
+            unique=True,
+            postgresql_where=text("acknowledged_at IS NULL"),
+        ),
+    )
+
+
+class LoginFailure(Base):
+    """Failed sign-ins on one account inside the current window (services/admin_alerts.py). Reset by a good sign-in."""
+
+    __tablename__ = "login_failures"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

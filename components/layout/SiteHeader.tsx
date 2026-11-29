@@ -1,5 +1,6 @@
 "use client";
 
+import { TextSizeControl } from "@/components/ui/TextSizeControl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -66,6 +67,7 @@ export function SiteHeader({ links = DEFAULT_LINKS, publicView = false }: { link
         </ul>
         {/* Reserve the space until the stored session is known, so the bar does not jump. */}
         <div className={cn("flex min-w-[150px] items-center justify-end gap-2", !ready && "invisible")}>
+          <TextSizeControl className="hidden sm:inline-flex" />
           {session ? (
             <>
               <ButtonLink href={dashboardPathForRole(session.user.role)} size="sm" icon={<LayoutDashboard className="h-4 w-4" />}>

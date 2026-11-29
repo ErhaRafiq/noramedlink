@@ -273,6 +273,8 @@ class AppointmentUpdate(BaseModel):
     # Always refused (403): only Stripe's webhook marks an appointment paid (services/payments.py).
     payment_status: str | None = Field(default=None, max_length=40)
     notes: str | None = None
+    # The doctor's video-call link for an online appointment: "" or null clears it (services/appointments.py).
+    meeting_url: str | None = Field(default=None, max_length=500)
 
 
 class AppointmentOut(BaseModel):
@@ -288,6 +290,10 @@ class AppointmentOut(BaseModel):
     notes: str | None
     specialty: str | None = None
     reason: str | None = None
+    # Online appointments: the doctor sees the link at once; the patient only from 15 minutes before the start until
+    # the end, and `has_meeting_link` says a link exists either way.
+    meeting_url: str | None = None
+    has_meeting_link: bool = False
     # The doctor's current fee (whole PKR), what the patient pays online; None: not set.
     consultation_fee: int | None = None
     # Completed visits can be rated once; this says whether that has happened.
@@ -776,6 +782,16 @@ class SymptomCheckOut(BaseModel):
     advisory: str
 
 
+class AdminAlertOut(BaseModel):
+    id: int
+    kind: str
+    severity: str
+    title: str
+    body: str
+    subject_user_id: int | None
+    created_at: datetime
+
+
 class ChartDayOut(BaseModel):
     date: str
     appointments: int
@@ -804,7 +820,7 @@ class SymptomStatsOut(BaseModel):
     by_specialty: list[dict[str, int | str]]
 
 
-HealthKind = Literal["allergy", "diagnosis", "chronic_condition"]
+HealthKind = Literal["allergy", "diagnosis", "chronic_condition", "family_history"]
 
 
 class HealthEntryIn(BaseModel):

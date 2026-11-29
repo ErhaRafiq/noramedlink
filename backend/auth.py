@@ -4,6 +4,7 @@ from typing import Any
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+from passlib.exc import UnknownHashError
 
 from config import settings
 
@@ -24,7 +25,10 @@ def get_jwt_algorithm() -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        return pwd_context.verify(plain_password, hashed_password)
+    except UnknownHashError:
+        return False  # an account with no usable password (a demo account): the same "wrong password" answer, not a 500
 
 
 def hash_password(password: str) -> str:

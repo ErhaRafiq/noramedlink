@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 import { MODE_LABEL } from "@/components/doctors/BookingDialog";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -12,6 +12,46 @@ import { clinicDateTime } from "@/lib/datetime";
 import type { DoctorOverview } from "@/lib/types";
 
 type Appointment = DoctorOverview["appointments"][number];
+
+/** The doctor's video-call link for one online visit: paste an https address; the patient gets a Join button. */
+function MeetingLinkField({ appointment, onSave }: { appointment: Appointment; onSave: (id: number, url: string) => Promise<string | null> }) {
+  const [url, setUrl] = useState(appointment.meetingUrl ?? "");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const changed = url.trim() !== (appointment.meetingUrl ?? "");
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!changed || saving) return;
+    setSaving(true);
+    setError((await onSave(appointment.id, url.trim())) ?? "");
+    setSaving(false);
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3 space-y-1.5">
+      <label htmlFor={`link-${appointment.id}`} className="text-sm text-ink-muted">
+        Meeting link for this online visit
+      </label>
+      <div className="flex gap-2">
+        <input
+          id={`link-${appointment.id}`}
+          type="url"
+          inputMode="url"
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          placeholder="https://meet.example.com/your-room"
+          maxLength={500}
+          className="form-field min-w-0 flex-1"
+        />
+        <Button type="submit" size="sm" variant="secondary" loading={saving} disabled={!changed}>
+          {url.trim() ? "Save link" : "Remove link"}
+        </Button>
+      </div>
+      {error ? <p role="alert" className="text-sm text-rose-700">{error}</p> : null}
+    </form>
+  );
+}
 type Change = "COMPLETED" | "NO_SHOW" | "CANCELLED";
 
 const LABEL: Record<string, string> = { BOOKED: "Booked", COMPLETED: "Completed", NO_SHOW: "Missed", CANCELLED: "Cancelled" };
@@ -27,12 +67,14 @@ export function DoctorAppointmentsCard({
   onSelect,
   changingId,
   onChange,
+  onSetLink,
 }: {
   appointments: Appointment[];
   selectedPatientId: number | null;
   onSelect: (patientId: number) => void;
   changingId: number | null;
   onChange: (id: number, status: Change) => void;
+  onSetLink: (id: number, url: string) => Promise<string | null>;
 }) {
   const [now] = useState(() => Date.now()); // when the dashboard was opened
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
@@ -64,6 +106,7 @@ export function DoctorAppointmentsCard({
                     {a.hasDashboardAccess ? " · File shared" : ""}
                   </p>
                 </button>
+                {a.status === "BOOKED" && a.mode === "online" ? <MeetingLinkField appointment={a} onSave={onSetLink} /> : null}
                 {a.status === "BOOKED" ? (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {started ? (

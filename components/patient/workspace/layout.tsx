@@ -1,5 +1,6 @@
 "use client";
 
+import { TextSizeControl } from "@/components/ui/TextSizeControl";
 import {
   Activity,
   Bell,
@@ -128,6 +129,7 @@ export function WorkspaceHeader({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <TextSizeControl />
           <NotificationLink />
           <label className="relative flex-1 lg:w-80">
             <span className="sr-only">Search reports</span>

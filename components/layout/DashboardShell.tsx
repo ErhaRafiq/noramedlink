@@ -1,5 +1,6 @@
 "use client";
 
+import { TextSizeControl } from "@/components/ui/TextSizeControl";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogOut, UserRound, type LucideIcon } from "lucide-react";
@@ -67,6 +68,7 @@ export function DashboardShell({
         <div className="border-t border-white/10 pt-4">
           <p className="truncate text-sm font-semibold text-white">{userName}</p>
           {userMeta ? <p className="truncate text-xs text-slate-300">{userMeta}</p> : null}
+          <TextSizeControl inverse className="mt-3" />
           <NotificationLink label className="nm-sidebar-item mt-3 w-full justify-start text-left !text-slate-300 hover:!bg-white/10 hover:!text-white" />
           <Link href="/profile" className="nm-sidebar-item w-full text-left text-slate-300">
             <UserRound className="h-4 w-4" aria-hidden />
@@ -93,6 +95,7 @@ export function DashboardShell({
           </div>
         </div>
         <nav aria-label="Dashboard sections" className="flex gap-2 overflow-x-auto px-4 pb-3">
+          <TextSizeControl className="flex-shrink-0" />
           {nav.map((item) => (
             <button
               key={item.id}

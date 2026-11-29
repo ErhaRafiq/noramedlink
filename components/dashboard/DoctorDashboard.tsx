@@ -125,6 +125,7 @@ export function DoctorDashboard() {
               onSelect={dashboard.selectPatient}
               changingId={dashboard.changingAppointmentId}
               onChange={(id, status) => void dashboard.changeAppointment(id, status)}
+              onSetLink={dashboard.setMeetingLink}
             />
             <PatientFileCard
               patient={activePatient}

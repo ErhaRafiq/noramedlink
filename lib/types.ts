@@ -41,6 +41,16 @@ export type Page<T> = {
   offset: number;
 };
 
+export type AdminAlert = {
+  id: number;
+  kind: string;
+  severity: "info" | "warning" | "critical" | string;
+  title: string;
+  body: string;
+  subject_user_id: number | null;
+  created_at: string;
+};
+
 export type AdminCharts = {
   days: number;
   series: Array<{ date: string; appointments: number; signups: number }>;
@@ -60,7 +70,7 @@ export type AdminDashboardStats = {
 };
 
 /** Structured allergies, diagnoses and long-term conditions (backend/services/health_record.py). */
-export type HealthKind = "allergy" | "diagnosis" | "chronic_condition";
+export type HealthKind = "allergy" | "diagnosis" | "chronic_condition" | "family_history";
 
 export type HealthEntry = {
   id: number;
@@ -448,6 +458,9 @@ export type Appointment = {
   date: string;
   duration_minutes: number;
   mode: ConsultationMode;
+  /** The video-call link of an online visit: the patient gets it only from 15 minutes before the start. */
+  meeting_url?: string | null;
+  has_meeting_link?: boolean;
   /** BOOKED, then COMPLETED, NO_SHOW or CANCELLED. */
   status: string;
   /** Completed visits can be rated once. */
@@ -545,6 +558,7 @@ export type DoctorOverview = {
     date: string;
     durationMinutes: number;
     mode: ConsultationMode;
+    meetingUrl: string | null;
     /** BOOKED, then COMPLETED, NO_SHOW or CANCELLED. */
     status: string;
     paymentStatus: string;

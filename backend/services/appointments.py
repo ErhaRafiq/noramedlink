@@ -6,6 +6,7 @@ once it has started. A patient cancels or moves a booking only before it starts.
 """
 
 from datetime import datetime, timedelta
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException, status
 from sqlalchemy import func
@@ -125,6 +126,49 @@ def finish(db: Session, appointment: Appointment, outcome: str) -> Appointment:
         raise _conflict("This appointment has not started yet.")
     appointment.status = outcome
     notifications.visit_finished(db, appointment, outcome)
+    return appointment
+
+
+# --- the link for an online visit ---------------------------------------------------------------------------
+
+JOIN_OPENS_BEFORE = timedelta(minutes=15)
+MAX_MEETING_URL = 500
+
+
+def clean_meeting_url(raw: str | None) -> str | None:
+    """The link as it will be stored: https only, one address, no spaces. Empty means "no link"."""
+    text = (raw or "").strip()
+    if not text:
+        return None
+    parts = urlsplit(text)
+    if len(text) > MAX_MEETING_URL or parts.scheme != "https" or not parts.hostname or any(c.isspace() for c in text):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Enter the full meeting link, starting with https://",
+        )
+    return text
+
+
+def join_window_open(appointment: Appointment, now: datetime | None = None) -> bool:
+    """A live online appointment between 15 minutes before it starts and its end."""
+    if appointment.mode != "online" or appointment.status != "BOOKED":
+        return False
+    now = now or clock.now()
+    start = as_utc(appointment.date)
+    return start - JOIN_OPENS_BEFORE <= now <= start + timedelta(minutes=appointment.duration_minutes)
+
+
+def set_meeting_link(db: Session, appointment: Appointment, raw: str | None, doctor: User) -> Appointment:
+    """The treating doctor adds, changes or clears the link. Only for a booked online appointment."""
+    if appointment.mode != "online":
+        raise _conflict("Only an online appointment can have a meeting link.")
+    _require_booked(appointment)
+    link = clean_meeting_url(raw)
+    if link == appointment.meeting_url:
+        return appointment
+    appointment.meeting_url = link
+    if link is not None:
+        notifications.meeting_link_added(db, appointment, doctor.full_name)
     return appointment
 
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SessionWatcher } from "@/components/auth/SessionWatcher";
+import { APPLY_TEXT_SIZE_SCRIPT } from "@/components/ui/TextSizeControl";
 import { NotificationsProvider } from "@/components/notifications/NotificationsProvider";
 
 // Inter for the interface (weights 400 to 600), JetBrains Mono for figures and meta.
@@ -28,7 +29,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: APPLY_TEXT_SIZE_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <NotificationsProvider>{children}</NotificationsProvider>
         <SessionWatcher />

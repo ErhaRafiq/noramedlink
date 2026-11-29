@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Stethoscope } from "lucide-react";
+import { CalendarDays, Stethoscope, Video } from "lucide-react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { MODE_LABEL } from "@/components/doctors/BookingDialog";
 import { clinicDateTime } from "@/lib/datetime";
 import type { Appointment } from "@/lib/types";
 import { DashCard } from "./ui";
@@ -17,7 +18,7 @@ const LABEL: Record<string, string> = { BOOKED: "Booked", COMPLETED: "Completed"
 export function AppointmentsSection({ appointments }: { appointments: Appointment[] }) {
   const [now] = useState(() => Date.now());
   const upcoming = appointments
-    .filter((a) => a.status.toUpperCase() === "BOOKED" && new Date(a.date).getTime() > now)
+    .filter((a) => a.status.toUpperCase() === "BOOKED" && new Date(a.date).getTime() + a.duration_minutes * 60_000 > now)
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const shown = upcoming.length ? upcoming : appointments.slice(0, APPOINTMENTS_PREVIEW);
 
@@ -37,10 +38,27 @@ export function AppointmentsSection({ appointments }: { appointments: Appointmen
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-ink">{a.doctor_name}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{clinicDateTime(a.date)} PKT</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {clinicDateTime(a.date)} PKT · {MODE_LABEL[a.mode] ?? a.mode}
+                    </p>
                   </div>
                   <Badge tone={TONE[a.status.toUpperCase()] ?? "neutral"}>{LABEL[a.status.toUpperCase()] ?? a.status.toLowerCase()}</Badge>
                 </div>
+                {a.mode === "online" && a.status.toUpperCase() === "BOOKED" ? (
+                  <div className="mt-2.5">
+                    {a.meeting_url ? (
+                      <ButtonLink href={a.meeting_url} target="_blank" rel="noopener noreferrer" size="sm" icon={<Video className="h-4 w-4" />}>
+                        Join the online visit
+                      </ButtonLink>
+                    ) : (
+                      <p className="text-xs text-ink-muted">
+                        {a.has_meeting_link
+                          ? "The Join button appears 15 minutes before the start. Refresh this page then."
+                          : "Your doctor will add the link before the visit."}
+                      </p>
+                    )}
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

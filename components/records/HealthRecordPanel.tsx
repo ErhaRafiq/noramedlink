@@ -17,6 +17,7 @@ const GROUPS: { kind: HealthKind; title: string; empty: string }[] = [
   { kind: "allergy", title: "Allergies", empty: "No allergy recorded." },
   { kind: "diagnosis", title: "Diagnoses", empty: "No diagnosis recorded." },
   { kind: "chronic_condition", title: "Long-term conditions", empty: "No long-term condition recorded." },
+  { kind: "family_history", title: "Family history", empty: "No family history recorded." },
 ];
 
 const SEVERITY_TONE = { mild: "info", moderate: "warning", severe: "danger" } as const;

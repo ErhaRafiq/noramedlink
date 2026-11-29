@@ -177,6 +177,7 @@ def doctor_overview(current_user: User = Depends(require_doctor), db: Session = 
                 "date": a.date,
                 "durationMinutes": a.duration_minutes,
                 "mode": a.mode,
+                "meetingUrl": a.meeting_url,
                 "status": a.status,
                 "paymentStatus": a.payment_status,
                 "patientName": name_of(a.user_id),
