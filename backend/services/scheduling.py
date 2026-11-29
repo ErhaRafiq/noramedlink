@@ -96,9 +96,21 @@ def _live(db: Session, doctor_ids: list[int], start: datetime, end: datetime, ig
     return query.all()
 
 
-def windows_of(db: Session, doctor_ids: list[int]) -> dict[int, list[DoctorAvailability]]:
+def windows_of(db: Session, doctor_ids: list[int], *, light: bool = False) -> dict[int, list[DoctorAvailability]]:
+    """Each doctor's weekly windows. light=True reads only the four columns slot maths needs (plain rows, not model
+    objects): the directory reads hundreds of doctors at once and this is several times faster."""
     grouped: dict[int, list[DoctorAvailability]] = {doctor_id: [] for doctor_id in doctor_ids}
-    for row in db.query(DoctorAvailability).filter(DoctorAvailability.doctor_id.in_(doctor_ids)):
+    if light:
+        query = db.query(
+            DoctorAvailability.doctor_id,
+            DoctorAvailability.weekday,
+            DoctorAvailability.start_time,
+            DoctorAvailability.end_time,
+            DoctorAvailability.slot_minutes,
+        )
+    else:
+        query = db.query(DoctorAvailability)
+    for row in query.filter(DoctorAvailability.doctor_id.in_(doctor_ids)):
         grouped[row.doctor_id].append(row)
     return grouped
 
@@ -131,13 +143,18 @@ def find_open_slot(db: Session, doctor_id: int, start: datetime, ignore_id: int 
 
 
 def directory_availability(
-    db: Session, doctor_ids: list[int], now: datetime | None = None, look_ahead_days: int = 14
+    db: Session,
+    doctor_ids: list[int],
+    now: datetime | None = None,
+    look_ahead_days: int = 14,
+    windows: dict[int, list[DoctorAvailability]] | None = None,
 ) -> dict[int, tuple[bool, datetime | None]]:
-    """For each doctor: is a slot open today (clinic time), and the first open slot in the next days."""
+    """For each doctor: is a slot open today (clinic time), and the first open slot in the next days.
+    `windows` is the result of windows_of for the same doctors, when the caller already has it (saves a second read)."""
     now = now or now_utc()
     if not doctor_ids:
         return {}
-    windows = windows_of(db, doctor_ids)
+    windows = windows if windows is not None else windows_of(db, doctor_ids)
     today = clinic_date(now)
     start = _at(today, time(0, 0))
     end = start + timedelta(days=look_ahead_days)
