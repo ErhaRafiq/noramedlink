@@ -16,6 +16,7 @@ import { signOut as endSession } from "@/lib/auth";
 import type { AdminDoctor } from "@/lib/types";
 import { useAdminDashboard } from "@/hooks/admin/use-admin-dashboard";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
+import { AdminCharts } from "./AdminCharts";
 import { AdminDoctorsSection } from "./AdminDoctorsSection";
 import { AuditLogSection } from "./AuditLogSection";
 import { AccountOverview, DoctorReviewQueue, RecentAccounts, RecentActivity, SymptomUsage } from "./AdminSections";
@@ -60,7 +61,7 @@ export function AdminView() {
     <DashboardShell nav={NAV} userName={auth.user.full_name || "Administrator"} userMeta="Administrator" onSignOut={signOut}>
       <header id="summary" className="scroll-mt-24">
         <p className="section-eyebrow">Administration</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">Admin dashboard</h1>
+        <h1 className="mt-2 text-3xl font-medium text-ink">Admin dashboard</h1>
         <p className="mt-1 text-sm text-ink-muted">Doctor verification, new accounts and platform activity.</p>
       </header>
 
@@ -91,10 +92,12 @@ export function AdminView() {
         <>
           <section aria-label="Platform summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Users" value={stats.totalUsers} detail="all accounts" icon={Users} />
-            <StatCard label="Verified doctors" value={stats.activeDoctors} detail="approved and bookable" icon={Stethoscope} tint="bg-teal-50 text-teal-700" />
-            <StatCard label="Reports" value={stats.reportsUploaded} detail="uploaded by patients" icon={FileText} tint="bg-violet-50 text-violet-700" />
-            <StatCard label="Appointments today" value={stats.appointmentsToday} detail="scheduled for today" icon={CalendarDays} tint="bg-amber-50 text-amber-700" />
+            <StatCard label="Verified doctors" value={stats.activeDoctors} detail="approved and bookable" icon={Stethoscope} />
+            <StatCard label="Reports" value={stats.reportsUploaded} detail="uploaded by patients" icon={FileText} />
+            <StatCard label="Appointments today" value={stats.appointmentsToday} detail="scheduled for today" icon={CalendarDays} />
           </section>
+
+          <AdminCharts />
 
           <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
             <DoctorReviewQueue

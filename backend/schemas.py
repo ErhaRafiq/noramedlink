@@ -776,6 +776,27 @@ class SymptomCheckOut(BaseModel):
     advisory: str
 
 
+class ChartDayOut(BaseModel):
+    date: str
+    appointments: int
+    signups: int
+
+
+class CityCountOut(BaseModel):
+    city: str
+    count: int
+
+
+class AdminChartsOut(BaseModel):
+    """Counts only, for the admin charts."""
+
+    days: int
+    series: list[ChartDayOut]
+    doctorsByCity: list[CityCountOut]
+    doctorsByStatus: dict[str, int]
+    pmdcVerified: int
+
+
 class SymptomStatsOut(BaseModel):
     total: int
     emergencies: int

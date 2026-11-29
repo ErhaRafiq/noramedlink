@@ -17,9 +17,9 @@ export function PageLoader({ message = "Loading..." }: { message?: string }) {
   return (
     <div role="status" aria-live="polite" className="grid min-h-screen place-items-center bg-surface-page px-4">
       <div className="flex flex-col items-center gap-4">
-        <span className="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-brand-blue to-brand-teal shadow-card">
-          <span className="absolute h-8 w-3 rounded-full bg-white" />
-          <span className="absolute h-3 w-8 rounded-full bg-white" />
+        <span className="relative grid h-12 w-12 place-items-center rounded-[12px] bg-brand-blue">
+          <span className="absolute h-6 w-2 rounded-full bg-white" />
+          <span className="absolute h-2 w-6 rounded-full bg-white" />
         </span>
         <span className="flex items-center gap-2 text-sm font-medium text-ink-muted">
           <Loader2 className="h-4 w-4 animate-spin text-brand-blue" aria-hidden />

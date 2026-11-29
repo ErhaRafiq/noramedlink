@@ -96,7 +96,7 @@ test.describe("confirming an email address", () => {
   test("a confirmed account sees no banner", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
     await page.goto("/dashboard/patient");
-    await expect(page.getByRole("heading", { name: "Welcome back" }).or(page.getByText("Welcome back").first())).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Confirm your email address")).toHaveCount(0);
   });
 });

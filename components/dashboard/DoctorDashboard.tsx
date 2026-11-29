@@ -19,6 +19,7 @@ import { BodyMeasurementsCard } from "./doctor/BodyMeasurementsCard";
 import { HealthRecordCard } from "./doctor/HealthRecordCard";
 import { PrescribeCard } from "./doctor/prescribe/PrescribeCard";
 import { DoctorAppointmentsCard } from "./doctor/DoctorAppointmentsCard";
+import { WorkloadCard } from "./doctor/WorkloadCard";
 import { HomeVisitsCard } from "./doctor/home-visits/HomeVisitsCard";
 import { ActivePatientsCard, EmergencyCard, PatientFileCard, UnlockCard } from "./doctor/sections";
 
@@ -68,7 +69,7 @@ export function DoctorDashboard() {
       <header id="summary" className="flex scroll-mt-24 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="section-eyebrow">Doctor dashboard</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">{doctorName ? `Welcome back, Dr. ${doctorName}` : "Welcome back"}</h1>
+          <h1 className="mt-2 text-3xl font-medium text-ink">{doctorName ? `Dr. ${doctorName}` : "Overview"}</h1>
           <p className="mt-1 text-sm text-ink-muted">{profileLine || "Appointments, patient files opened by one-time code, and emergency visits."}</p>
         </div>
         <ButtonLink href="/doctors" variant="secondary" size="sm" icon={<Stethoscope className="h-4 w-4" />}>
@@ -103,12 +104,14 @@ export function DoctorDashboard() {
         <>
           <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Appointments" value={overview.stats.appointments} detail="recent, booked with you" icon={CalendarDays} />
-            <StatCard label="Patients with access" value={overview.stats.patients} detail="unlocked by one-time code" icon={Users} tint="bg-teal-50 text-teal-700" />
-            <StatCard label="Earlier home requests" value={overview.stats.emergencyBookings} detail="from before the home-visit service" icon={Siren} tint="bg-rose-50 text-rose-600" />
-            <StatCard label="Shared reports" value={overview.stats.medicalRecords} detail="from patients with access" icon={FileSearch} tint="bg-violet-50 text-violet-700" />
+            <StatCard label="Patients with access" value={overview.stats.patients} detail="unlocked by one-time code" icon={Users} />
+            <StatCard label="Earlier home requests" value={overview.stats.emergencyBookings} detail="from before the home-visit service" icon={Siren} />
+            <StatCard label="Shared reports" value={overview.stats.medicalRecords} detail="from patients with access" icon={FileSearch} />
           </section>
 
           <HomeVisitsCard />
+
+          <WorkloadCard appointments={overview.appointments} />
 
           <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
             <UnlockCard isUnlocking={dashboard.isUnlocking} onUnlock={dashboard.unlock} />

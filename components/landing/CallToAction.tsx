@@ -8,10 +8,10 @@ export function CallToAction() {
     <section className="pb-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal>
-          <div className="flex flex-col gap-6 rounded-card bg-gradient-to-br from-brand-blue to-brand-teal p-8 text-white shadow-calm sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-6 rounded-card bg-brand-navy p-8 text-white sm:p-10 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Start with your next report.</h2>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-blue-50">
+              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">
                 Patients sign up in a minute. Doctors can join too; an administrator verifies each registration first.
               </p>
             </div>

@@ -33,7 +33,7 @@ export function AlertItem({ alert }: { alert: SafetyAlert }) {
         <Icon className={cn("mt-0.5 h-4 w-4 flex-shrink-0", tone.iconClass)} aria-hidden />
         <div className="min-w-0 flex-1 text-sm">
           <p className="break-words font-semibold">
-            <span className="mr-2 text-xs font-semibold uppercase tracking-wide opacity-80">{SEVERITY_LABEL[alert.severity]}</span>
+            <span className="mr-2 text-xs font-semibold opacity-80">{SEVERITY_LABEL[alert.severity]}</span>
             {alert.title}
           </p>
           <p className="mt-0.5 break-words leading-6">{alert.effect}</p>

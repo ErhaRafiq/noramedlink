@@ -77,7 +77,7 @@ export function PaymentReceipt() {
         <article aria-label="Receipt" className="rounded-card border border-line bg-white p-5 shadow-card sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Receipt</p>
+              <p className="text-xs font-semibold text-ink-muted">Receipt</p>
               <p className="break-words text-lg font-semibold text-ink">{payment.invoice_number ?? payment.reference}</p>
             </div>
             <Badge tone={known.tone}>{known.label}</Badge>

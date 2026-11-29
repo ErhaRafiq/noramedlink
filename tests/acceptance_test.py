@@ -122,6 +122,7 @@ FASTAPI_PATIENT_ROUTES = [
 # FastAPI endpoints restricted to admins.
 FASTAPI_ADMIN_ROUTES = [
     ("GET", "/api/backend/api/admin/dashboard-stats"),
+    ("GET", "/api/backend/api/admin/charts"),
     ("GET", "/api/backend/api/admin/users"),
     ("GET", "/api/backend/api/admin/doctors/pending"),
     ("PATCH", "/api/backend/api/admin/doctors/1/approve"),
@@ -489,6 +490,8 @@ def run_tests() -> None:
 
     print("\n[4] Correct role -> allowed (positive controls)")
     check("admin on admin dashboard-stats -> 200", call("GET", "/api/backend/api/admin/dashboard-stats", tok_admin).status_code == 200)
+    charts = call("GET", "/api/backend/api/admin/charts", tok_admin)
+    check("admin on admin charts -> 200 with a day-by-day series", charts.status_code == 200 and len(charts.json()["series"]) == 30)
     check("doctor on doctor/overview -> 200", call("GET", "/api/backend/doctor/overview", tok_doctor).status_code == 200)
     check("patient on reports -> 200", call("GET", "/api/backend/patient/reports", tok_a).status_code == 200)
 

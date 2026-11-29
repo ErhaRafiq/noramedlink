@@ -116,7 +116,7 @@ export function ActivePatientsCard({
                   {patient.recordCount} report{patient.recordCount === 1 ? "" : "s"}
                 </span>
               </div>
-              <p className="mt-1 text-xs font-semibold text-slate-500">Access until {formatDateTime(patient.accessExpiresAt)}</p>
+              <p className="mt-1 text-xs font-medium text-slate-500">Access until {formatDateTime(patient.accessExpiresAt)}</p>
             </button>
           ))}
         </div>
@@ -159,12 +159,12 @@ export function PatientFileCard({
 
       {patient ? (
         <div className="space-y-5">
-          <p className="text-xs font-semibold text-slate-500">
+          <p className="text-xs font-medium text-slate-500">
             {patient.email ? `${patient.email} · ` : ""}Access until {formatDateTime(patient.accessExpiresAt)}
           </p>
 
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-muted">
               <Activity className="h-3.5 w-3.5" /> Latest vitals
             </p>
             {patient.latestVitals ? (
@@ -179,7 +179,7 @@ export function PatientFileCard({
           </div>
 
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-muted">
               <FileSearch className="h-3.5 w-3.5" /> Reports ({reports.length})
             </p>
             {reports.length > 0 ? (
@@ -192,7 +192,7 @@ export function PatientFileCard({
                         {validationLabel(report.validationStatus)}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs font-semibold text-slate-500">
+                    <p className="mt-1 text-xs font-medium text-slate-500">
                       {report.department} · {formatDateTime(report.createdAt)} · OCR {formatStatus(report.scanStatus)}
                     </p>
                     {report.summary || report.extractedText ? (
@@ -210,7 +210,7 @@ export function PatientFileCard({
           </div>
 
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-muted">
               <Pill className="h-3.5 w-3.5" /> Medicines ({medicines.length})
             </p>
             {medicines.length > 0 ? (
@@ -270,7 +270,7 @@ export function EmergencyCard({ bookings }: { bookings: DoctorOverview["emergenc
                 </div>
               </div>
               <p className="mt-2 text-sm leading-6 text-slate-600">{booking.symptoms}</p>
-              <p className="mt-1 text-xs font-semibold text-slate-500">
+              <p className="mt-1 text-xs font-medium text-slate-500">
                 {booking.phone} · {booking.address} · Requested {formatDateTime(booking.createdAt)}
               </p>
             </article>

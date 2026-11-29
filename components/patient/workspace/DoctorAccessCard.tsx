@@ -58,7 +58,7 @@ export function DoctorAccessCard({ notify }: { notify: Notify }) {
         {otp && (
           <div className="mt-4 flex flex-col gap-3 rounded-control border border-teal-100 bg-teal-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-teal-800">One-time code</p>
+              <p className="text-xs font-medium text-teal-800">One-time code</p>
               <p className="mt-1 font-mono text-2xl font-semibold tracking-[0.3em] text-ink">{otp.code}</p>
               <p className="mt-1 text-xs text-ink-muted">Expires {formatDateTime(otp.expiresAt)}</p>
             </div>

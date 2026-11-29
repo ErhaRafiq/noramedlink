@@ -1,17 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SessionWatcher } from "@/components/auth/SessionWatcher";
 import { NotificationsProvider } from "@/components/notifications/NotificationsProvider";
 
-// Poppins is not a variable font, so each weight is listed. 400 body, 500 labels,
-// 600 headings and buttons, 700 for the few places that need extra emphasis.
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-poppins",
-});
+// Inter for the interface (weights 400 to 600), JetBrains Mono for figures and meta.
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-sans" });
+const mono = JetBrains_Mono({ subsets: ["latin"], display: "swap", variable: "--font-mono" });
 
 export const metadata: Metadata = {
   title: {
@@ -24,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2563EB",
+  themeColor: "#f5f7fa",
 };
 
 export default function RootLayout({
@@ -33,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${poppins.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <NotificationsProvider>{children}</NotificationsProvider>
         <SessionWatcher />

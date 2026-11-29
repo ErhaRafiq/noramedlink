@@ -93,9 +93,9 @@ export function VisitItem({ visit, actions }: { visit: DoctorHomeVisit; actions:
 
       {visit.summary ? (
         <dl className="mt-3 space-y-1 rounded-control bg-white p-3 text-sm">
-          <div><dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Found</dt><dd className="break-words">{visit.summary.findings}</dd></div>
-          <div><dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Advice</dt><dd className="break-words">{visit.summary.advice}</dd></div>
-          <div><dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Follow-up</dt><dd className="break-words">{visit.summary.follow_up}</dd></div>
+          <div><dt className="text-xs font-semibold text-ink-muted">Found</dt><dd className="break-words">{visit.summary.findings}</dd></div>
+          <div><dt className="text-xs font-semibold text-ink-muted">Advice</dt><dd className="break-words">{visit.summary.advice}</dd></div>
+          <div><dt className="text-xs font-semibold text-ink-muted">Follow-up</dt><dd className="break-words">{visit.summary.follow_up}</dd></div>
         </dl>
       ) : null}
 

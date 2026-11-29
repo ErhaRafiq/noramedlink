@@ -54,7 +54,7 @@ export function HealthFlagsCard({ flags, onRetry }: { flags: HealthFlags | null;
                     <div className="flex items-start gap-2">
                       <Icon className={cn("mt-0.5 h-4 w-4 flex-shrink-0", urgent ? "text-rose-600" : "text-amber-600")} aria-hidden />
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold uppercase tracking-wide">
+                        <p className="text-xs font-semibold ">
                           {urgent ? "Needs prompt attention" : "To go over with your doctor"}
                         </p>
                         <Link href={`/dashboard/patient/reports/${report.report_id}`} className="mt-0.5 block break-words text-sm font-semibold hover:underline">

@@ -9,7 +9,7 @@ from database import get_db
 from dependencies import require_admin
 from models import Appointment, DoctorProfile, PatientReport, SymptomSession, User
 from pagination import Page, PageParams, page_params, paginate
-from schemas import SymptomStatsOut
+from schemas import AdminChartsOut, SymptomStatsOut
 from services import audit, notifications, pmdc
 from services.signup_service import pmdc_matches
 
@@ -82,6 +82,50 @@ def dashboard_stats(
         "pendingDoctors": (
             db.query(DoctorProfile.id).filter(func.lower(DoctorProfile.verification_status) == "pending").count()
         ),
+    }
+
+
+@router.get("/charts", response_model=AdminChartsOut)
+def dashboard_charts(
+    days: int = 30,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Counts for the admin charts: appointments per day, sign-ups per day, and where the doctors are.
+    Counts only, never a name or a medical detail."""
+    days = max(7, min(days, 90))
+    since = datetime.combine(utc_now().date() - timedelta(days=days - 1), time.min, tzinfo=UTC)
+
+    def per_day(column) -> dict[str, int]:
+        rows = db.query(func.date(column), func.count()).filter(column >= since).group_by(func.date(column)).all()
+        return {str(day): count for day, count in rows}
+
+    booked = per_day(Appointment.date)
+    signups = per_day(User.created_at)
+    series = []
+    for offset in range(days):
+        day = (since + timedelta(days=offset)).date().isoformat()
+        series.append({"date": day, "appointments": booked.get(day, 0), "signups": signups.get(day, 0)})
+
+    cities = (
+        db.query(DoctorProfile.city, func.count(DoctorProfile.id))
+        .filter(func.lower(DoctorProfile.verification_status).in_(["approved", "verified"]))
+        .group_by(DoctorProfile.city)
+        .order_by(func.count(DoctorProfile.id).desc(), DoctorProfile.city)
+        .limit(12)
+        .all()
+    )
+    status_rows = (
+        db.query(func.lower(DoctorProfile.verification_status), func.count(DoctorProfile.id))
+        .group_by(func.lower(DoctorProfile.verification_status))
+        .all()
+    )
+    return {
+        "days": days,
+        "series": series,
+        "doctorsByCity": [{"city": city or "Not set", "count": count} for city, count in cities],
+        "doctorsByStatus": {status_name or "unknown": count for status_name, count in status_rows},
+        "pmdcVerified": db.query(DoctorProfile.id).filter(DoctorProfile.pmdc_verified.is_(True)).count(),
     }
 
 

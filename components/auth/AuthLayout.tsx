@@ -25,7 +25,7 @@ export function AuthLayout({
 }) {
   return (
     <div className="grid min-h-screen bg-surface-page lg:grid-cols-[0.9fr_1.1fr]">
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-navy via-brand-navy-soft to-[#064F59] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-brand-navy p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <NoraLogo inverse />
         <div className="max-w-md">
           <h2 className="text-3xl font-semibold leading-tight tracking-tight">Your health record, explained and in your hands.</h2>

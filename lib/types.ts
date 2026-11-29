@@ -41,6 +41,14 @@ export type Page<T> = {
   offset: number;
 };
 
+export type AdminCharts = {
+  days: number;
+  series: Array<{ date: string; appointments: number; signups: number }>;
+  doctorsByCity: Array<{ city: string; count: number }>;
+  doctorsByStatus: Record<string, number>;
+  pmdcVerified: number;
+};
+
 export type AdminDashboardStats = {
   totalUsers: number;
   totalPatients: number;

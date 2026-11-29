@@ -33,7 +33,6 @@ export function HealthCategoriesCard({
         </div>
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
           {DEPARTMENTS.map((department) => {
-            const meta = getDepartmentMeta(department.slug);
             const count = counts.get(department.slug) ?? 0;
             const isActive = activeDepartment === department.slug;
             return (
@@ -43,11 +42,11 @@ export function HealthCategoriesCard({
                 aria-pressed={isActive}
                 onClick={() => onSelect(department.slug)}
                 className={cn(
-                  "group rounded-2xl border p-3.5 text-left transition-all duration-200",
+                  "group rounded-2xl border p-3.5 text-left transition-colors duration-150",
                   isActive ? "border-blue-300 bg-blue-50" : "border-slate-100 bg-slate-50/80 hover:border-blue-200 hover:bg-blue-50/60",
                 )}
               >
-                <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center text-white shadow-md mb-3", `bg-gradient-to-br ${meta.gradient}`)}>
+                <div className={cn("h-10 w-10 rounded-[10px] flex items-center justify-center bg-surface-soft text-ink-muted ring-1 ring-line mb-3")}>
                   {departmentIcon(department.slug)}
                 </div>
                 <p className="text-sm font-semibold text-ink truncate">{department.label}</p>
@@ -145,7 +144,7 @@ export function RecentReportsCard({
                 }}
                 className="flex cursor-pointer items-center gap-3 p-3 rounded-2xl border border-slate-100 bg-white hover:border-blue-100 hover:bg-blue-50/30 transition group"
               >
-                <div className={cn("h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0 text-white", `bg-gradient-to-br ${meta.gradient}`)}>
+                <div className={cn("h-9 w-9 rounded-[10px] flex items-center justify-center flex-shrink-0 bg-surface-soft text-ink-muted ring-1 ring-line")}>
                   {departmentIcon(meta.slug)}
                 </div>
                 <div className="flex-1 min-w-0">

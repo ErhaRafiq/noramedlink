@@ -13,21 +13,21 @@ module.exports = {
         brand: {
           blue: "#2563EB",
           teal: "#00BFA6",
-          navy: "#06182F",
-          "navy-soft": "#082A46",
+          navy: "#0F1115",
+          "navy-soft": "#171A20",
         },
         ink: {
-          DEFAULT: "#0B1220",
-          muted: "#64748B",
+          DEFAULT: "#111827",
+          muted: "#5B6475",
         },
         surface: {
           DEFAULT: "#FFFFFF",
-          soft: "#F8FBFF",
-          page: "#F4FAFF",
+          soft: "#F4F6F9",
+          page: "#F5F7FA",
         },
         line: {
-          DEFAULT: "#DCE8F5",
-          strong: "#C9DAEE",
+          DEFAULT: "#E4E8EE",
+          strong: "#CDD3DD",
         },
         calm: {
           background: "#F8FAFC",
@@ -41,7 +41,7 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          "var(--font-poppins)",
+          "var(--font-sans)",
           "ui-sans-serif",
           "system-ui",
           "-apple-system",
@@ -49,16 +49,17 @@ module.exports = {
           "Segoe UI",
           "sans-serif",
         ],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       borderRadius: {
-        card: "16px",
-        control: "12px",
+        card: "14px",
+        control: "10px",
       },
       boxShadow: {
-        calm: "0 24px 70px rgba(15, 23, 42, 0.10)",
-        card: "0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04)",
-        "card-hover": "0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 32px rgba(15, 23, 42, 0.08)",
-        focus: "0 0 0 4px rgba(37, 99, 235, 0.15)",
+        calm: "0 8px 24px rgba(15, 23, 42, 0.06)",
+        card: "0 1px 2px rgba(15, 23, 42, 0.05)",
+        "card-hover": "0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.06)",
+        focus: "0 0 0 3px rgba(37, 99, 235, 0.16)",
       },
     },
   },

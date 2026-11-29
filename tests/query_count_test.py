@@ -123,6 +123,7 @@ ENDPOINTS = [
     ("doctor", "get", "/notifications"),
     ("admin", "get", "/api/admin/users"),
     ("admin", "get", "/api/admin/dashboard-stats"),
+    ("admin", "get", "/api/admin/charts"),
     ("admin", "get", "/api/admin/audit-log"),
 ]
 DIRECTORY = ("patient", "get", "/appointments/doctors")

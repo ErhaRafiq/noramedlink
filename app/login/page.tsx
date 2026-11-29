@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next, expired } = await searchParams;
   return (
     <AuthLayout
-      title="Welcome back"
+      title="Sign in"
       description="Sign in to see your reports, vitals, medicines and appointments."
       switchPrompt={
         <>

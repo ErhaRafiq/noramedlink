@@ -171,7 +171,7 @@ function UncertainValues({ values }: { values: UncertainValue[] }) {
 function SummaryList({ title, values }: { title: string; values: string[] }) {
   return (
     <div className="rounded-control border border-line bg-surface-soft p-4">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</h3>
+      <h3 className="text-xs font-semibold text-ink-muted">{title}</h3>
       {values.length > 0 ? (
         <ul className="mt-2 space-y-1.5 text-sm leading-6 text-slate-700">
           {values.slice(0, 4).map((value) => (
@@ -212,7 +212,7 @@ export function ReportSummary({ report }: { report: MedicalDocument }) {
     <ReportCard icon={Sparkles} title="Summary" description={`Uploaded ${formatDateTime(report.upload_date)}`}>
       {report.patient_summary ? (
         <div className="rounded-control border border-emerald-100 bg-emerald-50 p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-emerald-800">In plain language</h3>
+          <h3 className="text-xs font-semibold text-emerald-800">In plain language</h3>
           <p className="mt-0.5 text-xs text-emerald-800/80">{plain.label}</p>
           <p className="mt-2 whitespace-pre-line text-sm leading-7 text-emerald-950">{report.patient_summary}</p>
           <p className="mt-3 text-xs leading-5 text-emerald-900/70">{plain.note}</p>

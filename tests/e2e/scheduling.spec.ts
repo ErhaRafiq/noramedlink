@@ -96,7 +96,7 @@ test.describe("an approved doctor without weekly hours", () => {
   test("a doctor who has hours sees no such notice", async ({ page }) => {
     await signInAs(page, fixtures().users.doctorWithAccess);
     await page.goto("/dashboard/doctor");
-    await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText("Patients cannot book you yet")).toHaveCount(0);
   });
 });

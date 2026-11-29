@@ -48,7 +48,7 @@ export function FeatureGrid() {
             <li key={title}>
               <Reveal delay={(index % 3) * 0.05} className="h-full">
                 <article className="h-full rounded-card border border-line bg-surface-soft p-6 transition-colors hover:border-line-strong hover:bg-white">
-                  <span className="grid h-11 w-11 place-items-center rounded-control bg-gradient-to-br from-brand-blue to-brand-teal text-white shadow-sm">
+                  <span className="grid h-10 w-10 place-items-center rounded-control bg-white text-brand-blue ring-1 ring-line">
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
                   <h3 className="mt-5 text-base font-semibold text-ink">{title}</h3>

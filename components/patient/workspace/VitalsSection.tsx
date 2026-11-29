@@ -3,12 +3,24 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { Activity, Loader2, Plus } from "lucide-react";
 
+import { TrendChart } from "@/components/charts/TrendChart";
 import { api } from "@/lib/api";
 import type { PatientVitals } from "@/lib/types";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { Notify } from "@/hooks/use-toast";
 import { formatDateTime } from "./helpers";
 import { DashCard } from "./ui";
+
+/** "120/80 mmHg" -> [120, 80]; anything else -> null. */
+function parsePressure(text: string): [number, number] | null {
+  const m = /(\d{2,3})\s*\/\s*(\d{2,3})/.exec(text);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+function parseSugar(text: string): number | null {
+  const m = /(\d{2,3}(?:\.\d+)?)/.exec(text);
+  return m ? Number(m[1]) : null;
+}
 
 /** The simple BP + sugar log: an entry form and the latest readings. */
 export function VitalsSection({
@@ -20,6 +32,19 @@ export function VitalsSection({
   notify: Notify;
   onSaved: () => Promise<void>;
 }) {
+  // Oldest first, so the line reads left to right.
+  const trend = [...history]
+    .sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
+    .slice(-30)
+    .map((v) => {
+      const bp = parsePressure(v.blood_pressure);
+      return {
+        label: new Date(v.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+        systolic: bp?.[0] ?? null,
+        diastolic: bp?.[1] ?? null,
+        sugar: parseSugar(v.sugar_level),
+      };
+    });
   const [form, setForm] = useState({ bloodPressure: "", sugarLevel: "" });
 
   const save = useAsyncAction(
@@ -51,14 +76,30 @@ export function VitalsSection({
 
   return (
     <section id="vitals" className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
+      {trend.length >= 2 ? (
+        <DashCard className="xl:col-span-2">
+          <h2 className="text-base font-medium text-ink">Blood pressure trend</h2>
+          <p className="mb-4 mt-0.5 text-sm text-ink-muted">Your last {trend.length} readings, in mmHg. Sugar level is below.</p>
+          <TrendChart
+            rows={trend}
+            series={[
+              { key: "systolic", label: "Upper (systolic)", lead: true },
+              { key: "diastolic", label: "Lower (diastolic)" },
+            ]}
+            description={`Blood pressure over your last ${trend.length} readings`}
+          />
+          <h3 className="mt-6 text-sm font-medium text-ink">Sugar level, mg/dL</h3>
+          <TrendChart rows={trend} series={[{ key: "sugar", label: "Sugar level", lead: true }]} height={160} description="Sugar level over the same readings" />
+        </DashCard>
+      ) : null}
       <DashCard>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-ink">Add Vitals</h2>
-          <Activity className="h-5 w-5 text-blue-500" />
+          <h2 className="text-base font-medium text-ink">Add Vitals</h2>
+          <Activity className="h-5 w-5 text-ink-muted" />
         </div>
         <form className="space-y-3" onSubmit={handleSubmit}>
           <div>
-            <label htmlFor="vitals-bp" className="text-xs font-semibold text-slate-600">Blood pressure</label>
+            <label htmlFor="vitals-bp" className="text-sm font-medium text-ink-muted">Blood pressure</label>
             <input
               id="vitals-bp"
               value={form.bloodPressure}
@@ -68,7 +109,7 @@ export function VitalsSection({
             />
           </div>
           <div>
-            <label htmlFor="vitals-sugar" className="text-xs font-semibold text-slate-600">Sugar level</label>
+            <label htmlFor="vitals-sugar" className="text-sm font-medium text-ink-muted">Sugar level</label>
             <input
               id="vitals-sugar"
               value={form.sugarLevel}
@@ -84,14 +125,14 @@ export function VitalsSection({
         </form>
       </DashCard>
       <DashCard>
-        <h2 className="text-base font-semibold text-ink">Vitals History</h2>
-        <p className="text-[11px] text-slate-400 mt-0.5 mb-3">
+        <h2 className="text-base font-medium text-ink">Vitals History</h2>
+        <p className="text-sm text-ink-muted mt-0.5 mb-3">
           Your latest readings. Your doctor sees them during an unlocked consultation.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-line text-sm text-ink-muted">
                 <th className="py-2 pr-4">Date</th>
                 <th className="py-2 pr-4">Blood pressure</th>
                 <th className="py-2">Sugar level</th>
@@ -105,7 +146,7 @@ export function VitalsSection({
               ) : (
                 history.map((v) => (
                   <tr key={v.id} className="border-b border-slate-50 last:border-0">
-                    <td className="py-2 pr-4 text-slate-500">{formatDateTime(v.created_at)}</td>
+                    <td className="py-2 pr-4 font-mono text-xs text-ink-muted tabular-nums">{formatDateTime(v.created_at)}</td>
                     <td className="py-2 pr-4 font-semibold text-ink">{v.blood_pressure}</td>
                     <td className="py-2 font-semibold text-ink">{v.sugar_level}</td>
                   </tr>

@@ -50,6 +50,7 @@ import type {
   AskTurn,
   SymptomStats,
   AdminActivity,
+  AdminCharts,
   AdminDashboardStats,
   AdminDoctor,
   AdminUser,
@@ -293,6 +294,9 @@ export const api = {
   },
   adminSymptomStats() {
     return apiRequest<SymptomStats>("/api/admin/symptom-stats");
+  },
+  adminCharts(days = 30) {
+    return apiRequest<AdminCharts>(`/api/admin/charts?days=${days}`);
   },
   adminDashboardStats() {
     return apiRequest<AdminDashboardStats>("/api/admin/dashboard-stats");

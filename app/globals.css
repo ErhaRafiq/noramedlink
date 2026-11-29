@@ -3,23 +3,23 @@
 @tailwind utilities;
 
 /*
- * Design tokens. The palette is the Nora MedLink brand (blue #2563EB -> teal #00BFA6 on
- * light blue-white surfaces, navy for the sidebar). tailwind.config.js exposes the same
- * values as `brand-*`, `ink`, `surface-*` and `line` utilities; prefer those in components.
+ * Design tokens. Quiet graphite-tinted neutrals for every surface, one blue accent (#2563EB) for the primary
+ * action and the selection, and the colour kept for the charts. tailwind.config.js exposes the same values as
+ * `brand-*`, `ink`, `surface-*` and `line` utilities; prefer those in components.
  */
 @layer base {
   :root {
-    --background: #f4faff;
-    --background-soft: #eef7ff;
+    --background: #f5f7fa;
+    --background-soft: #eceff4;
     --card: #ffffff;
-    --card-soft: #f8fbff;
-    --primary-text: #0b1220;
-    --secondary-text: #64748b;
-    --navy: #06182f;
-    --navy-soft: #082a46;
+    --card-soft: #f4f6f9;
+    --primary-text: #111827;
+    --secondary-text: #5b6475;
+    --navy: #0f1115;
+    --navy-soft: #171a20;
     --primary-start: #2563eb;
-    --primary-end: #00bfa6;
-    --border-soft: #dce8f5;
+    --primary-end: #2563eb;
+    --border-soft: #e4e8ee;
     --success: #10b981;
     --warning: #f59e0b;
     --error: #ef4444;
@@ -33,7 +33,7 @@
   body {
     background: var(--background);
     color: var(--primary-text);
-    font-family: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
@@ -42,7 +42,6 @@
   h2,
   h3,
   h4 {
-    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
@@ -60,7 +59,7 @@
 
   ::selection {
     background: rgba(37, 99, 235, 0.16);
-    color: #0f172a;
+    color: #111827;
   }
 }
 
@@ -72,18 +71,19 @@
   }
 
   /* ── Buttons ─────────────────────────────────────────────────────────────── */
+  .gradient-button:hover, .primary-button:hover { background: #1d4fd0; }
   .gradient-button {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-200 ease-out hover:shadow-md hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
-    background: linear-gradient(135deg, var(--primary-start) 0%, var(--primary-end) 100%);
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    background: var(--primary-start);
   }
 
   .primary-button {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-200 ease-out hover:shadow-md hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
-    background: linear-gradient(135deg, var(--primary-start) 0%, var(--primary-end) 100%);
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    background: var(--primary-start);
   }
 
   .secondary-button {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control border border-line bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition duration-200 ease-out hover:border-line-strong hover:bg-surface-soft hover:text-ink active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control border border-line bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors duration-150 ease-out hover:border-line-strong hover:bg-surface-soft hover:text-ink active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   /* ── Form controls ───────────────────────────────────────────────────────── */
@@ -93,11 +93,11 @@
 
   /* ── Typography ──────────────────────────────────────────────────────────── */
   .section-eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.12em] text-teal-700;
+    @apply text-sm font-medium text-ink-muted;
   }
 
   .section-title {
-    @apply text-2xl font-semibold tracking-tight text-ink sm:text-3xl;
+    @apply text-2xl font-medium tracking-tight text-ink sm:text-3xl;
   }
 
   /* ── Badges ──────────────────────────────────────────────────────────────── */
@@ -107,16 +107,17 @@
 
   /* ── Sidebar (admin and doctor) ──────────────────────────────────────────── */
   .nm-sidebar {
-    @apply rounded-[20px] border border-white/10 p-5 text-white shadow-[0_16px_48px_rgba(6,24,47,0.16)];
-    background: linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 60%, #064f59 100%);
+    @apply rounded-[16px] border border-white/10 p-4 text-white;
+    background: var(--navy);
   }
 
   .nm-sidebar-item {
-    @apply flex items-center gap-3 rounded-control px-3.5 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/10 hover:text-white;
+    @apply flex min-h-[36px] items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-slate-300 transition-colors duration-150 hover:bg-white/10 hover:text-white;
   }
 
   .nm-sidebar-item-active {
-    @apply bg-white/10 text-white ring-1 ring-white/15;
+    @apply bg-white/10 text-white;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
 
   /* ── Public pages backdrop ───────────────────────────────────────────────── */
@@ -128,26 +129,9 @@
     background: var(--background);
   }
 
-  .ambient-glow {
-    position: absolute;
-    inset: -22%;
-    pointer-events: none;
-    background:
-      linear-gradient(135deg, rgba(37, 99, 235, 0.06), transparent 34%),
-      linear-gradient(315deg, rgba(0, 191, 166, 0.06), transparent 38%);
-    filter: blur(8px);
-    animation: ambient-drift 18s ease-in-out infinite;
-  }
-
+  .ambient-glow,
   .ambient-grid {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      linear-gradient(rgba(8, 42, 70, 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(8, 42, 70, 0.04) 1px, transparent 1px);
-    background-size: 86px 86px;
-    mask-image: linear-gradient(to bottom, transparent, black 16%, black 68%, transparent);
+    display: none;
   }
 
 }
@@ -166,19 +150,6 @@
 [data-reveal="shown"] {
   opacity: 1;
   transform: none;
-}
-
-@keyframes ambient-drift {
-  0%,
-  100% {
-    transform: translate3d(-1.4%, -0.8%, 0) scale(1);
-    opacity: 0.72;
-  }
-
-  50% {
-    transform: translate3d(1.2%, 1%, 0) scale(1.04);
-    opacity: 0.92;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

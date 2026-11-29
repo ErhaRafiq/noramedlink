@@ -86,7 +86,7 @@ export function WorkspaceSidebar({
 
       <div className="border-t border-line p-4">
         <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-blue to-brand-teal text-sm font-semibold text-white">
+          <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-brand-navy text-sm font-medium text-white">
             {(userName ?? "P").slice(0, 1).toUpperCase()}
           </span>
           <div className="min-w-0">
@@ -121,8 +121,8 @@ export function WorkspaceHeader({
             <NoraLogo />
           </span>
           <div className="hidden xl:block">
-            <h1 className="text-lg font-semibold text-ink">{firstName ? `Welcome back, ${firstName}` : "Welcome back"}</h1>
-            <p className="text-xs text-ink-muted">Your reports, vitals and medicines in one place.</p>
+            <h1 className="text-lg font-medium text-ink">Overview</h1>
+            <p className="text-sm text-ink-muted">{firstName ? `${firstName}, your reports, vitals and medicines in one place` : "Your reports, vitals and medicines in one place"}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">

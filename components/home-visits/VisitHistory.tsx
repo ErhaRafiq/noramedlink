@@ -19,15 +19,15 @@ function Summary({ visit }: { visit: PatientHomeVisit }) {
   return (
     <dl className="mt-3 space-y-2 rounded-control bg-surface-soft p-3 text-sm">
       <div>
-        <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">What the doctor found</dt>
+        <dt className="text-xs font-semibold text-ink-muted">What the doctor found</dt>
         <dd className="mt-0.5 break-words text-ink">{visit.summary.findings}</dd>
       </div>
       <div>
-        <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Advice</dt>
+        <dt className="text-xs font-semibold text-ink-muted">Advice</dt>
         <dd className="mt-0.5 break-words text-ink">{visit.summary.advice}</dd>
       </div>
       <div>
-        <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Follow-up</dt>
+        <dt className="text-xs font-semibold text-ink-muted">Follow-up</dt>
         <dd className="mt-0.5 break-words text-ink">{visit.summary.follow_up}</dd>
       </div>
     </dl>

@@ -187,7 +187,7 @@ function UploadQueueRow({ item, onRemove }: { item: FileQueueItem; onRemove: () 
         {isActive && (
           <div className="mt-1.5 h-1 rounded-full bg-blue-100 overflow-hidden">
             {/* Indeterminate: the request reports no progress, so no percentage is shown. */}
-            <div className="h-full w-full animate-pulse rounded-full bg-gradient-to-r from-brand-blue to-brand-teal" />
+            <div className="h-full w-full rounded-full bg-brand-blue" />
           </div>
         )}
         {item.step === "done" && (

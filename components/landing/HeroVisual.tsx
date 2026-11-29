@@ -31,7 +31,6 @@ export function HeroVisual() {
 
   return (
     <div ref={containerRef} className="relative aspect-square w-full max-w-[400px] lg:max-w-[560px]">
-      <div aria-hidden className="absolute inset-[12%] rounded-full bg-gradient-to-br from-brand-blue/10 to-brand-teal/10 blur-3xl" />
       <div className="relative h-full w-full">
         <HeroScene animate={inView && !reduceMotion} />
       </div>
