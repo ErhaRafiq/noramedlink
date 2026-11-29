@@ -155,7 +155,7 @@ export type AdminUser = {
   updatedAt: string;
 };
 
-export type PmdcOutcome = "verified" | "inactive" | "name_mismatch" | "not_found" | "format_invalid" | "manual";
+export type PmdcOutcome = "verified" | "inactive" | "name_mismatch" | "not_found" | "format_invalid" | "manual" | "demo";
 
 /** Where a doctor's PMDC verification stands (backend/services/pmdc.py). */
 export type PmdcStatus = {
@@ -174,6 +174,10 @@ export type PmdcStatus = {
   checked_by_name: string | null;
   /** The reason for a decision by hand. */
   note: string | null;
+  /** A seeded demo doctor: the verification was simulated and nothing was checked on the register. */
+  demo: boolean;
+  /** register, admin or demo seed. */
+  source: string | null;
 };
 
 export type AdminDoctor = {
@@ -416,8 +420,15 @@ export type AppointmentDoctor = {
   /** The registration number was found ACTIVE on the PMDC public register under this name. */
   pmdc_verified: boolean;
   pmdc_checked_at: string | null;
+  gender: DoctorGender | null;
+  /** Whole PKR; null: not set. */
+  home_visit_fee: number | null;
+  /** A seeded demo doctor: the PMDC badge is simulated. */
+  is_demo: boolean;
   source: "registered";
 };
+
+export type DoctorGender = "male" | "female";
 
 export type Appointment = {
   id: number;
@@ -926,6 +937,9 @@ export type DoctorProfile = {
   pmdc_verified: boolean;
   pmdc_outcome: PmdcOutcome | null;
   pmdc_checked_at: string | null;
+  gender: DoctorGender | null;
+  home_visit_fee: number | null;
+  is_demo: boolean;
 };
 
 export type PatientProfileInput = {
@@ -947,6 +961,7 @@ export type DoctorProfileInput = {
   languages: string[];
   consultation_modes: ConsultationMode[];
   consultation_fee: number | null;
+  gender: DoctorGender | null;
 };
 
 /** One bookable time: `available` is false when it is taken or too soon. */
@@ -959,7 +974,7 @@ export type Availability = { timezone: string; slot_choices: number[]; windows: 
 
 export type Review = { rating: number; comment: string | null; created_at: string };
 
-export type NotificationCategory = "appointments" | "payments" | "records" | "account" | "admin";
+export type NotificationCategory = "appointments" | "home_visits" | "payments" | "records" | "account" | "admin";
 
 export type AppNotification = {
   id: number;
@@ -989,6 +1004,8 @@ export type DoctorSearch = {
   sort?: DoctorSort;
   /** Only doctors found on the PMDC register. */
   pmdcVerified?: boolean;
+  /** Only female or only male doctors. */
+  gender?: DoctorGender;
 };
 
 export type FileText = {
@@ -1041,3 +1058,172 @@ export type AskAnswer = {
   followups: string[];
   disclaimer: string;
 };
+
+// --- Home visits (Module 6) ---
+
+export type HomeVisitStatus =
+  | "offered"
+  | "accepted"
+  | "en_route"
+  | "arrived"
+  | "completed"
+  | "closed"
+  | "cancelled"
+  | "declined"
+  | "no_doctor_found"
+  | "expired"
+  | "referred_emergency";
+
+/** Where the patient is: from the browser (with its accuracy in metres) or typed by hand. Never geocoded. */
+export type HomeVisitPlace = {
+  latitude: number;
+  longitude: number;
+  accuracy_m: number | null;
+  source: "device" | "manual";
+};
+
+export type HomeVisitChecklist = {
+  notice: string;
+  questions: Array<{ id: string; question: string }>;
+};
+
+/** What the emergency gate and the doctor search read. */
+export type HomeVisitCheck = {
+  reason: string;
+  /** Every checklist question id with true (yes) or false (no). */
+  checklist: Record<string, boolean>;
+  location: HomeVisitPlace;
+  /** Only female or only male doctors; left out: any. */
+  doctor_gender?: "female" | "male";
+};
+
+export type HomeVisitCreate = HomeVisitCheck & {
+  mode: "auto" | "choose";
+  doctor_id?: number;
+  phone: string;
+  address_text: string;
+};
+
+export type HomeVisitDoctor = { id: number; name: string; specialty: string; hospital: string | null };
+
+export type HomeVisitChoice = {
+  doctor_id: number;
+  name: string;
+  specialty: string;
+  hospital: string | null;
+  /** "straight-line distance, about 3 km" */
+  distance: string;
+  availability: "now" | "soon";
+  /** The doctor's listed fee in PKR, or null when they have not set one. Information only: nothing is paid here. */
+  consultation_fee: number | null;
+  /** The doctor's home-visit fee in PKR, or null when not set. */
+  home_visit_fee: number | null;
+  gender: DoctorGender | null;
+  pmdc_verified: boolean;
+  /** A seeded demo doctor: the PMDC badge is simulated. */
+  is_demo: boolean;
+};
+
+export type HomeVisitSummary = { findings: string; advice: string; follow_up: string };
+
+/** The patient's view of their own request: no coordinates; the doctor appears once chosen or matched. */
+export type PatientHomeVisit = {
+  id: number;
+  status: HomeVisitStatus;
+  status_label: string;
+  mode: "auto" | "choose";
+  reason: string;
+  specialty: string;
+  address_text: string;
+  location: string;
+  doctor: HomeVisitDoctor | null;
+  offered_to_count: number;
+  offer_expires_at: string | null;
+  /** Only what the doctor typed when they set out. */
+  eta: { minutes: number; label: string } | null;
+  summary: HomeVisitSummary | null;
+  emergency_notice: string | null;
+  created_at: string;
+  accepted_at: string | null;
+  en_route_at: string | null;
+  arrived_at: string | null;
+  completed_at: string | null;
+  closed_at: string | null;
+  ended_at: string | null;
+};
+
+export type HomeVisitOutcome = {
+  outcome: "emergency" | "not_suitable" | "created" | "doctors";
+  message: string;
+  red_flags: string[];
+  visit: PatientHomeVisit | null;
+  doctors: HomeVisitChoice[];
+  specialty: string | null;
+};
+
+/** A request from before the home-visit service (read-only). */
+export type LegacyHomeVisitRequest = { id: number; created_at: string; symptoms: string; address: string; note: string };
+
+// Home visits, the doctor's side.
+
+export type HomeVisitSettings = {
+  enabled: boolean;
+  radius_km: number | null;
+  latitude: number | null;
+  longitude: number | null;
+  /** Whole PKR; null: not set. */
+  home_visit_fee: number | null;
+  note: string;
+};
+
+export type HomeVisitSettingsInput = Pick<HomeVisitSettings, "enabled" | "radius_km" | "latitude" | "longitude" | "home_visit_fee">;
+
+/** A request waiting for this doctor's answer: no name, phone or address yet. */
+export type DoctorHomeVisitOffer = {
+  id: number;
+  reason: string;
+  specialty: string;
+  /** "straight-line distance, about 3 km" */
+  distance: string;
+  expires_at: string;
+  created_at: string;
+};
+
+/** The patient as the matched doctor sees them: contact details only while the visit is live. */
+export type DoctorHomeVisit = {
+  id: number;
+  status: HomeVisitStatus;
+  status_label: string;
+  reason: string;
+  specialty: string;
+  patient: {
+    name: string;
+    phone: string | null;
+    address_text: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    location: string | null;
+  };
+  distance: string;
+  eta: { minutes: number; label: string } | null;
+  summary: HomeVisitSummary | null;
+  created_at: string;
+  accepted_at: string | null;
+  en_route_at: string | null;
+  arrived_at: string | null;
+  completed_at: string | null;
+  closed_at: string | null;
+  ended_at: string | null;
+};
+
+export type HomeVisitRef = { id: number; status: string; message: string };
+
+/** Why a doctor cancels: fixed choices (the audit log keeps no free text). */
+export const HOME_VISIT_CANCEL_REASONS = {
+  unwell: "I am unwell",
+  urgent_elsewhere: "An urgent case elsewhere",
+  too_far: "Too far to reach",
+  patient_unreachable: "The patient could not be reached",
+  other: "Another reason",
+} as const;
+export type HomeVisitCancelReason = keyof typeof HOME_VISIT_CANCEL_REASONS;

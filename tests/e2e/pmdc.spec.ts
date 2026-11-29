@@ -19,6 +19,18 @@ test.describe("PMDC number at signup", () => {
     await expect(page.getByText(/That number is not in a recognised form/)).toHaveCount(0); // other fields are still empty
   });
 
+  test("a number in the range reserved for demo accounts is refused before anything is sent", async ({ page }) => {
+    await page.goto("/signup?role=doctor");
+    const number = page.getByLabel("PMDC/PMC registration number");
+    for (const reserved of ["9900001-P", "pmdc 9900600 s", "9999999-N"]) {
+      await number.fill(reserved);
+      await page.getByRole("button", { name: "Create account" }).click();
+      await expect(page.getByText(/reserved for demo accounts, so it cannot be used to sign up/)).toBeVisible();
+    }
+    await number.fill("9899999-P"); // just below the range: a normal number
+    await expect(page.getByText(/reserved for demo accounts/)).toHaveCount(0);
+  });
+
   test("the signup form fits a phone screen with the PMDC hint @mobile", async ({ page }) => {
     await page.goto("/signup?role=doctor");
     await expect(page.getByText(/An administrator checks it on the PMDC register/)).toBeVisible();

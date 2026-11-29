@@ -1,11 +1,26 @@
+import re
 from datetime import date, datetime, time
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field, TypeAdapter, field_validator
 
 from services import clock
 
 Role = Literal["patient", "doctor", "admin"]
+
+# `.test` is a reserved top-level domain, so the e-mail validator refuses it everywhere. The demo dataset
+# (scripts/demo_dataset.py) uses addresses at this one domain and its three demo logins must be able to sign in, so
+# signing in alone accepts them. Signup and every other form still refuse `.test`, and mail is never sent to them.
+_DEMO_ADDRESS = re.compile(r"^[a-z0-9._-]{1,64}@demo\.noramedlink\.test$")
+_EMAIL = TypeAdapter(EmailStr)
+
+
+def _sign_in_email(value: object) -> str:
+    text = str(value or "").strip().lower()
+    return text if _DEMO_ADDRESS.match(text) else str(_EMAIL.validate_python(value))
+
+
+SignInEmail = Annotated[str, BeforeValidator(_sign_in_email)]
 
 
 class UserOut(BaseModel):
@@ -52,7 +67,7 @@ class SignupRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: SignInEmail
     password: str
 
 
@@ -308,6 +323,9 @@ class AppointmentDoctorOut(BaseModel):
     consultation_modes: list[str] = Field(default_factory=list)  # online, in_clinic, home
     pmdc_verified: bool = False  # the number was found ACTIVE on the PMDC register under this name
     pmdc_checked_at: datetime | None = None
+    gender: Literal["male", "female"] | None = None
+    home_visit_fee: int | None = None  # whole PKR; None: not set
+    is_demo: bool = False  # a seeded demo doctor: the PMDC badge is simulated
     source: Literal["registered"] = "registered"
 
 
@@ -543,6 +561,9 @@ class DoctorProfileOut(BaseModel):
     pmdc_verified: bool = False  # an administrator checks the number against the PMDC register
     pmdc_outcome: str | None = None
     pmdc_checked_at: datetime | None = None
+    gender: Literal["male", "female"] | None = None
+    home_visit_fee: int | None = None
+    is_demo: bool = False
 
 
 class ActivityOut(BaseModel):
@@ -621,6 +642,7 @@ class DoctorProfileUpdate(BaseModel):
     languages: list[str] = Field(default_factory=list, max_length=10)
     consultation_modes: list[str] = Field(min_length=1)
     consultation_fee: int | None = Field(default=None, ge=200, le=100_000)  # whole PKR; None: not set
+    gender: Literal["male", "female"] | None = None
 
     @field_validator("hospital_name")
     @classmethod
@@ -875,6 +897,8 @@ class PmdcStatusOut(BaseModel):
     checked_at: datetime | None
     checked_by_name: str | None
     note: str | None  # the reason for a decision by hand
+    demo: bool = False  # a seeded demo doctor: nothing was checked on the register
+    source: str | None = None  # register, admin or demo seed
 
 
 class PmdcManualIn(BaseModel):

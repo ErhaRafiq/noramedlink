@@ -127,7 +127,27 @@ def setup(out_file: Path) -> None:
             "doctor-unreviewed", "DOCTOR", doctor_status="pending"
         ),
         "admin": make_user("admin", "ADMIN"),
+        # Home visits (Module 6): a General Physician who takes home visits near F-10, and patients whose
+        # visits the tests start and end themselves.
+        "doctorHomeVisit": make_user("doctor-home-visit", "DOCTOR"),
+        "patientHomeA": make_user("patient-home-a", "PATIENT"),
+        "patientHomeB": make_user("patient-home-b", "PATIENT"),
+        "patientHomeC": make_user("patient-home-c", "PATIENT"),
+        "patientHomeD": make_user("patient-home-d", "PATIENT"),
+        "patientHomeE": make_user("patient-home-e", "PATIENT"),
+        "patientHomeF": make_user("patient-home-f", "PATIENT"),
+        # A doctor who has not set up home visits yet: the settings form and the empty card.
+        "doctorHomeSetup": make_user("doctor-home-setup", "DOCTOR"),
     }
+    base.hv_setup_doctor(users["doctorHomeVisit"]["id"], base.HV_HOME)
+    with base.engine.begin() as conn:  # a female demo doctor with a home-visit fee and the (simulated) PMDC badge
+        conn.execute(
+            text(
+                "update doctor_profiles set gender = 'female', home_visit_fee = 2400, is_demo = true, pmdc_verified = true, "
+                "pmdc_outcome = 'demo', pmdc_source = 'demo seed', pmdc_checked_at = now() where user_id = :u"
+            ),
+            {"u": users["doctorHomeVisit"]["id"]},
+        )
     report_id = base.create_record(
         users["patient"]["id"], f"{base.TEST_PREFIX}e2e blood panel {RUN}"
     )

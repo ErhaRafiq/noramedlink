@@ -333,3 +333,43 @@ def test_the_limits_are_the_documented_ones():
         auth_tokens.COOLDOWN_SECONDS,
         auth_tokens.MAX_PER_HOUR,
     ) == (10, 5, 60, 3)
+
+
+# ---- demo accounts never receive mail -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("address", "demo"),
+    [
+        ("patient-0001@demo.noramedlink.test", True),
+        ("Doctor@DEMO.NORAMEDLINK.TEST", True),
+        ("  doctor@demo.noramedlink.test ", True),
+        ("someone@gmail.com", False),
+        ("someone@example.test", False),
+        ("demo.noramedlink.test@gmail.com", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_the_demo_domain_is_recognised(address, demo):
+    assert email_client.is_demo_address(address) is demo
+
+
+def test_nothing_is_sent_to_a_demo_address_even_when_the_provider_is_on(provider_on):
+    def must_not_post(*args, **kwargs):
+        raise AssertionError("a demo address must never reach the provider")
+
+    with pytest.raises(email_client.EmailDisabled):
+        email_client.send(
+            to="patient-0001@demo.noramedlink.test", subject="s", html="h", text="t", idempotency_key="k", kind="test",
+            post=must_not_post,
+        )  # fmt: skip
+
+
+def test_a_demo_user_is_not_eligible_for_queued_mail():
+    from types import SimpleNamespace
+
+    real = SimpleNamespace(is_active=True, is_email_verified=True, email="a@gmail.com")
+    demo = SimpleNamespace(is_active=True, is_email_verified=True, email="a-1@demo.noramedlink.test")
+    assert email_outbox.eligible(real) is True
+    assert email_outbox.eligible(demo) is False

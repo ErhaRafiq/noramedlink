@@ -54,6 +54,19 @@ import type {
   AdminDoctor,
   AdminUser,
   Page,
+  PatientHomeVisit,
+  HomeVisitChecklist,
+  HomeVisitCheck,
+  HomeVisitCreate,
+  HomeVisitOutcome,
+  LegacyHomeVisitRequest,
+  DoctorHomeVisit,
+  DoctorHomeVisitOffer,
+  HomeVisitCancelReason,
+  HomeVisitRef,
+  HomeVisitSettings,
+  HomeVisitSettingsInput,
+  HomeVisitSummary,
   PatientProfileInput,
   Availability,
   AvailabilityWindow,
@@ -398,22 +411,61 @@ export const api = {
       body: JSON.stringify({ patientId }),
     });
   },
-  createEmergencyRequest(
-    payload: { patientName: string; phone: string; address: string; symptoms: string; latitude?: string; longitude?: string },
-  ) {
-    const coordinate = (value?: string) => (value && Number.isFinite(Number(value)) ? Number(value) : null);
-    return apiRequest<{
-      message: string;
-      emergencyNotice: string;
-      booking: { id: number; doctorName: string | null; status: string; estimatedMinutes: number | null };
-    }>("/emergency/requests", {
-      method: "POST",
-      body: JSON.stringify({
-        ...payload,
-        latitude: coordinate(payload.latitude),
-        longitude: coordinate(payload.longitude),
-      }),
-    });
+  /** Home visits (Module 6): the emergency gate runs on the server before anything is saved. */
+  homeVisitChecklist() {
+    return apiRequest<HomeVisitChecklist>("/home-visits/checklist");
+  },
+  searchHomeVisitDoctors(check: HomeVisitCheck) {
+    return apiRequest<HomeVisitOutcome>("/home-visits/doctors/search", { method: "POST", body: JSON.stringify(check) });
+  },
+  requestHomeVisit(payload: HomeVisitCreate) {
+    return apiRequest<HomeVisitOutcome>("/home-visits/requests", { method: "POST", body: JSON.stringify(payload) });
+  },
+  myHomeVisits(page: PageQuery = {}) {
+    return apiRequest<Page<PatientHomeVisit>>(withPage("/home-visits", page));
+  },
+  cancelHomeVisit(id: number) {
+    return apiRequest<PatientHomeVisit>(`/home-visits/${id}/cancel`, { method: "POST", body: "{}" });
+  },
+  homeVisitSettings() {
+    return apiRequest<HomeVisitSettings>("/home-visits/doctor/settings");
+  },
+  saveHomeVisitSettings(input: HomeVisitSettingsInput) {
+    return apiRequest<HomeVisitSettings>("/home-visits/doctor/settings", { method: "PUT", body: JSON.stringify(input) });
+  },
+  doctorHomeVisitOffers() {
+    return apiRequest<DoctorHomeVisitOffer[]>("/home-visits/doctor/offers");
+  },
+  doctorHomeVisits(page: PageQuery = {}) {
+    return apiRequest<Page<DoctorHomeVisit>>(withPage("/home-visits/doctor/visits", page));
+  },
+  acceptHomeVisit(id: number) {
+    return apiRequest<DoctorHomeVisit>(`/home-visits/${id}/accept`, { method: "POST", body: "{}" });
+  },
+  declineHomeVisit(id: number) {
+    return apiRequest<HomeVisitRef>(`/home-visits/${id}/decline`, { method: "POST", body: "{}" });
+  },
+  homeVisitEnRoute(id: number, etaMinutes: number | null) {
+    return apiRequest<DoctorHomeVisit>(`/home-visits/${id}/en-route`, { method: "POST", body: JSON.stringify({ eta_minutes: etaMinutes }) });
+  },
+  homeVisitArrived(id: number) {
+    return apiRequest<DoctorHomeVisit>(`/home-visits/${id}/arrived`, { method: "POST", body: "{}" });
+  },
+  homeVisitComplete(id: number) {
+    return apiRequest<DoctorHomeVisit>(`/home-visits/${id}/complete`, { method: "POST", body: "{}" });
+  },
+  closeHomeVisit(id: number, summary: HomeVisitSummary) {
+    return apiRequest<DoctorHomeVisit>(`/home-visits/${id}/close`, { method: "POST", body: JSON.stringify(summary) });
+  },
+  /** Before arriving the request goes back to matching; after arriving it ends. Returns no patient details. */
+  doctorCancelHomeVisit(id: number, reason: HomeVisitCancelReason) {
+    return apiRequest<HomeVisitRef>(`/home-visits/${id}/doctor-cancel`, { method: "POST", body: JSON.stringify({ reason }) });
+  },
+  escalateHomeVisit(id: number) {
+    return apiRequest<HomeVisitRef>(`/home-visits/${id}/escalate`, { method: "POST", body: "{}" });
+  },
+  legacyHomeVisits() {
+    return apiRequest<LegacyHomeVisitRequest[]>("/home-visits/legacy");
   },
   summarizeText(text: string) {
     return apiRequest<SummaryResponse>("/nlp/summarize", {
@@ -572,6 +624,7 @@ export const api = {
       min_rating: search.minRating,
       sort: search.sort,
       pmdc_verified: search.pmdcVerified ? "true" : undefined,
+      gender: search.gender,
     });
     return apiRequest<AppointmentDoctor[]>(path, { signal: init?.signal });
   },

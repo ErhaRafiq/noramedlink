@@ -138,6 +138,8 @@ def validate_role_specific_fields(payload: SignupRequest) -> None:
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=f"That PMDC registration number is not in a recognised form. {pmdc.FORMAT_HELP}",
             )
+        if pmdc.is_reserved_for_demo(payload.pmdc_number):
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=pmdc.DEMO_RESERVED_HELP)
         if not (payload.specialization or "").strip() or not (payload.hospital_name or "").strip():
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

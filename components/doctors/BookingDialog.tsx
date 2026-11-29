@@ -92,7 +92,7 @@ function BookingForm({
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <RatingSummary rating={doctor.rating} count={doctor.rating_count} />
-          <PmdcBadge verified={doctor.pmdc_verified} checkedAt={doctor.pmdc_checked_at} />
+          <PmdcBadge verified={doctor.pmdc_verified} checkedAt={doctor.pmdc_checked_at} demo={doctor.is_demo} />
         </div>
         <span className="text-ink-muted">
           {doctor.consultation_fee ? `${formatMoney(doctor.consultation_fee)} per consultation` : "Fee not set yet"}

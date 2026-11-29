@@ -49,6 +49,14 @@ def _logo_attachment() -> dict:
     }
 
 
+DEMO_DOMAIN = "@demo.noramedlink.test"
+
+
+def is_demo_address(address: str | None) -> bool:
+    """Demo accounts (scripts/demo_dataset.py) never receive mail, whatever the configuration."""
+    return (address or "").strip().lower().endswith(DEMO_DOMAIN)
+
+
 def is_configured() -> bool:
     return bool(settings.resend_api_key)
 
@@ -64,7 +72,7 @@ def send(
     post: Callable[..., httpx.Response] = httpx.post,
 ) -> str:
     """Send one email and return Resend's id for it. Raises EmailDisabled or EmailError."""
-    if not settings.resend_api_key:
+    if not settings.resend_api_key or is_demo_address(to):
         raise EmailDisabled
     payload: dict = {
         "from": settings.email_from,

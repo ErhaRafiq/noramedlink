@@ -14,6 +14,7 @@ import { PMDC_REGISTER_URL } from "@/lib/pmdc";
 import type { PmdcStatus } from "@/lib/types";
 
 function summary(status: PmdcStatus): { label: string; tone: BadgeTone } {
+  if (status.verified && status.demo) return { label: "PMDC verified (demo, simulated)", tone: "success" };
   if (status.verified) return { label: "PMDC verified", tone: "success" };
   if (!status.format_ok) return { label: "Number not recognised", tone: "danger" };
   if (status.outcome === null) return { label: "Not checked yet", tone: "neutral" };

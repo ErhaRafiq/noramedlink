@@ -158,6 +158,9 @@ USER_OWNED_ROWS = [
     ("appointments", "user_id"),
     ("appointments", "doctor_id"),
     ("doctor_availability", "doctor_id"),
+    ("home_visit_offers", "doctor_id"),
+    ("home_visit_requests", "patient_id"),
+    ("home_visit_requests", "doctor_id"),
     ("emergency_bookings", "user_id"),
     ("emergency_bookings", "doctor_id"),
     ("patient_dashboard_access", "patient_id"),
@@ -584,7 +587,7 @@ def run_tests() -> None:
           f"got {response.status_code} {skipped.get('status')}")
 
     print("\n[5e] Doctor search and booking: verified doctors only, nothing invented")
-    listed = call("GET", "/api/backend/appointments/doctors").json()
+    listed = call("GET", "/api/backend/appointments/doctors?query=phase0-test").json()
     listed_ids = {d["doctor_id"] for d in listed}
     check("approved doctor is listed", doctor in listed_ids)
     check("pending (unverified) doctor is not listed", doctor_pending not in listed_ids)
@@ -657,7 +660,7 @@ def run_tests() -> None:
     check("a fee under PKR 200 -> 422", response.status_code == 422, f"got {response.status_code}")
     response = call("PUT", "/api/backend/doctor/profile", tok_a, doctor_form)
     check("a patient saving a doctor profile -> 403", response.status_code == 403, f"got {response.status_code}")
-    listed = {d["doctor_id"]: d for d in call("GET", "/api/backend/appointments/doctors").json()}
+    listed = {d["doctor_id"]: d for d in call("GET", "/api/backend/appointments/doctors?query=phase0-test").json()}
     check("the directory shows the doctor's fee", (listed.get(doctor) or {}).get("consultation_fee") == 1500)
 
     response = call("POST", "/api/backend/appointments", tok_a, {"doctor_id": doctor, "date": next_slot(doctor), "reason": "Payment test"})
@@ -1704,7 +1707,7 @@ def run_tests() -> None:
 
     print("\n[17c] Doctor PMDC verification: the format at signup, the admin's check, the badge")
     signup_path = "/api/auth/signup"
-    pm_digits = str(9_000_000 + secrets.randbelow(900_000))  # seven digits, unlikely to be anyone's number
+    pm_digits = str(9_000_000 + secrets.randbelow(890_000))  # seven digits, below the 9,900,000 demo range, unlikely to be anyone's number
 
     def doctor_signup(tag: str, number: str):
         return httpx.post(f"{BASE_URL}{signup_path}", json={
@@ -1782,12 +1785,12 @@ def run_tests() -> None:
     check("the decision is on the audit log, without the note",
           scalar("select count(*) from audit_logs where action = 'admin.pmdc_manual' and target_id = :i", i=profile_id) == 1
           and "spelled differently" not in call("GET", "/api/backend/api/admin/audit-log?action=admin.pmdc_manual&limit=100", tok_admin).text)
-    public = call("GET", "/api/backend/appointments/doctors").json()
+    public = call("GET", "/api/backend/appointments/doctors?query=phase0-test").json()
     card = next((d for d in public if d["id"] == doctor), {})
     check("the public doctor card carries the PMDC verified flag and date, never the number",
           card.get("pmdc_verified") is True and card.get("pmdc_checked_at") and "pmdc_number" not in card and "pmdc_note" not in card
           and "pmdc_register_name" not in card)
-    only = call("GET", "/api/backend/appointments/doctors?pmdc_verified=true").json()
+    only = call("GET", "/api/backend/appointments/doctors?pmdc_verified=true&query=phase0-test").json()
     check("the PMDC verified filter lists only verified doctors", doctor in [d["id"] for d in only] and all(d["pmdc_verified"] for d in only))
     check("without the filter other doctors are still listed, unverified",
           any(d["pmdc_verified"] is False for d in public) or len(public) == len([d for d in public if d["pmdc_verified"]]))
@@ -1802,7 +1805,7 @@ def run_tests() -> None:
           all(d["id"] != new_doctor_profile for d in public) and new_doctor_profile not in [d["id"] for d in public])
     response = call("PUT", by_hand, tok_admin, {"verified": False, "note": "Withdrawn: the register shows a different doctor."})
     check("the administrator can take the badge away", response.status_code == 200 and response.json().get("verified") is False
-          and all(d["id"] != doctor for d in call("GET", "/api/backend/appointments/doctors?pmdc_verified=true").json()))
+          and all(d["id"] != doctor for d in call("GET", "/api/backend/appointments/doctors?pmdc_verified=true&query=phase0-test").json()))
     check("a doctor can be approved without any PMDC check",
           call("PATCH", f"/api/backend/api/admin/doctors/{new_doctor_profile}/approve", tok_admin).status_code == 200
           and scalar("select verification_status = 'approved' and not pmdc_verified from doctor_profiles where id = :i", i=new_doctor_profile) is True)
@@ -2220,7 +2223,7 @@ def run_tests() -> None:
     check("a doctor cannot change specialization or the PMDC number",
           response.status_code == 200 and response.json()["doctor"]["specialization"] == "General Physician"
           and scalar("select pmdc_number from doctor_profiles where user_id = :id", id=doctor) == pmdc_before, f"got {response.status_code}")
-    card = next((d for d in call("GET", "/api/backend/appointments/doctors").json() if d["doctor_id"] == doctor), {})
+    card = next((d for d in call("GET", "/api/backend/appointments/doctors?query=phase0-test").json() if d["doctor_id"] == doctor), {})
     check("the public doctor card shows qualifications, experience, languages, modes and fee",
           card.get("qualifications") == "MBBS, FCPS" and card.get("experience_years") == 8
           and card.get("languages") == ["Urdu", "English"] and card.get("consultation_modes") == ["online", "in_clinic"]
@@ -2314,7 +2317,7 @@ def run_tests() -> None:
           scalar("select count(*) from notifications where user_id = :u and kind = 'appointment_completed' and link = '/doctors'", u=patient_s1) == 1)
     check("a rating tells the doctor without saying who rated",
           scalar("select count(*) from notifications where user_id = :d and kind = 'review_received' and body not ilike '%' || :n || '%'", d=sched_doctor, n=f"{TEST_PREFIX}") == 1)
-    card = next((d for d in call("GET", "/api/backend/appointments/doctors").json() if d["doctor_id"] == sched_doctor), {})
+    card = next((d for d in call("GET", "/api/backend/appointments/doctors?query=phase0-test").json() if d["doctor_id"] == sched_doctor), {})
     check("the directory now shows the real average and count", card.get("rating") == 4.0 and card.get("rating_count") == 1, f"got {card.get('rating')}")
     reviews = call("GET", f"/api/backend/appointments/doctors/{sched_doctor}/reviews").json()
     check("reviews are public but carry no patient name", len(reviews) == 1 and set(reviews[0]) == {"rating", "comment", "created_at"})
@@ -2343,6 +2346,349 @@ def run_tests() -> None:
     call("POST", "/api/backend/notifications/read-all", tok_s1)
     check("read-all clears the unread count", call("GET", "/api/backend/notifications", tok_s1).json()["unread"] == 0)
     check("notifications need a token", call("GET", "/api/backend/notifications").status_code == 401)
+
+    home_visit_checks()
+
+
+
+# --------------------------------------------------------------------------- home visits (Module 6)
+
+HV = "/api/backend/home-visits"
+# Gilgit: a place no demo doctor (scripts/demo_dataset.py) covers, so a database that also holds the demo dataset
+# gives these checks the same answers as an empty one. HV_NEARBY is about 4.6 km from HV_HOME.
+HV_HOME = (35.9208, 74.3080)
+HV_NEARBY = (35.9370, 74.3502)
+LAHORE = (31.5204, 74.3587)
+HV_UNCOVERED = (35.2971, 75.6333)  # Skardu: far from every doctor above
+HV_REASON = "mild fever and a cold for two days"
+HV_ANSWERS = {f"HC-{n:02d}": False for n in range(1, 12)}
+
+
+def hv_setup_doctor(user_id: int, place: tuple[float, float] | None, *, enabled: bool = True, radius: float = 10.0) -> None:
+    """Turn home visits on for a test doctor and open every hour of every day (so 'available now' is always true)."""
+    with engine.begin() as conn:
+        conn.execute(
+            text("update doctor_profiles set home_visits_enabled = :e, service_radius_km = :r, base_latitude = :la, base_longitude = :lo where user_id = :u"),
+            {"e": enabled, "r": radius, "la": place[0] if place else None, "lo": place[1] if place else None, "u": user_id},
+        )
+        conn.execute(text("delete from doctor_availability where doctor_id = :u"), {"u": user_id})
+        for weekday in range(7):
+            conn.execute(
+                text("insert into doctor_availability (doctor_id, weekday, start_time, end_time, slot_minutes) values (:u, :d, '00:00', '23:59', 30)"),
+                {"u": user_id, "d": weekday},
+            )
+
+
+def hv_body(place=HV_HOME, *, reason=HV_REASON, answers=None, mode="auto", doctor_id=None, address="House 12, Street 4, F-10/2, Islamabad") -> dict:
+    body = {
+        "reason": reason,
+        "checklist": dict(HV_ANSWERS) if answers is None else answers,
+        "location": {"latitude": place[0], "longitude": place[1], "accuracy_m": 120, "source": "device"},
+        "mode": mode,
+        "phone": "0300-1234567",
+        "address_text": address,
+    }
+    if doctor_id:
+        body["doctor_id"] = doctor_id
+    return body
+
+
+def hv_check_body(**kwargs) -> dict:
+    return {k: v for k, v in hv_body(**kwargs).items() if k in ("reason", "checklist", "location")}
+
+
+def hv_expire(visit_id: int) -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            text("update home_visit_offers set expires_at = now() - interval '1 second' where request_id = :r and outcome = 'pending'"),
+            {"r": visit_id},
+        )
+
+
+def hv_count(patient_id: int) -> int:
+    return scalar("select count(*) from home_visit_requests where patient_id = :p", p=patient_id)
+
+
+def hv_offer_ids(token: str) -> list[int]:
+    return [o["id"] for o in call("GET", HV + "/doctor/offers", token).json()]
+
+
+def home_visit_checks() -> None:
+    d1, d2 = create_user("hv-doctor-1", "DOCTOR"), create_user("hv-doctor-2", "DOCTOR")
+    far = create_user("hv-doctor-far", "DOCTOR")
+    pending = create_user("hv-doctor-pending", "DOCTOR", doctor_status="pending")
+    off = create_user("hv-doctor-off", "DOCTOR")
+    hv_setup_doctor(d1, HV_HOME)
+    with engine.begin() as conn:
+        conn.execute(text("update doctor_profiles set consultation_fee = 1500 where user_id = :u"), {"u": d1})
+    hv_setup_doctor(d2, HV_NEARBY)
+    hv_setup_doctor(far, LAHORE)
+    hv_setup_doctor(pending, HV_HOME)
+    hv_setup_doctor(off, HV_HOME, enabled=False)
+    patients = {n: create_user(f"hv-patient-{n}", "PATIENT") for n in range(1, 7)}
+    admin = create_user("hv-admin", "ADMIN")
+    tp = {n: token_for(u) for n, u in patients.items()}
+    t1, t2, tadmin, tfar = token_for(d1), token_for(d2), token_for(admin), token_for(far)
+    p1 = patients[1]
+
+    wrong = httpx.post(f"{BACKEND_URL}/auth/login", json={"email": "patient-0001@demo.noramedlink.test", "password": "not-the-password-1"})
+    check("a sign-in with a demo-domain address reaches the password check (401), not the address check (422)", wrong.status_code == 401, f"got {wrong.status_code}")
+    other = httpx.post(f"{BACKEND_URL}/auth/login", json={"email": "someone@evil.test", "password": "not-the-password-1"})
+    check("any other reserved-domain address is still refused at sign-in (422)", other.status_code == 422, f"got {other.status_code}")
+
+    print("\n[hv-1] sign-in and roles")
+    for method, path in [("GET", "/checklist"), ("POST", "/requests"), ("POST", "/doctors/search"), ("GET", ""), ("GET", "/1"),
+                         ("GET", "/doctor/offers"), ("GET", "/doctor/settings"), ("POST", "/1/accept"), ("GET", "/admin/1")]:
+        check(f"{method} home-visits{path} without a token -> 401", call(method, HV + path, None, {}).status_code == 401)
+    check("a doctor cannot send a request -> 403", call("POST", HV + "/requests", t1, hv_body()).status_code == 403)
+    check("a patient cannot use the doctor's offers -> 403", call("GET", HV + "/doctor/offers", tp[1]).status_code == 403)
+    check("a patient cannot accept a request -> 403", call("POST", HV + "/1/accept", tp[1]).status_code == 403)
+    check("a patient cannot read the doctor settings -> 403", call("GET", HV + "/doctor/settings", tp[1]).status_code == 403)
+    check("a doctor cannot use the admin view -> 403", call("GET", HV + "/admin/1", t1).status_code == 403)
+    check("a patient cannot use the admin view -> 403", call("GET", HV + "/admin/1", tp[1]).status_code == 403)
+    questions = call("GET", HV + "/checklist", tp[1]).json()
+    check("the checklist has its questions and the 1122 notice", len(questions["questions"]) == 11 and "1122" in questions["notice"])
+
+    print("\n[hv-2] doctor settings")
+    check("home visits cannot be switched on without a place -> 422", call("PUT", HV + "/doctor/settings", t1, {"enabled": True}).status_code == 422)
+    check("a latitude out of range -> 422", call("PUT", HV + "/doctor/settings", t1, {"enabled": True, "radius_km": 5, "latitude": 91, "longitude": 70}).status_code == 422)
+    check("a longitude out of range -> 422", call("PUT", HV + "/doctor/settings", t1, {"enabled": True, "radius_km": 5, "latitude": 30, "longitude": 181}).status_code == 422)
+    check("a radius over 50 km -> 422", call("PUT", HV + "/doctor/settings", t1, {"enabled": True, "radius_km": 500, "latitude": 30, "longitude": 70}).status_code == 422)
+    saved = call("PUT", HV + "/doctor/settings", t1, {"enabled": True, "radius_km": 10, "latitude": HV_HOME[0], "longitude": HV_HOME[1]})
+    check("a doctor saves their base and radius", saved.status_code == 200 and saved.json()["enabled"] is True and "HTTPS" in saved.json()["note"])
+
+    print("\n[hv-3] the emergency gate saves nothing")
+    response = call("POST", HV + "/requests", tp[1], hv_body(reason="I have chest pain since morning"))
+    body = response.json()
+    check("a red flag in the reason -> only the 1122 notice", response.status_code == 200 and body["outcome"] == "emergency" and "1122" in body["message"] and body["visit"] is None and body["doctors"] == [])
+    response = call("POST", HV + "/requests", tp[1], hv_body(answers={**HV_ANSWERS, "HC-02": True}))
+    check("a 'yes' on the checklist -> emergency", response.status_code == 200 and response.json()["outcome"] == "emergency")
+    check("the search is blocked the same way", call("POST", HV + "/doctors/search", tp[1], hv_check_body(reason="cannot breathe")).json()["outcome"] == "emergency")
+    check("a missing checklist answer -> 422", call("POST", HV + "/requests", tp[1], hv_body(answers={"HC-01": False})).status_code == 422)
+    check("an impossible latitude -> 422", call("POST", HV + "/requests", tp[1], hv_body(place=(95, 10))).status_code == 422)
+    check("a request without a location -> 422", call("POST", HV + "/requests", tp[1], {k: v for k, v in hv_body().items() if k != "location"}).status_code == 422)
+    response = call("POST", HV + "/requests", tp[1], hv_body(reason="my knee joint pain and swelling after walking"))
+    check("a clinic-only problem points to a clinic visit and saves nothing", response.status_code == 200 and response.json()["outcome"] == "not_suitable" and "appointment" in response.json()["message"])
+    check("nothing was saved for any of those", hv_count(p1) == 0)
+
+    print("\n[hv-4] who is offered a request")
+    search = call("POST", HV + "/doctors/search", tp[1], hv_check_body()).json()
+    ids = [c["doctor_id"] for c in search["doctors"]]
+    check("only enabled, approved doctors inside their radius are listed, nearest first", ids == [d1, d2], f"got {ids}")
+    check("distance is worded as a straight line, rounded", all("straight-line" in c["distance"] for c in search["doctors"]))
+    fees = {c["doctor_id"]: c["consultation_fee"] for c in search["doctors"]}
+    check("each doctor's listed fee is shown, or null when not set", fees == {d1: 1500, d2: None}, f"got {fees}")
+    with engine.begin() as conn:
+        conn.execute(text("update doctor_profiles set gender = 'female', home_visit_fee = 2600 where user_id = :u"), {"u": d1})
+        conn.execute(text("update doctor_profiles set gender = 'male' where user_id = :u"), {"u": d2})
+    both = {c["doctor_id"]: c for c in call("POST", HV + "/doctors/search", tp[1], hv_check_body()).json()["doctors"]}
+    check("the choice list carries gender, the home-visit fee, the badge and the demo marker",
+          both[d1]["gender"] == "female" and both[d1]["home_visit_fee"] == 2600 and both[d2]["gender"] == "male"
+          and both[d2]["home_visit_fee"] is None and both[d1]["pmdc_verified"] is False and both[d1]["is_demo"] is False, str(both)[:200])
+    for wanted, expected in (("female", [d1]), ("male", [d2])):
+        listed = call("POST", HV + "/doctors/search", tp[1], {**hv_check_body(), "doctor_gender": wanted}).json()["doctors"]
+        check(f"asking for a {wanted} doctor lists only {wanted} doctors", [c["doctor_id"] for c in listed] == expected, str([c["gender"] for c in listed]))
+    check("a doctor gender other than female or male -> 422",
+          call("POST", HV + "/doctors/search", tp[1], {**hv_check_body(), "doctor_gender": "other"}).status_code == 422)
+    asked = call("POST", HV + "/requests", tp[6], {**hv_body(), "doctor_gender": "male"})
+    asked_id = asked.json()["visit"]["id"]
+    check("a request for a male doctor goes to the male doctor only", hv_offer_ids(t2) == [asked_id] and hv_offer_ids(t1) == [])
+    call("POST", HV + f"/{asked_id}/decline", t2)
+    check("when he declines it is not passed to the female doctor: it ends as no doctor found",
+          call("GET", HV + f"/{asked_id}", tp[6]).json()["status"] == "no_doctor_found" and hv_offer_ids(t1) == [])
+    with engine.begin() as conn:
+        conn.execute(text("delete from home_visit_requests where id = :i"), {"i": asked_id})
+    dirs = call("GET", "/api/backend/appointments/doctors?gender=female&query=phase0-test").json()
+    check("the doctor directory can be filtered by gender",
+          d1 in [d["doctor_id"] for d in dirs] and d2 not in [d["doctor_id"] for d in dirs] and all(d["gender"] == "female" for d in dirs))
+    with engine.begin() as conn:
+        conn.execute(text("update doctor_profiles set is_demo = true, pmdc_number = '9900001-P', pmdc_verified = true, pmdc_source = 'demo seed' where user_id = :u"), {"u": d1})
+    shown = {d["doctor_id"]: d for d in call("GET", "/api/backend/appointments/doctors?query=phase0-test").json()}
+    check("a demo doctor is marked demo in the directory, with the badge", shown[d1]["is_demo"] is True and shown[d1]["pmdc_verified"] is True and shown[d2]["is_demo"] is False)
+    profile_of_d1 = scalar("select id from doctor_profiles where user_id = :u", u=d1)
+    checked = call("POST", f"/api/backend/api/admin/doctors/{profile_of_d1}/pmdc-check", tadmin)
+    check("the PMDC register is never asked about a demo doctor (the admin check answers 'demo')",
+          checked.status_code == 200 and checked.json()["outcome"] == "demo" and checked.json()["demo"] is True
+          and checked.json()["source"] == "demo seed" and "simulated" in checked.json()["message"], f"got {checked.status_code} {checked.text[:120]}")
+    with engine.begin() as conn:
+        conn.execute(text("update doctor_profiles set is_demo = false, pmdc_number = :n, pmdc_verified = false, pmdc_source = null, pmdc_outcome = null where user_id = :u"),
+                     {"u": d1, "n": f"{TEST_PREFIX}hv-{run_id}"})
+    check("the list shows no phone, address or coordinates", "latitude" not in json.dumps(search) and "0300" not in json.dumps(search))
+
+    print("\n[hv-5] request, decline, accept")
+    created = call("POST", HV + "/requests", tp[1], hv_body())
+    visit = created.json()["visit"] if created.status_code == 201 else {}
+    vid = visit.get("id")
+    check("a request is created and offered", created.status_code == 201 and visit.get("status") == "offered" and visit.get("offered_to_count") == 1)
+    check("the patient's view has no coordinates", "latitude" not in json.dumps(visit) and visit.get("location") == "accurate to about 120 m")
+    check("a second live request -> 409", call("POST", HV + "/requests", tp[1], hv_body()).status_code == 409)
+    offers_d1 = call("GET", HV + "/doctor/offers", t1).json()
+    check("the best doctor sees the request", [o["id"] for o in offers_d1] == [vid])
+    offer_text = json.dumps(offers_d1)
+    check("the offer shows the reason and a rounded distance, not the name, phone or address",
+          HV_REASON in offer_text and "straight-line" in offer_text and "0300" not in offer_text and "House 12" not in offer_text
+          and f"{TEST_PREFIX}hv-patient" not in offer_text and "latitude" not in offer_text)
+    check("another doctor sees no offer", hv_offer_ids(t2) == [])
+    check("a doctor who was not offered cannot accept -> 409", call("POST", HV + f"/{vid}/accept", t2).status_code == 409)
+    check("another patient cannot read it (404)", call("GET", HV + f"/{vid}", tp[2]).status_code == 404)
+    check("another patient cannot cancel it (404)", call("POST", HV + f"/{vid}/cancel", tp[2]).status_code == 404)
+    check("a doctor cannot read a patient's visit -> 403", call("GET", HV + f"/{vid}", t1).status_code == 403)
+    check("declining passes it to the next doctor", call("POST", HV + f"/{vid}/decline", t1).status_code == 200
+          and hv_offer_ids(t2) == [vid] and call("GET", HV + f"/{vid}", tp[1]).json()["offered_to_count"] == 2)
+    check("the first doctor can no longer accept -> 409", call("POST", HV + f"/{vid}/accept", t1).status_code == 409)
+
+    print("\n[hv-6] a doctor holding an offer is not offered another")
+    other = call("POST", HV + "/requests", tp[2], hv_body()).json()["visit"]
+    check("the second patient's request goes to the free doctor", hv_offer_ids(t1) == [other["id"]] and hv_offer_ids(t2) == [vid])
+    check("a patient withdraws a waiting request", call("POST", HV + f"/{other['id']}/cancel", tp[2]).json()["status"] == "cancelled"
+          and hv_offer_ids(t1) == [])
+
+    print("\n[hv-7] accepting shows the patient to the doctor only, and grants no record access")
+    accepted = call("POST", HV + f"/{vid}/accept", t2)
+    contact = accepted.json().get("patient", {}) if accepted.status_code == 200 else {}
+    check("accepting returns the patient's phone, address and place", accepted.status_code == 200 and contact.get("phone") == "0300-1234567" and "House 12" in contact.get("address_text", "") and "latitude" in contact)
+    check("accepting does not open the patient's record (no grant is created)",
+          scalar("select count(*) from patient_dashboard_access where doctor_id = :d and patient_id = :p", d=d2, p=p1) == 0
+          and call("GET", f"/api/backend/doctor/patients/{p1}/body-measurements", t2).status_code in (403, 404))
+    check("the other doctor still cannot see it", call("POST", HV + f"/{vid}/arrived", t1).status_code == 404)
+    mine = call("GET", HV + f"/{vid}", tp[1]).json()
+    check("the patient sees the doctor's name, not their phone", mine["doctor"]["name"] == f"{TEST_PREFIX}hv-doctor-2" and "phone" not in json.dumps(mine["doctor"]))
+    third = call("POST", HV + "/requests", tp[3], hv_body()).json()["visit"]
+    check("a new request now skips the busy doctor", third["offered_to_count"] == 1 and hv_offer_ids(t2) == [] and hv_offer_ids(t1) == [third["id"]])
+    call("POST", HV + f"/{third['id']}/cancel", tp[3])
+
+    print("\n[hv-8] the steps run in order")
+    check("arriving before setting out -> 409", call("POST", HV + f"/{vid}/arrived", t2).status_code == 409)
+    check("closing before completing -> 409", call("POST", HV + f"/{vid}/close", t2, {"findings": "abc", "advice": "abc", "follow_up": "no"}).status_code == 409)
+    check("an ETA must be a sane number -> 422", call("POST", HV + f"/{vid}/en-route", t2, {"eta_minutes": 9999}).status_code == 422)
+    enroute = call("POST", HV + f"/{vid}/en-route", t2, {"eta_minutes": 20})
+    check("setting out records the doctor's own estimate", enroute.status_code == 200 and enroute.json()["eta"] == {"minutes": 20, "label": "doctor's estimate"})
+    check("the patient sees it labelled as the doctor's estimate", call("GET", HV + f"/{vid}", tp[1]).json()["eta"]["label"] == "doctor's estimate")
+    check("arrived", call("POST", HV + f"/{vid}/arrived", t2).json()["status"] == "arrived")
+    check("a patient cannot cancel once the doctor arrived -> 409", call("POST", HV + f"/{vid}/cancel", tp[1]).status_code == 409)
+    check("completed", call("POST", HV + f"/{vid}/complete", t2).json()["status"] == "completed")
+    check("the summary needs every part -> 422", call("POST", HV + f"/{vid}/close", t2, {"findings": "Mild viral fever"}).status_code == 422)
+    closed = call("POST", HV + f"/{vid}/close", t2, {"findings": "Mild viral fever", "advice": "Rest and fluids", "follow_up": "Clinic visit if fever lasts 3 days"})
+    check("closing saves the summary", closed.status_code == 200 and closed.json()["status"] == "closed" and closed.json()["summary"]["advice"] == "Rest and fluids")
+    final = call("GET", HV + f"/{vid}", tp[1]).json()
+    check("the patient sees the summary and every step's time", final["summary"]["follow_up"].startswith("Clinic") and all(final[k] for k in ("accepted_at", "en_route_at", "arrived_at", "completed_at", "closed_at")))
+    check("a closed visit cannot move again -> 409", call("POST", HV + f"/{vid}/doctor-cancel", t2, {"reason": "other"}).status_code == 409 and call("POST", HV + f"/{vid}/cancel", tp[1]).status_code == 409)
+    check("the visit is in the patient's list", vid in [v["id"] for v in call("GET", HV + "", tp[1]).json()["items"]])
+    ended = call("GET", HV + "/doctor/visits", t2).json()["items"][0]["patient"]
+    check("once the visit has ended the doctor keeps only the patient's name, not the phone, address or place",
+          ended["name"] and ended["phone"] is None and ended["address_text"] is None and ended["latitude"] is None)
+    check("the other doctor's list is empty", call("GET", HV + "/doctor/visits", t1).json()["items"] == [])
+
+    print("\n[hv-9] notifications and the audit log")
+    kinds = {n["kind"] for n in call("GET", "/api/backend/notifications", tp[1]).json()["items"]}
+    check("the patient was told of each step", {"home_visit_accepted", "home_visit_en_route", "home_visit_arrived", "home_visit_completed", "home_visit_closed"} <= kinds, f"got {kinds}")
+    check("the doctor was told of the offer", scalar("select count(*) from notifications where user_id = :d and kind = 'home_visit_offered'", d=d2) >= 1)
+    check("no notification holds the reason or the address",
+          scalar("select count(*) from notifications where kind like 'home_visit_%' and user_id = any(:u) and (body ilike '%fever%' or body ilike '%House 12%')", u=[p1, d1, d2]) == 0)
+    with engine.connect() as conn:
+        actions = {r[0] for r in conn.execute(text("select action from audit_logs where target_type = 'home_visit' and target_id = :i"), {"i": vid})}
+    check("every step is in the audit log", {"home_visit.request", "home_visit.offer", "home_visit.decline", "home_visit.accept", "home_visit.en_route", "home_visit.arrive", "home_visit.complete", "home_visit.close"} <= actions, f"got {actions}")
+    seen = call("GET", HV + f"/admin/{vid}", tadmin)
+    check("an administrator sees the phone and coordinates", seen.status_code == 200 and seen.json()["phone"] == "0300-1234567" and "latitude" in seen.json())
+    check("and that view is audited", scalar("select count(*) from audit_logs where action = 'home_visit.admin_view' and target_id = :i", i=vid) == 1)
+
+    print("\n[hv-10] timeouts")
+    timed = call("POST", HV + "/requests", tp[3], hv_body()).json()["visit"]["id"]
+    hv_expire(timed)
+    after = call("GET", HV + f"/{timed}", tp[3]).json()
+    check("an unanswered offer moves to the next doctor", after["status"] == "offered" and after["offered_to_count"] == 2)
+    check("the first doctor's offer is gone", timed not in hv_offer_ids(t1))
+    hv_expire(timed)
+    ended = call("GET", HV + f"/{timed}", tp[3]).json()
+    check("when everyone has been offered it ends as no doctor found", ended["status"] == "no_doctor_found" and ended["status_label"] == "No doctor found")
+    check("the patient was told", scalar("select count(*) from notifications where user_id = :u and kind = 'home_visit_no_doctor'", u=patients[3]) == 1)
+    check("a late accept is refused -> 409", call("POST", HV + f"/{timed}/accept", t1).status_code == 409)
+    check("the ending is audited", scalar("select count(*) from audit_logs where target_id = :i and action = 'home_visit.no_doctor'", i=timed) == 1)
+
+    print("\n[hv-11] choosing a doctor")
+    check("choosing needs a doctor -> 422", call("POST", HV + "/requests", tp[3], hv_body(mode="choose")).status_code == 422)
+    check("choosing a doctor who cannot take it -> 422", call("POST", HV + "/requests", tp[3], hv_body(mode="choose", doctor_id=far)).status_code == 422)
+    check("choosing a doctor who is not approved -> 422", call("POST", HV + "/requests", tp[3], hv_body(mode="choose", doctor_id=pending)).status_code == 422)
+    chosen = call("POST", HV + "/requests", tp[3], hv_body(mode="choose", doctor_id=d1)).json()["visit"]
+    check("the request goes to that doctor only", chosen["doctor"]["name"] == f"{TEST_PREFIX}hv-doctor-1" and hv_offer_ids(t1) == [chosen["id"]] and hv_offer_ids(t2) == [])
+    hv_expire(chosen["id"])
+    check("no answer ends a chosen request as expired", call("GET", HV + f"/{chosen['id']}", tp[3]).json()["status"] == "expired")
+    again = call("POST", HV + "/requests", tp[3], hv_body(mode="choose", doctor_id=d1)).json()["visit"]["id"]
+    call("POST", HV + f"/{again}/decline", t1)
+    check("a chosen doctor's decline ends it as declined", call("GET", HV + f"/{again}", tp[3]).json()["status"] == "declined")
+
+    print("\n[hv-12] emergencies found by the doctor")
+    first = call("POST", HV + "/requests", tp[4], hv_body()).json()["visit"]["id"]
+    esc = call("POST", HV + f"/{first}/escalate", t1)
+    check("a doctor can refer a waiting request to emergency care without seeing the patient", esc.status_code == 200 and esc.json()["status"] == "referred_emergency" and "1122" in esc.json()["message"] and "phone" not in json.dumps(esc.json()))
+    seen = call("GET", HV + f"/{first}", tp[4]).json()
+    check("the patient is told to call 1122 and no doctor is shown", seen["status"] == "referred_emergency" and "1122" in (seen["emergency_notice"] or ""))
+    second = call("POST", HV + "/requests", tp[4], hv_body()).json()["visit"]["id"]
+    call("POST", HV + f"/{second}/accept", t1)
+    call("POST", HV + f"/{second}/en-route", t1, {})
+    check("a stranger cannot escalate someone else's visit -> 404", call("POST", HV + f"/{second}/escalate", t2).status_code == 404)
+    check("a doctor on the way can refer to emergency care", call("POST", HV + f"/{second}/escalate", t1).json()["status"] == "referred_emergency")
+    check("escalation is audited", scalar("select count(*) from audit_logs where action = 'home_visit.escalate' and patient_id = :p", p=patients[4]) == 2)
+
+    print("\n[hv-13] cancelling and racing")
+    one = call("POST", HV + "/requests", tp[5], hv_body()).json()["visit"]["id"]
+    call("POST", HV + f"/{one}/accept", t1)
+    check("a doctor's cancel needs a reason from the fixed list -> 422", call("POST", HV + f"/{one}/doctor-cancel", t1, {}).status_code == 422
+          and call("POST", HV + f"/{one}/doctor-cancel", t1, {"reason": "I do not like the patient"}).status_code == 422)
+    check("a doctor who was not matched cannot cancel it -> 404", call("POST", HV + f"/{one}/doctor-cancel", t2, {"reason": "other"}).status_code == 404)
+    cancelled = call("POST", HV + f"/{one}/doctor-cancel", t1, {"reason": "unwell"})
+    check("a doctor who cancels before arriving sends it back to matching, and sees no patient details",
+          cancelled.status_code == 200 and cancelled.json()["status"] == "offered" and "phone" not in json.dumps(cancelled.json()))
+    back = call("GET", HV + f"/{one}", tp[5]).json()
+    check("the request is offered again, now counted as the second offer, with no doctor and no estimate",
+          back["status"] == "offered" and back["offered_to_count"] == 2 and back["doctor"] is None and back["eta"] is None and back["accepted_at"] is None)
+    check("the next ranked doctor is offered it and the one who cancelled is not", hv_offer_ids(t2) == [one] and hv_offer_ids(t1) == [])
+    check("the patient was told, in words", scalar("select count(*) from notifications where user_id = :u and kind = 'home_visit_rematch' and body = 'Your doctor cancelled, finding another doctor.'", u=patients[5]) == 1)
+    with engine.connect() as conn:
+        reason = conn.execute(text("select detail from audit_logs where action = 'home_visit.cancel' and target_id = :i"), {"i": one}).scalar()
+    check("the cancel reason is in the audit log, as a fixed label", reason is not None and "before arrival: doctor unwell" in reason, f"got {reason!r}")
+    check("the cancelling doctor cannot accept it again -> 409", call("POST", HV + f"/{one}/accept", t1).status_code == 409)
+    call("POST", HV + f"/{one}/decline", t2)
+    check("with nobody left (the same limit of offers) it ends as no doctor found", call("GET", HV + f"/{one}", tp[5]).json()["status"] == "no_doctor_found")
+    check("the contact details never reached the second doctor's list",
+          all(v["id"] != one or v["patient"]["phone"] is None for v in call("GET", HV + "/doctor/visits", t2).json()["items"]))
+    two = call("POST", HV + "/requests", tp[5], hv_body()).json()["visit"]["id"]
+    call("POST", HV + f"/{two}/accept", t1)
+    check("the patient cancels an accepted visit and the doctor is told", call("POST", HV + f"/{two}/cancel", tp[5]).json()["status"] == "cancelled"
+          and scalar("select count(*) from notifications where user_id = :d and kind = 'home_visit_cancelled'", d=d1) == 1)
+    three = call("POST", HV + "/requests", tp[5], hv_body()).json()["visit"]["id"]
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        codes = sorted(f.result().status_code for f in [pool.submit(call, "POST", HV + f"/{three}/accept", t1) for _ in range(2)])
+    check("two accepts at once: exactly one wins", codes == [200, 409], f"got {codes}")
+    check("only one accepted offer exists", scalar("select count(*) from home_visit_offers where request_id = :r and outcome = 'accepted'", r=three) == 1)
+    call("POST", HV + f"/{three}/en-route", t1, {})
+    call("POST", HV + f"/{three}/arrived", t1)
+    after = call("POST", HV + f"/{three}/doctor-cancel", t1, {"reason": "patient_unreachable"})
+    check("a doctor who cancels after arriving ends the visit as cancelled", after.status_code == 200 and after.json()["status"] == "cancelled"
+          and call("GET", HV + f"/{three}", tp[5]).json()["status"] == "cancelled")
+    check("nobody else is offered it", hv_offer_ids(t2) == [] and hv_offer_ids(t1) == [])
+    check("the patient was told it was cancelled", scalar("select count(*) from notifications where user_id = :u and kind = 'home_visit_cancelled'", u=patients[5]) == 1)
+    with engine.connect() as conn:
+        late = conn.execute(text("select detail from audit_logs where action = 'home_visit.cancel' and target_id = :i"), {"i": three}).scalar()
+    check("its reason is in the audit log", late is not None and "after arrival: patient could not be reached" in late, f"got {late!r}")
+    check("a cancel after the visit finished is refused -> 409", call("POST", HV + f"/{vid}/doctor-cancel", t2, {"reason": "other"}).status_code == 409)
+
+    print("\n[hv-14] no doctor near the patient")
+    far_request = call("POST", HV + "/requests", tp[6], hv_body(place=HV_UNCOVERED))
+    check("a request with nobody in range is recorded as no doctor found", far_request.status_code == 201 and far_request.json()["visit"]["status"] == "no_doctor_found" and far_request.json()["visit"]["offered_to_count"] == 0)
+    check("a doctor can switch home visits off", call("PUT", HV + "/doctor/settings", tfar, {"enabled": False}).json()["enabled"] is False)
+    with engine.begin() as conn:
+        conn.execute(
+            text("insert into emergency_bookings (user_id, patient_name, phone, address, symptoms, doctor_name, status, estimated_minutes) values (:u, 'x', '0300', 'Old address', 'old symptoms', 'Not assigned', 'REQUESTED', 0)"),
+            {"u": patients[6]},
+        )
+    legacy = call("GET", HV + "/legacy", tp[6])
+    check("requests from before the service are listed read-only, with their note", legacy.status_code == 200 and len(legacy.json()) == 1 and "before the home-visit service" in legacy.json()[0]["note"])
+    check("they are private to their patient", call("GET", HV + "/legacy", tp[5]).json() == [] and call("GET", HV + "/legacy", None).status_code == 401 and call("GET", HV + "/legacy", t1).status_code == 403)
+    check("they are not copied into the new table", hv_count(patients[6]) == 1)
+    check("each patient's list holds only their own visits", all(call("GET", HV + "", tp[n]).json()["total"] == hv_count(patients[n]) for n in range(1, 7)))
 
 
 def main() -> int:

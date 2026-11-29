@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { api } from "@/lib/api";
-import type { AppointmentDoctor, ConsultationMode, DoctorSearch, DoctorSort } from "@/lib/types";
+import type { AppointmentDoctor, ConsultationMode, DoctorGender, DoctorSearch, DoctorSort } from "@/lib/types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 export const ALL_SPECIALTIES = "all";
@@ -27,6 +27,7 @@ export function useDoctorDirectory() {
   const [mode, setMode] = useState<ConsultationMode | "">("");
   const [availableToday, setAvailableToday] = useState(false);
   const [pmdcVerified, setPmdcVerified] = useState(false);
+  const [gender, setGender] = useState<DoctorGender | "">("");
   const [maxFee, setMaxFee] = useState("");
   const [minRating, setMinRating] = useState("");
   const [sort, setSort] = useState<DoctorSort>("soonest");
@@ -45,11 +46,12 @@ export function useDoctorDirectory() {
       minRating: minRating ? Number(minRating) : undefined,
       sort,
       pmdcVerified,
+      gender: gender || undefined,
     }),
-    [availableToday, debouncedCity, debouncedFee, debouncedSearch, minRating, mode, pmdcVerified, sort, specialty],
+    [availableToday, debouncedCity, debouncedFee, debouncedSearch, gender, minRating, mode, pmdcVerified, sort, specialty],
   );
   const filtered = useMemo(
-    () => Boolean(request.query || request.specialty || request.city || request.mode || request.availableToday || request.maxFee || request.minRating || request.pmdcVerified),
+    () => Boolean(request.query || request.specialty || request.city || request.mode || request.availableToday || request.maxFee || request.minRating || request.pmdcVerified || request.gender),
     [request],
   );
 
@@ -90,12 +92,13 @@ export function useDoctorDirectory() {
       setMode("");
       setAvailableToday(false);
       setPmdcVerified(false);
+      setGender("");
       setMaxFee("");
       setMinRating("");
     },
     filters: {
       search, setSearch, specialty, setSpecialty, city, setCity, mode, setMode,
-      availableToday, setAvailableToday, pmdcVerified, setPmdcVerified, maxFee, setMaxFee, minRating, setMinRating, sort, setSort,
+      availableToday, setAvailableToday, pmdcVerified, setPmdcVerified, gender, setGender, maxFee, setMaxFee, minRating, setMinRating, sort, setSort,
     },
   };
 }

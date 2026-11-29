@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, contains_eager
 
 from database import get_db
@@ -131,6 +131,9 @@ def doctor_to_out(
         consultation_modes=split_list(profile.consultation_modes) if profile else [],
         pmdc_verified=bool(profile and profile.pmdc_verified),
         pmdc_checked_at=profile.pmdc_checked_at if profile and profile.pmdc_verified else None,
+        gender=profile.gender if profile else None,  # type: ignore[arg-type]
+        home_visit_fee=profile.home_visit_fee if profile else None,
+        is_demo=bool(profile and profile.is_demo),
     )
 
 
@@ -145,6 +148,7 @@ def filter_doctors(
     min_rating: float | None = None,
     sort: SortKey = "soonest",
     pmdc_verified: bool | None = None,
+    gender: str | None = None,
 ) -> list[AppointmentDoctorOut]:
     text = (query or "").strip().lower()
     wanted_specialty = (specialty or "").strip().lower()
@@ -174,6 +178,8 @@ def filter_doctors(
         results = [d for d in results if d.rating is not None and d.rating >= min_rating]
     if pmdc_verified:
         results = [d for d in results if d.pmdc_verified]
+    if gender:
+        results = [d for d in results if d.gender == gender]
 
     far = datetime.max.replace(tzinfo=UTC)
     keys = {
@@ -183,12 +189,63 @@ def filter_doctors(
         "experience": lambda d: (-(d.experience_years or 0), d.name.lower()),
         "name": lambda d: d.name.lower(),
     }
-    return sorted(results, key=keys[sort])
+    return sorted(results, key=keys[sort])[:DOCTOR_LIMIT]
 
 
-def verified_directory(db: Session) -> list[AppointmentDoctorOut]:
-    """Every verified, active doctor with their real rating, fee and next open slot (also used by the symptom checker)."""
-    doctors = verified_doctors_query(db).order_by(User.full_name.asc()).limit(DOCTOR_LIMIT).all()
+def verified_directory(
+    db: Session,
+    *,
+    query: str | None = None,
+    specialty: str | None = None,
+    city: str | None = None,
+    mode: str | None = None,
+    max_fee: int | None = None,
+    pmdc_verified: bool | None = None,
+    gender: str | None = None,
+    specialty_aliases: list[str] | None = None,
+) -> list[AppointmentDoctorOut]:
+    """Every verified, active doctor who matches the filters, with their real rating, fee and next open slot (also used
+    by the symptom checker, with no filters). The filters that need only the doctor's own profile are applied in the
+    database, so a search reaches every doctor however many there are; filter_doctors applies all of them again to the
+    result (same meaning) and the cap is applied after sorting, never before."""
+    selected = verified_doctors_query(db)
+    text = (query or "").strip()
+    if text:
+        like = f"%{text.lower()}%"
+        selected = selected.filter(
+            or_(
+                *(
+                    func.lower(func.coalesce(column, "")).like(like)
+                    for column in (
+                        User.full_name,
+                        DoctorProfile.specialization,
+                        DoctorProfile.hospital_name,
+                        DoctorProfile.city,
+                        DoctorProfile.qualifications,
+                    )
+                )
+            )
+        )
+    if specialty and specialty.strip().lower() != "all specialties":
+        selected = selected.filter(func.lower(DoctorProfile.specialization) == specialty.strip().lower())
+    if city and city.strip():
+        place = func.lower(func.coalesce(DoctorProfile.city, "") + " " + DoctorProfile.hospital_name)
+        selected = selected.filter(place.like(f"%{city.strip().lower()}%"))
+    if mode:
+        selected = selected.filter(DoctorProfile.consultation_modes.like(f"%{mode}%"))
+    if max_fee is not None:
+        selected = selected.filter(
+            DoctorProfile.consultation_fee.is_not(None), DoctorProfile.consultation_fee <= max_fee
+        )
+    if pmdc_verified:
+        selected = selected.filter(DoctorProfile.pmdc_verified.is_(True))
+    if gender:
+        selected = selected.filter(DoctorProfile.gender == gender)
+    if specialty_aliases:  # the symptom checker: only doctors whose listed specialty contains one of these words
+        selected = selected.filter(
+            or_(*(func.lower(DoctorProfile.specialization).like(f"%{a.lower()}%") for a in specialty_aliases))
+        )
+    doctors = selected.order_by(User.full_name.asc()).all()
     ids = [doctor.id for doctor in doctors]
     ratings = booking.ratings_for(db, ids)
     availability = scheduling.directory_availability(db, ids)
@@ -231,11 +288,31 @@ def list_doctors(
     min_rating: float | None = Query(default=None, ge=0, le=5),
     sort: SortKey = "soonest",
     pmdc_verified: bool | None = Query(default=None, description="true: only doctors found on the PMDC register"),
+    gender: Literal["male", "female"] | None = Query(default=None, description="only female or only male doctors"),
     db: Session = Depends(get_db),
 ):
     """Verified, active doctors only, with their real rating, fee and next open slot."""
     return filter_doctors(
-        verified_directory(db), query, specialty, available_today, city, mode, max_fee, min_rating, sort, pmdc_verified
+        verified_directory(
+            db,
+            query=query,
+            specialty=specialty,
+            city=city,
+            mode=mode,
+            max_fee=max_fee,
+            pmdc_verified=pmdc_verified,
+            gender=gender,
+        ),
+        query,
+        specialty,
+        available_today,
+        city,
+        mode,
+        max_fee,
+        min_rating,
+        sort,
+        pmdc_verified,
+        gender,
     )
 
 
