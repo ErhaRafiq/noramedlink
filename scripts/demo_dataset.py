@@ -7,12 +7,12 @@
     backend\\venv\\Scripts\\python.exe scripts\\demo_dataset.py seed   --target local --reset      remove the demo rows, then write again
     backend\\venv\\Scripts\\python.exe scripts\\demo_dataset.py status --target local   counts, doctors per city and specialty, sizes
     backend\\venv\\Scripts\\python.exe scripts\\demo_dataset.py remove --target local   delete the demo rows and nothing else
-    ... --target neon      the same, on the database in .env.neon (add --yes for seed --reset and remove)
+    ... --target neon      the same, on NEON_DATABASE_URL from .env (add --yes for seed --reset and remove)
 
---target local needs DATABASE_URL in .env to point to localhost. --target neon reads DATABASE_URL from .env.neon for
-this one command only (never from .env, never printed) and needs a *.neon.tech host. The backend must have started once
+--target local needs DATABASE_URL in .env to point to localhost. --target neon reads NEON_DATABASE_URL from .env for
+this one command only (the app never reads it; never printed) and needs a *.neon.tech host. The backend must have started once
 against the target so its tables exist (migration 0024). `seed` writes three demo logins (a patient, a doctor and an
-admin) with random passwords to .env.demo-logins.<target>, which git ignores; the passwords are never printed.
+admin) with random passwords to .env as DEMO_<TARGET>_<ROLE>_PASSWORD (git-ignored); the passwords are never printed.
 The test suites must never be run against Neon: they refuse any database that is not on localhost.
 """
 
@@ -55,12 +55,9 @@ def select_database(target: str) -> None:
     if target == "neon":
         from dotenv import dotenv_values
 
-        env = ROOT / ".env.neon"
-        if not env.exists():
-            sys.exit("ABORT: .env.neon does not exist. It holds the Neon DATABASE_URL (git-ignored).")
-        url = (dotenv_values(env).get("DATABASE_URL") or "").strip().strip('"').strip("'")
+        url = (dotenv_values(ROOT / ".env").get("NEON_DATABASE_URL") or "").strip().strip('"').strip("'")
         if not url:
-            sys.exit("ABORT: .env.neon has no DATABASE_URL.")
+            sys.exit("ABORT: .env has no NEON_DATABASE_URL (the Neon direct connection string).")
         os.environ["DATABASE_URL"] = url
 
 
@@ -71,7 +68,7 @@ def check_host(target: str, url: str) -> None:
     if target == "local" and host not in LOCAL_HOSTS:
         sys.exit("ABORT: --target local, but DATABASE_URL does not point to localhost.")
     if target == "neon" and (host in LOCAL_HOSTS or not host.endswith(".neon.tech")):
-        sys.exit("ABORT: --target neon, but the .env.neon DATABASE_URL is not a *.neon.tech host.")
+        sys.exit("ABORT: --target neon, but NEON_DATABASE_URL in .env is not a *.neon.tech host.")
     print(f"Target: {target} database ({'localhost' if target == 'local' else 'host not shown'}).")
 
 
@@ -116,10 +113,11 @@ def write_logins(target: str, logins: dict[str, str]) -> Path:
     from services.demo_dataset import names
 
     emails = {"patient": names.patient_email(1), "doctor": names.doctor_email(1), "admin": names.ADMIN_EMAIL}
-    path = ROOT / f".env.demo-logins.{target}"
-    lines = [f"# Demo logins for the {target} database. Git-ignored. Delete or rotate after the final evaluation."]
-    for role in ("patient", "doctor", "admin"):
-        lines += [f"DEMO_{role.upper()}_EMAIL={emails[role]}", f"DEMO_{role.upper()}_PASSWORD={logins[role]}"]
+    path = ROOT / ".env"
+    keys = {f"DEMO_{target.upper()}_{role.upper()}_PASSWORD": logins[role] for role in emails}
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    lines = [line for line in lines if line.split("=", 1)[0].strip() not in keys]
+    lines += [f"{key}={value}" for key, value in keys.items()]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
@@ -156,7 +154,7 @@ def seed(args: argparse.Namespace) -> None:
     print_counts(counts)
     with engine.connect() as conn:
         print(f"Database size now: {mb(writer.database_size(conn))}")
-    print(f"Demo logins (patient, doctor, admin) were written to {path.name} (git-ignored). The passwords are not shown.")
+    print(f"Demo logins (patient, doctor, admin) were written to {path.name} as DEMO_{args.target.upper()}_*_PASSWORD (git-ignored). The passwords are not shown.")
 
 
 def status(args: argparse.Namespace) -> None:

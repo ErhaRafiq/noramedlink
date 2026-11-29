@@ -89,6 +89,12 @@ CITIES: tuple[City, ...] = (
             ("DHA Phase 2", 33.5380, 73.1330),
             ("Gulberg Greens", 33.6100, 73.1400),
             ("Korang Town", 33.6270, 73.1150),
+            ("Bhara Kahu", 33.7230, 73.1750),
+            ("Bani Gala", 33.7020, 73.1330),
+            ("Park Road", 33.6850, 73.1250),
+            ("Tarlai", 33.6500, 73.1270),
+            ("Shah Allah Ditta", 33.7400, 73.0230),
+            ("Golra Mor", 33.6900, 72.9780),
         ),
     ),
     City(
@@ -114,6 +120,10 @@ CITIES: tuple[City, ...] = (
             ("Dhok Hassu", 33.6260, 73.0150),
             ("Gulraiz", 33.5650, 73.0700),
             ("Tench Bhatta", 33.6290, 73.0510),
+            ("Committee Chowk", 33.6010, 73.0600),
+            ("Raja Bazaar", 33.6040, 73.0540),
+            ("Commercial Market", 33.5990, 73.0690),
+            ("Chaklala Scheme I", 33.5900, 73.0850),
         ),
     ),
     City(
