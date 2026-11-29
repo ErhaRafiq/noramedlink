@@ -28,10 +28,10 @@ export function HowItWorks() {
             <li key={step.title}>
               <Reveal delay={index * 0.06} className="h-full">
                 <div className="h-full rounded-card border border-line bg-white p-6 shadow-card">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-blue-50 text-sm font-semibold text-brand-blue">
+                  <span className="font-mono text-sm text-ink-muted">
                     {index + 1}
                   </span>
-                  <h3 className="mt-5 text-base font-semibold text-ink">{step.title}</h3>
+                  <h3 className="mt-4 text-base font-medium text-ink">{step.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-ink-muted">{step.description}</p>
                 </div>
               </Reveal>

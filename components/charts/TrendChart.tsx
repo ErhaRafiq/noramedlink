@@ -29,7 +29,7 @@ export function TrendChart({
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
             <CartesianGrid stroke={CHART.grid} vertical={false} />
-            <XAxis dataKey="label" {...AXIS_PROPS} minTickGap={24} />
+            <XAxis dataKey="label" {...AXIS_PROPS} minTickGap={24} padding={{ left: 8, right: 20 }} />
             <YAxis {...AXIS_PROPS} width={44} domain={["auto", "auto"]} unit={unit} />
             <Tooltip {...TOOLTIP_STYLE} />
             {series.length > 1 ? <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, color: CHART.label }} /> : null}

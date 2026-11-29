@@ -1,6 +1,5 @@
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
-import { AmbientBackground } from "./AmbientBackground";
 import { CallToAction } from "./CallToAction";
 import { FeatureGrid } from "./FeatureGrid";
 import { Hero } from "./Hero";
@@ -20,7 +19,6 @@ const LANDING_LINKS = [
 export function PremiumLanding() {
   return (
     <div className="premium-page">
-      <AmbientBackground />
       <SiteHeader links={LANDING_LINKS} publicView />
       <main className="relative">
         <Hero />
