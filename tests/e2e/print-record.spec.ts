@@ -28,6 +28,20 @@ test.describe("printable health record", () => {
     await expect(page.getByText(patient.fullName)).toHaveCount(0);
   });
 
+  test("printed, it has the letterhead and the patient's name, and no site menu", async ({ page }) => {
+    const { patientEmpty } = fixtures().users;
+    await signInAs(page, patientEmpty);
+    await page.goto("/dashboard/patient/print");
+    await expect(page.getByRole("heading", { level: 1, name: patientEmpty.fullName })).toBeVisible({ timeout: 30_000 });
+    await page.emulateMedia({ media: "print" });
+    const paper = page.getByRole("article");
+    await expect(paper.getByText("Nora MedLink", { exact: true })).toBeVisible();
+    await expect(paper.getByText("Health record summary")).toBeVisible();
+    await expect(paper.getByRole("heading", { level: 1, name: patientEmpty.fullName })).toBeVisible();
+    await expect(page.locator(".site-chrome:visible")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeHidden();
+  });
+
   test("a signed-out visitor is sent to sign in", async ({ page }) => {
     await page.goto("/dashboard/patient/print");
     await expect(page).toHaveURL(/\/login/);
