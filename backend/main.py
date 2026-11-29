@@ -108,6 +108,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def refuse_nul_characters(request, call_next):
+    """A NUL character (U+0000) cannot be stored in PostgreSQL text; left alone it surfaces as a 500 from whichever
+    field it was typed into. It is never real input, so it is refused once here, with a clear 400, for every route."""
+    refused = JSONResponse(status_code=400, content={"detail": "The request contains a character that is not allowed."})
+    if "%00" in request.url.query:
+        return refused
+    if "json" in request.headers.get("content-type", "").lower():
+        body = await request.body()
+        if b"\\u0000" in body or b"\x00" in body:
+            return refused
+    return await call_next(request)
+
+
 # Rate limits: per-route limits are set with @limiter.limit in the routers; every other
 # route gets the default limit through the middleware. See rate_limit.py.
 app.state.limiter = limiter
