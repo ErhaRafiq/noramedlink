@@ -15,6 +15,7 @@ import {
   UserRound,
   Pill,
   Plus,
+  Printer,
   Search,
   Settings,
   Siren,
@@ -46,6 +47,7 @@ const QUICK_LINKS: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/doctors", label: "Find a doctor", icon: Stethoscope },
   { href: "/summarize", label: "Summarize a report", icon: Sparkles },
   { href: "/emergency", label: "Home visit", icon: Siren },
+  { href: "/dashboard/patient/print", label: "Print my record", icon: Printer },
 ];
 
 export function WorkspaceSidebar({
