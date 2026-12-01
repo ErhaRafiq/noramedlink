@@ -98,10 +98,11 @@ backend/
     home_visits/          Module 6: state machine, emergency gate, matching, offers, workflow, views, worker
     demo_dataset/         The synthetic demo dataset: pure seeded generators (places, doctors, patients, appointments, home visits, reports) and the writer
     knowledge/            CSV knowledge bases and their loader (tables.py)
-  migrations/versions/    Alembic migrations (0001 baseline ... 0024 doctor gender, fee and demo marker; see `alembic current`)
+  migrations/versions/    Alembic migrations (0001 baseline ... 0025 meeting link and admin alerts; see `alembic current`)
   pyproject.toml          ruff lint and format settings
 tests/acceptance_test.py  End-to-end auth, ownership and safety checks over HTTP
 docs/claude-code-brief.md Phase plan, approved decisions, current state, known problems
+mobile/                   The Expo (React Native) app: own package.json, excluded from the website's tsc and eslint. Plan: docs/mobile-plan.md
 ```
 
 Old URLs `/dashboard` and `/doctor-dashboard` redirect (307) in `next.config.ts`. Do not recreate them.

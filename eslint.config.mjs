@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "mobile/**", // the Expo app has its own lint setup (mobile/eslint.config.js)
     "out/**",
     "build/**",
     "next-env.d.ts",

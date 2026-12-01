@@ -1,0 +1,66 @@
+# Nora MedLink mobile app
+
+React Native with Expo (SDK 58, React Native 0.88, React 19, TypeScript strict, Expo Router). It talks to the same
+FastAPI backend as the website. The plan and the phases are in [`../docs/mobile-plan.md`](../docs/mobile-plan.md).
+
+Expo project: `irhaakhawajas-team/nora-medlink`.
+
+## Run it
+
+```bash
+cd mobile
+npm install
+cp .env.example .env        # then put your computer's address in EXPO_PUBLIC_API_URL
+npm start
+```
+
+The backend must be running and reachable from the phone (same Wi-Fi). A phone cannot use `localhost`: use your
+computer's address (`ipconfig`, the IPv4 line), for example `http://192.168.1.10:8000`. On the Android emulator use
+`http://10.0.2.2:8000`. Start the backend with `--host 0.0.0.0` so other devices on the network can reach it, and allow
+port 8000 through the firewall.
+
+## Checks
+
+| Command | What it checks |
+|---|---|
+| `npm run typecheck` | TypeScript (strict) |
+| `npm run lint` | ESLint (`eslint-config-expo`) |
+| `npm run format:check` | Prettier |
+| `npm run doctor` | Expo's project health check (`expo-doctor`): dependency versions match the SDK, config is valid |
+| `npm run check` | The first three together |
+
+## Structure
+
+```
+src/app/          Screens and navigation (Expo Router: one file is one route)
+src/config/       Environment values, checked once at start (env.ts)
+src/constants/    Design tokens (theme.ts): the website's graphite neutrals and single blue
+src/hooks/        Shared hooks (use-theme.ts)
+src/lib/          Plain TypeScript with no screens in it (API access, helpers)
+assets/images/    Icon, adaptive icon, splash
+app.config.ts     App configuration; EAS sets APP_VARIANT per profile
+eas.json          Build profiles: development, preview, production
+```
+
+## Builds (EAS)
+
+Sign in once with `eas login` (account `irhaakhawajas-team`), then `eas init` links this folder to the Expo project.
+
+| Profile | For | Output |
+|---|---|---|
+| `development` | Daily work on a phone: a build with the Expo dev client | Android APK |
+| `preview` | Handing a working build to the committee or testers | Android APK |
+| `production` | The release | Store build |
+
+```bash
+eas build --profile development --platform android
+```
+
+Builds on EAS do not read `.env`. Give them the backend address with an EAS environment variable
+(`eas env:create`, name `EXPO_PUBLIC_API_URL`). Only `development` and `preview` builds may use a plain-http address; the
+`production` build refuses cleartext traffic.
+
+## Rules that carry over from the website
+
+Every medical feature is advisory and never a diagnosis; the medicine check never reads family history; red-flag
+symptoms show the 1122 notice and nothing to book. See `../AGENTS.md`.

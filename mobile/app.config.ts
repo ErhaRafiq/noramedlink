@@ -1,0 +1,57 @@
+import type { ConfigContext, ExpoConfig } from "expo/config";
+
+/**
+ * App configuration. EAS sets APP_VARIANT per build profile (eas.json): "development", "preview" or "production".
+ * Only non-production builds may talk to a plain-http server (a laptop on the local network); the production
+ * build refuses cleartext traffic on both platforms.
+ */
+const variant = process.env.APP_VARIANT ?? "development";
+const production = variant === "production";
+
+const BLUE = "#2563EB";
+const IDENTIFIER = "com.noramedlink.app";
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: production ? "Nora MedLink" : `Nora MedLink (${variant})`,
+  slug: "nora-medlink",
+  owner: "irhaakhawajas-team",
+  version: "1.0.0",
+  orientation: "portrait",
+  icon: "./assets/images/icon.png",
+  scheme: "noramedlink",
+  userInterfaceStyle: "automatic",
+  runtimeVersion: { policy: "appVersion" },
+  ios: {
+    bundleIdentifier: production ? IDENTIFIER : `${IDENTIFIER}.${variant}`,
+    supportsTablet: false,
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+      ...(production ? {} : { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } }),
+    },
+  },
+  android: {
+    package: production ? IDENTIFIER : `${IDENTIFIER}.${variant}`,
+    adaptiveIcon: {
+      backgroundColor: BLUE,
+      foregroundImage: "./assets/images/android-icon-foreground.png",
+      monochromeImage: "./assets/images/android-icon-monochrome.png",
+    },
+    predictiveBackGestureEnabled: false,
+  },
+  web: { bundler: "metro", output: "single", favicon: "./assets/images/favicon.png" },
+  plugins: [
+    "expo-router",
+    [
+      "expo-splash-screen",
+      {
+        backgroundColor: "#FFFFFF",
+        dark: { backgroundColor: "#0F1115" },
+        image: "./assets/images/splash-icon.png",
+        imageWidth: 96,
+      },
+    ],
+    ["expo-build-properties", { android: { usesCleartextTraffic: !production } }],
+  ],
+  experiments: { typedRoutes: true, reactCompiler: true },
+});

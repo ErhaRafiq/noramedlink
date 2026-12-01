@@ -1,0 +1,43 @@
+# Nora MedLink mobile app: plan
+
+The mobile app is a React Native app built with Expo (SDK 58, React Native 0.88, TypeScript, Expo Router). It lives in
+`mobile/` in this repository and talks to the **same FastAPI backend** as the website. Expo project:
+`irhaakhawajas-team/nora-medlink`.
+
+## Decisions
+
+| Topic | Decision | Why |
+|---|---|---|
+| Roles | Patient and doctor in the app; the administrator stays on the website | The SRS describes patient and doctor apps and an admin web console |
+| Backend | No second backend. New endpoints only where the app needs them (push tokens, Phase 9) | One source of truth, one set of rules |
+| Sign-in | The app calls FastAPI directly with the access token and refresh token (both already in the login reply), kept in `expo-secure-store` | The website keeps them in HttpOnly cookies; a phone has no cookies |
+| Location | `mobile/` with its own `package.json`, excluded from the website's `tsc`, eslint and Render build | The website's checks and deployment must not change |
+| Development | Development builds (EAS) for anything native; Expo Go only for quick UI checks | Expo recommends development builds for real apps |
+| Medical rules | Unchanged: advisory only, never a diagnosis, the medicine check never reads family history, 1122 notice on red flags | `AGENTS.md` section 6 applies to the app too |
+| Branches | One branch per phase (`mobile-phase-N`), merged into `dev` only when the phase is accepted | `AGENTS.md` |
+
+## Phases
+
+A phase is finished only when every exit check passes. The next phase does not start before that.
+
+| # | Phase | What is built | Exit checks |
+|---|---|---|---|
+| 1 | Foundation | Expo SDK 58 project, TypeScript strict, Expo Router, folder layout, env config, design tokens matching the website (Inter, graphite neutrals, one blue), lint and format, `app.json`, `eas.json` (development, preview, production) | `expo-doctor` clean, `tsc` and lint clean, Android bundle builds, website checks unaffected |
+| 2 | Core infrastructure | API client (bearer token, refresh rotation, timeouts, error mapping), secure session store, UI kit (Screen, Button, Input, Card, Badge, Alert, Skeleton, EmptyState), role-based navigation shell, auth guard, offline banner | Unit tests for the API client and session; a signed-out user cannot reach any private screen |
+| 3 | Authentication | Sign in, sign up (patient, doctor), e-mail confirmation by deep link, forgot and reset password, session restore, sign out, optional biometric unlock | Every case in the website's `auth` tests passes on the app: wrong password, locked-out alert, expired session, refresh |
+| 4 | Patient record | Dashboard, profile, health record (allergies, conditions, diagnoses, family history), weight, height and BMI, blood pressure and sugar with charts, medicine reminders with local notifications | Each screen shows what the website shows for the same account; reminders fire on a device |
+| 5 | Reports | Upload from camera, gallery or files, report list and search, plain-language explanation, validation status, report detail | A photographed report goes through OCR and appears with its summary; wrong file types and large files are refused clearly |
+| 6 | Doctors and appointments | Doctor search and filters, doctor profile, slot booking, my appointments, move, cancel, rate, join an online visit, payments through Stripe Checkout in an in-app browser, receipts | Book, move, cancel and pay on a device end to end; the join window opens only 15 minutes before |
+| 7 | Symptoms, safety, home visits | Symptom checker with the 1122 notice, medicine-safety result screens, home visit request with the gate checklist, location, offers and live status | Red-flag input never shows a booking; a home visit runs from request to closed |
+| 8 | Doctor app | Doctor dashboard, appointments with the meeting link, unlock a patient's record with the one-time code, record view, prescriptions, workload, home-visit offers | A doctor sees nothing without a valid code; every doctor flow from the website works |
+| 9 | Notifications | In-app list, push notifications (Expo push service), deep links into the right screen. Backend: one additive migration for device tokens | A push arrives for a booking, a move and a reminder, and opens the right screen |
+| 10 | Hardening | Security review (storage, logging, screenshots of sensitive screens, certificate and TLS checks), performance (lists, images, startup), accessibility (text size, screen reader, contrast), offline cache for the record, crash reporting, automated tests (unit, component, end-to-end) | All automated tests pass; no sensitive data in logs; start-up and list scrolling measured and recorded |
+| 11 | Release | EAS builds (Android APK for the committee, iOS if the account allows), icons, splash, store texts, privacy policy, over-the-air update channel, user guide, SRS and docs updated | A fresh install of the preview build runs the full demo script |
+
+## What needs you
+
+- Run `eas login` once on this computer (account `irhaakhawajas-team`). Nothing in the plan needs the password or a token
+  in the chat. Linking the project (`eas init`) and every cloud build need that login.
+- A real phone (Android is enough for the demo) with the development build installed, from Phase 2 on.
+- For iOS builds: an Apple developer account. Without one the app is Android only (a limit to state in the SRS).
+- For push (Phase 9): the Firebase (FCM) credentials that Expo asks for when the Android build is set up.
