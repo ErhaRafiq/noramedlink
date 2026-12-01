@@ -27,7 +27,20 @@ port 8000 through the firewall.
 | `npm run lint` | ESLint (`eslint-config-expo`) |
 | `npm run format:check` | Prettier |
 | `npm run doctor` | Expo's project health check (`expo-doctor`): dependency versions match the SDK, config is valid |
-| `npm run check` | The first three together |
+| `npm test` | Unit and component tests (jest-expo, Testing Library): API client, session, role guard, sign-in, UI kit |
+| `npm run test:live` | The API client against a real running backend (see below); not part of `npm run check` |
+| `npm run check` | Type-check, lint, format and tests together |
+
+### Live contract test
+
+`npm run test:live` signs in to a real backend and checks real token rotation, five parallel refreshes, sign-out, wrong
+password and validation messages. Start the backend with `DISABLE_PAID_SERVICES=1`, then:
+
+```bash
+LIVE_API_URL=http://127.0.0.1:8000 LIVE_EMAIL=patient-0001@demo.noramedlink.test LIVE_PASSWORD=... npm run test:live
+```
+
+The login rate limit is in the backend's memory; if the run fails with "too many attempts", restart the backend.
 
 ## Structure
 
@@ -36,7 +49,6 @@ src/app/          Screens and navigation (Expo Router: one file is one route)
 src/config/       Environment values, checked once at start (env.ts)
 src/constants/    Design tokens (theme.ts): the website's graphite neutrals and single blue
 src/hooks/        Shared hooks (use-theme.ts)
-src/lib/          Plain TypeScript with no screens in it (API access, helpers)
 assets/images/    Icon, adaptive icon, splash
 app.config.ts     App configuration; EAS sets APP_VARIANT per profile
 eas.json          Build profiles: development, preview, production
