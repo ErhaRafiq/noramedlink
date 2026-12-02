@@ -1,0 +1,27 @@
+import { Stack } from "expo-router";
+
+import { useTheme } from "@/hooks/use-theme";
+
+/** The health area: a hub, then one screen per topic, each with its own header and a back button. */
+export default function HealthLayout() {
+  const colors = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.text,
+        headerTitleStyle: { fontFamily: "Inter_600SemiBold" },
+        headerShadowVisible: false,
+        headerBackTitle: "Back",
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="record" options={{ title: "Health record" }} />
+      <Stack.Screen name="body" options={{ title: "Weight, height and BMI" }} />
+      <Stack.Screen name="vitals" options={{ title: "Blood pressure and sugar" }} />
+      <Stack.Screen name="medicines" options={{ title: "Medicines and reminders" }} />
+      <Stack.Screen name="profile" options={{ title: "My details" }} />
+    </Stack>
+  );
+}

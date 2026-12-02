@@ -52,6 +52,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     ["expo-local-authentication", { faceIDPermission: "Nora MedLink uses Face ID to unlock the app." }],
+    ["expo-notifications", { color: "#2563EB", defaultChannel: "medicine-reminders" }],
     ["expo-build-properties", { android: { usesCleartextTraffic: !production } }],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },

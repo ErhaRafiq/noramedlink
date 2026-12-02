@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
 import { Alert as NativeAlert, StyleSheet, Switch, View } from "react-native";
 
-import { Badge, Button, Card, Screen, Text } from "@/components/ui";
+import { Badge, Button, Card, NavCard, Screen, Text } from "@/components/ui";
 import { DoctorReviewNotice, EmailVerifyNotice } from "@/features/auth/AccountNotices";
 import { useTheme } from "@/hooks/use-theme";
 import { envResult } from "@/config/env";
@@ -15,6 +16,7 @@ export function AccountScreen() {
   const user = useUser();
   const { signOut, biometric, setBiometricEnabled } = useSession();
   const colors = useTheme();
+  const router = useRouter();
   const [bioError, setBioError] = useState<string | null>(null);
   const [server, setServer] = useState<BackendStatus | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -57,6 +59,15 @@ export function AccountScreen() {
         <Badge label={ROLE_LABEL[user.role]} tone="info" />
         {!user.is_email_verified ? <Badge label="E-mail not confirmed yet" tone="warning" /> : null}
       </Card>
+
+      {user.role === "patient" ? (
+        <NavCard
+          icon="person-circle-outline"
+          title="My details"
+          description="Contact details, blood group, emergency contact"
+          onPress={() => router.push("/health/profile")}
+        />
+      ) : null}
 
       {biometric.available ? (
         <Card>

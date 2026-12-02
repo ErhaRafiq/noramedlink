@@ -1,11 +1,3 @@
-import { PlaceholderScreen } from "@/components/feedback/PlaceholderScreen";
-import { DoctorReviewNotice, EmailVerifyNotice } from "@/features/auth/AccountNotices";
+import { HomeScreen } from "@/features/health/screens/HomeScreen";
 
-export default function PatientHome() {
-  return (
-    <PlaceholderScreen title="Home" coming="Your health summary, readings and reminders arrive in phase 4.">
-      <EmailVerifyNotice />
-      <DoctorReviewNotice />
-    </PlaceholderScreen>
-  );
-}
+export default HomeScreen;

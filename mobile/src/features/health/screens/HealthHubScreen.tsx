@@ -1,0 +1,45 @@
+import { useRouter } from "expo-router";
+
+import { NavCard, Screen, Text } from "@/components/ui";
+
+/** The health area's front door: one card per kind of information. */
+export function HealthHubScreen() {
+  const router = useRouter();
+  return (
+    <Screen>
+      <Text variant="heading" accessibilityRole="header">
+        Health
+      </Text>
+      <NavCard
+        icon="medkit-outline"
+        title="Health record"
+        description="Allergies, long-term conditions, diagnoses, family history"
+        onPress={() => router.push("/health/record")}
+      />
+      <NavCard
+        icon="body-outline"
+        title="Weight, height and BMI"
+        description="Add a reading and see your trend"
+        onPress={() => router.push("/health/body")}
+      />
+      <NavCard
+        icon="pulse-outline"
+        title="Blood pressure and sugar"
+        description="Your readings with charts"
+        onPress={() => router.push("/health/vitals")}
+      />
+      <NavCard
+        icon="alarm-outline"
+        title="Medicines and reminders"
+        description="Today's doses and reminders on this phone"
+        onPress={() => router.push("/health/medicines")}
+      />
+      <NavCard
+        icon="person-circle-outline"
+        title="My details"
+        description="Contact details, blood group, emergency contact"
+        onPress={() => router.push("/health/profile")}
+      />
+    </Screen>
+  );
+}

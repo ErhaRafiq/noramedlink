@@ -25,7 +25,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 | 1 | Foundation | Expo SDK 58 project, TypeScript strict, Expo Router, folder layout, env config, design tokens matching the website (Inter, graphite neutrals, one blue), lint and format, `app.json`, `eas.json` (development, preview, production) | `expo-doctor` clean, `tsc` and lint clean, Android bundle builds, website checks unaffected | Done |
 | 2 | Core infrastructure | API client (bearer token, refresh rotation, timeouts, error mapping), secure session store, UI kit (Screen, Button, Input, Card, Badge, Alert, Skeleton, EmptyState), role-based navigation shell, auth guard, offline banner | Unit tests for the API client and session; a signed-out user cannot reach any private screen | Done |
 | 3 | Authentication | Sign in, sign up (patient, doctor), e-mail confirmation by deep link, forgot and reset password, session restore, sign out, optional biometric unlock | Every case in the website's `auth` tests passes on the app: wrong password, locked-out alert, expired session, refresh | Done |
-| 4 | Patient record | Dashboard, profile, health record (allergies, conditions, diagnoses, family history), weight, height and BMI, blood pressure and sugar with charts, medicine reminders with local notifications | Each screen shows what the website shows for the same account; reminders fire on a device | Not started |
+| 4 | Patient record | Dashboard, profile, health record (allergies, conditions, diagnoses, family history), weight, height and BMI, blood pressure and sugar with charts, medicine reminders with local notifications | Each screen shows what the website shows for the same account; reminders fire on a device | Done |
 | 5 | Reports | Upload from camera, gallery or files, report list and search, plain-language explanation, validation status, report detail | A photographed report goes through OCR and appears with its summary; wrong file types and large files are refused clearly | Not started |
 | 6 | Doctors and appointments | Doctor search and filters, doctor profile, slot booking, my appointments, move, cancel, rate, join an online visit, payments through Stripe Checkout in an in-app browser, receipts | Book, move, cancel and pay on a device end to end; the join window opens only 15 minutes before | Not started |
 | 7 | Symptoms, safety, home visits | Symptom checker with the 1122 notice, medicine-safety result screens, home visit request with the gate checklist, location, offers and live status | Red-flag input never shows a booking; a home visit runs from request to closed | Not started |
@@ -54,3 +54,20 @@ A phase is finished only when every exit check passes. The next phase does not s
   (those are in the Keychain or Keystore and only readable while the phone is unlocked).
 - **Not in the app:** administrator sign-up (never public) and changing e-mail or password while signed in (the website
   does not have them either).
+
+## Notes from phase 4
+
+- **What a reminder is.** On the server a reminder is one dated dose (as on the website): the app creates it, lists today's
+  doses, and marks them taken or skipped. The server has no way to delete a reminder or repeat one, so "every day" is a
+  repeating notification that lives **on the phone** and is shown under "Ringing on this phone", where each one can be
+  stopped. Each day's dose is recorded when the person marks it as taken.
+- **Lock-screen privacy.** The notification text is fixed ("Time for your medicine. Open Nora MedLink to see which one.").
+  The medicine name is kept in the notification's data for the in-app list and never on the lock screen.
+- **No judging of values.** The app shows blood pressure, sugar and BMI with trends, but never says a value is normal, high
+  or low. The only checks on the entry forms catch typing mistakes (for example 1200 for 120).
+- **Stored text.** Blood pressure is stored as `120/80` and sugar as `95` (no units; the screens say mmHg and mg/dL),
+  because the server parses those forms. The server returns only the 10 newest blood-pressure and sugar readings.
+- **Charts** are drawn with `react-native-svg`, kept quiet like the website's, and each has a text summary for screen
+  readers. A chart appears from two readings.
+- **Moved to later phases:** health flags from reports (phase 5), appointments on the dashboard (phase 6), push
+  notifications and deep links from notifications (phase 9).

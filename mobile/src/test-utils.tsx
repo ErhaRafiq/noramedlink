@@ -6,6 +6,8 @@ import { Text } from "react-native";
 
 import type { Biometrics } from "@/lib/biometrics";
 import { memoryTokenStore, type Tokens } from "@/lib/api/token-store";
+import { fakeNotifier, type ReminderNotifier } from "@/features/health/notifier";
+import { NotifierProvider } from "@/features/health/notifier-context";
 import { SessionProvider, useSession } from "@/session/session";
 
 export const USER = {
@@ -58,6 +60,7 @@ export function AppUnderTest({
   store,
   biometrics,
   lockAfterMs,
+  notifier,
 }: {
   children: ReactNode;
   backend: ReturnType<typeof fakeBackend>;
@@ -65,6 +68,7 @@ export function AppUnderTest({
   store?: ReturnType<typeof memoryTokenStore>;
   biometrics?: Biometrics;
   lockAfterMs?: number;
+  notifier?: ReminderNotifier;
 }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -76,7 +80,7 @@ export function AppUnderTest({
         biometrics={biometrics ?? idleBiometrics}
         lockAfterMs={lockAfterMs}
       >
-        {children}
+        <NotifierProvider notifier={notifier ?? fakeNotifier()}>{children}</NotifierProvider>
       </SessionProvider>
     </QueryClientProvider>
   );
@@ -95,19 +99,33 @@ export function WhenSignedIn({ children }: { children: ReactNode }) {
 export async function renderScreen(
   Screen: ComponentType,
   backend: ReturnType<typeof fakeBackend>,
-  options: { tokens?: Tokens | null; initialUrl?: string; route?: string; biometrics?: Biometrics } = {},
+  options: {
+    tokens?: Tokens | null;
+    initialUrl?: string;
+    route?: string;
+    biometrics?: Biometrics;
+    notifier?: ReminderNotifier;
+    /** More routes, as stubs, so a screen can navigate to them: { "health/record": () => <Text>RECORD</Text> }. */
+    extraRoutes?: Record<string, ComponentType>;
+  } = {},
 ) {
   const route = options.route ?? "index";
   return renderRouter(
     {
       _layout: function Layout() {
         return (
-          <AppUnderTest backend={backend} tokens={options.tokens ?? null} biometrics={options.biometrics}>
+          <AppUnderTest
+            backend={backend}
+            tokens={options.tokens ?? null}
+            biometrics={options.biometrics}
+            notifier={options.notifier}
+          >
             <Slot />
           </AppUnderTest>
         );
       },
       [route]: Screen,
+      ...options.extraRoutes,
       "sign-in": function SignInStub() {
         return <Text>SIGN-IN-STUB</Text>;
       },

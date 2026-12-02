@@ -82,6 +82,12 @@ Builds on EAS do not read `.env`. Give them the backend address with an EAS envi
 - Optional fingerprint or face unlock (Account tab), asked at start and after two minutes in the background.
 - Try the deep link on a device with `npx uri-scheme open "noramedlink://verify-email?token=TEST" --android`.
 
+## Health screens (patient)
+
+Home (allergies, latest readings, BMI, today's medicines) and the Health tab: health record, weight/height/BMI, blood
+pressure and sugar with charts, medicines and reminders, and "My details". Reminders ring on the phone with generic
+lock-screen text; see `docs/mobile-plan.md` (notes from phase 4) for how they relate to the server.
+
 ## Rules that carry over from the website
 
 Every medical feature is advisory and never a diagnosis; the medicine check never reads family history; red-flag
