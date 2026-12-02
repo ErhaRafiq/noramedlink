@@ -51,6 +51,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         imageWidth: 96,
       },
     ],
+    ["expo-local-authentication", { faceIDPermission: "Nora MedLink uses Face ID to unlock the app." }],
     ["expo-build-properties", { android: { usesCleartextTraffic: !production } }],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },

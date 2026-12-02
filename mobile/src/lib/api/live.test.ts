@@ -6,6 +6,8 @@
  * Start the backend with DISABLE_PAID_SERVICES=1. Signing in and out is all it does to the account.
  */
 import { ApiClient } from "./client";
+import { forgotPassword, resendVerification, resetPassword, signUp, verifyEmail } from "../../features/auth/api";
+import { buildSignupPayload, EMPTY_SIGNUP } from "../../features/auth/validation";
 import { memoryTokenStore } from "./token-store";
 
 const url = process.env.LIVE_API_URL;
@@ -82,5 +84,92 @@ run("the API client against the real backend", () => {
   it("refuses a private endpoint without a session before touching the network", async () => {
     const { api } = make();
     await expect(api.get("/auth/me")).rejects.toMatchObject({ kind: "unauthorized" });
+  });
+
+  // --- the account flows (Phase 3). Test accounts use the prefix the backend's acceptance cleanup removes. ---
+  describe("sign-up, e-mail confirmation and password reset", () => {
+    const stamp = Date.now();
+    const patient = {
+      ...EMPTY_SIGNUP,
+      full_name: "Mobile Live Test",
+      email: `phase0-test-mobile-${stamp}@example.com`,
+      phone: "0300 5550101",
+      password: "longenough1",
+      confirm_password: "longenough1",
+      cnic: "35202-1234567-1",
+      date_of_birth: "1990-01-15",
+      gender: "female",
+    };
+
+    it("creates a patient account that is signed in at once and not yet confirmed", async () => {
+      const { api, store } = make();
+      const body = await signUp(api, buildSignupPayload(patient));
+      const user = await api.adoptTokens(body);
+      expect(user).toMatchObject({ role: "patient", is_email_verified: false });
+      expect(await store.read()).not.toBeNull();
+      expect((await api.me()).email).toBe(patient.email);
+    });
+
+    it("refuses the same e-mail again, in the server's words", async () => {
+      const { api } = make();
+      await expect(signUp(api, buildSignupPayload(patient))).rejects.toMatchObject({
+        kind: "conflict",
+        message: "Email already registered",
+      });
+    });
+
+    it("sends a confirmation link once, then asks the person to wait (and says how long)", async () => {
+      const { api } = make();
+      await api.signIn(patient.email, patient.password);
+      // The sign-up already sent one link a moment ago, so the server asks for a wait.
+      const error = await resendVerification(api).catch((e: unknown) => e);
+      expect(error).toMatchObject({ kind: "rateLimited" });
+      expect((error as { retryAfter?: number }).retryAfter).toBeGreaterThan(0);
+      expect((error as Error).message).toMatch(/wait \d+ seconds/);
+    });
+
+    it("says a confirmation link that is not valid did not work, in plain words", async () => {
+      const { api } = make();
+      await expect(verifyEmail(api, "x".repeat(40))).rejects.toMatchObject({
+        kind: "validation",
+        message: expect.stringContaining("already been used or has expired"),
+      });
+    });
+
+    it("gives the same answer for an address with no account, so it cannot reveal who is registered", async () => {
+      const { api } = make();
+      const known = await forgotPassword(api, patient.email);
+      const unknown = await forgotPassword(api, `phase0-test-nobody-${stamp}@example.com`);
+      expect(unknown.message).toBe(known.message);
+    });
+
+    it("refuses a wrong reset code in plain words", async () => {
+      const { api } = make();
+      await expect(
+        resetPassword(api, { email: patient.email, code: "000000", password: "longenough2", confirm: "longenough2" }),
+      ).rejects.toMatchObject({
+        kind: "validation",
+        message: expect.stringContaining("That code is not right"),
+      });
+    });
+
+    it("shows a readable sentence for a doctor sign-up with a PMDC number in a form the server rejects", async () => {
+      const { api } = make();
+      const doctor = {
+        ...EMPTY_SIGNUP,
+        role: "doctor" as const,
+        full_name: "Mobile Doctor",
+        email: `phase0-test-mobiledoc-${stamp}@example.com`,
+        phone: "0300 5550102",
+        password: "longenough1",
+        confirm_password: "longenough1",
+        pmdc_number: "12345-P",
+        specialization: "Cardiology",
+        hospital_name: "Test Hospital",
+      };
+      const error = await signUp(api, { ...buildSignupPayload(doctor), pmdc_number: "bogus" }).catch((e: unknown) => e);
+      expect(error).toMatchObject({ kind: "validation" });
+      expect((error as Error).message).not.toMatch(/[{}\[\]]/);
+    });
   });
 });

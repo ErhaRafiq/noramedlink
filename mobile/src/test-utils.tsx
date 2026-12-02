@@ -1,8 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { Slot } from "expo-router";
+import { renderRouter } from "expo-router/testing-library";
+import type { ComponentType, ReactNode } from "react";
+import { Text } from "react-native";
 
+import type { Biometrics } from "@/lib/biometrics";
 import { memoryTokenStore, type Tokens } from "@/lib/api/token-store";
-import { SessionProvider } from "@/session/session";
+import { SessionProvider, useSession } from "@/session/session";
 
 export const USER = {
   id: 7,
@@ -13,6 +17,14 @@ export const USER = {
   is_email_verified: true,
   is_identity_verified: false,
   verification_status: "none",
+};
+
+/** No fingerprint hardware: the default in tests, so they never wait on a biometric prompt. */
+const idleBiometrics: Biometrics = {
+  isAvailable: async () => false,
+  authenticate: async () => false,
+  isEnabled: async () => false,
+  setEnabled: async () => {},
 };
 
 export type Answer = { status: number; body?: unknown };
@@ -44,11 +56,15 @@ export function AppUnderTest({
   backend,
   tokens = null,
   store,
+  biometrics,
+  lockAfterMs,
 }: {
   children: ReactNode;
   backend: ReturnType<typeof fakeBackend>;
   tokens?: Tokens | null;
   store?: ReturnType<typeof memoryTokenStore>;
+  biometrics?: Biometrics;
+  lockAfterMs?: number;
 }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -57,9 +73,45 @@ export function AppUnderTest({
         baseUrl="http://api.test"
         tokens={store ?? memoryTokenStore(tokens)}
         fetchImpl={backend.fetchImpl}
+        biometrics={biometrics ?? idleBiometrics}
+        lockAfterMs={lockAfterMs}
       >
         {children}
       </SessionProvider>
     </QueryClientProvider>
+  );
+}
+
+/** Renders its children only while someone is signed in, so a screen that needs a user can be tested alone. */
+export function WhenSignedIn({ children }: { children: ReactNode }) {
+  const { state } = useSession();
+  return state.status === "signedIn" ? <>{children}</> : <Text>NOT-SIGNED-IN</Text>;
+}
+
+/**
+ * Renders one screen inside a real router (so links and params work), with the app's providers and a fake backend.
+ * `route` is where the screen lives, for screens that read the URL (for example "verify-email").
+ */
+export async function renderScreen(
+  Screen: ComponentType,
+  backend: ReturnType<typeof fakeBackend>,
+  options: { tokens?: Tokens | null; initialUrl?: string; route?: string; biometrics?: Biometrics } = {},
+) {
+  const route = options.route ?? "index";
+  return renderRouter(
+    {
+      _layout: function Layout() {
+        return (
+          <AppUnderTest backend={backend} tokens={options.tokens ?? null} biometrics={options.biometrics}>
+            <Slot />
+          </AppUnderTest>
+        );
+      },
+      [route]: Screen,
+      "sign-in": function SignInStub() {
+        return <Text>SIGN-IN-STUB</Text>;
+      },
+    },
+    { initialUrl: options.initialUrl ?? `/${route === "index" ? "" : route}` },
   );
 }

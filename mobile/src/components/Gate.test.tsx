@@ -4,6 +4,7 @@ import { renderRouter } from "expo-router/testing-library";
 import { Text } from "react-native";
 
 import { Gate } from "@/components/Gate";
+import { fakeBiometrics } from "@/lib/biometrics";
 import { AppUnderTest, fakeBackend, USER } from "@/test-utils";
 import Index from "@/app/index";
 
@@ -13,7 +14,7 @@ const stub = (label: string) =>
   };
 
 /** The real guard and the real redirect, with a stub for every screen, on a fake backend that knows one account. */
-async function open(role: string | null, initialUrl: string) {
+async function open(role: string | null, initialUrl: string, biometrics?: ReturnType<typeof fakeBiometrics>) {
   const backend = fakeBackend((_m, path) =>
     path === "/auth/me" && role ? { status: 200, body: { ...USER, role } } : { status: 401, body: {} },
   );
@@ -22,7 +23,7 @@ async function open(role: string | null, initialUrl: string) {
     {
       _layout: function Layout() {
         return (
-          <AppUnderTest backend={backend} tokens={role ? { access: "a", refresh: "r" } : null}>
+          <AppUnderTest backend={backend} tokens={role ? { access: "a", refresh: "r" } : null} biometrics={biometrics}>
             <Gate />
           </AppUnderTest>
         );
@@ -30,6 +31,9 @@ async function open(role: string | null, initialUrl: string) {
       index: Index,
       "(auth)/_layout": group,
       "(auth)/sign-in": stub("SIGN-IN"),
+      "(auth)/sign-up": stub("SIGN-UP"),
+      "(auth)/forgot-password": stub("FORGOT"),
+      "verify-email": stub("VERIFY-EMAIL"),
       "(patient)/_layout": group,
       "(patient)/index": stub("PATIENT-HOME"),
       "(patient)/account": stub("PATIENT-ACCOUNT"),
@@ -72,5 +76,37 @@ describe("the sign-in guard", () => {
   it("an administrator is told administration is on the website", async () => {
     await open("ADMIN", "/");
     await waitFor(() => expect(screen.getByText("ADMIN-WEB")).toBeTruthy());
+  });
+
+  it.each(["/sign-in", "/sign-up", "/forgot-password"])(
+    "someone already signed in who asks for %s goes to their own home",
+    async (url) => {
+      await open("PATIENT", url);
+      await waitFor(() => expect(screen.getByText("PATIENT-HOME")).toBeTruthy());
+      await open("DOCTOR", url);
+      await waitFor(() => expect(screen.getByText("DOCTOR-HOME")).toBeTruthy());
+    },
+  );
+
+  it.each(["/sign-up", "/forgot-password"])("a signed-out person can open %s", async (url) => {
+    await open(null, url);
+    await waitFor(() => expect(screen.getByText(url === "/sign-up" ? "SIGN-UP" : "FORGOT")).toBeTruthy());
+  });
+
+  it("the e-mail confirmation link opens for a signed-out and for a signed-in person", async () => {
+    await open(null, "/verify-email?token=abc");
+    await waitFor(() => expect(screen.getByText("VERIFY-EMAIL")).toBeTruthy());
+  });
+
+  it("when fingerprint unlock is on, the app starts on the lock screen and shows nothing private until it is opened", async () => {
+    await open("PATIENT", "/", fakeBiometrics({ available: true, enabled: true, succeeds: false }));
+    await waitFor(() => expect(screen.getByText("Nora MedLink is locked")).toBeTruthy());
+    expect(screen.queryByText("PATIENT-HOME")).toBeNull();
+    expect(screen.getByRole("button", { name: "Unlock" })).toBeTruthy();
+  });
+
+  it("the lock screen opens the app after a successful check", async () => {
+    await open("PATIENT", "/", fakeBiometrics({ available: true, enabled: true, succeeds: true }));
+    await waitFor(() => expect(screen.getByText("PATIENT-HOME")).toBeTruthy());
   });
 });

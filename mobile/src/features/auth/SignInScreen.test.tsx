@@ -1,15 +1,11 @@
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 
-import { AppUnderTest, fakeBackend, tokenReply } from "@/test-utils";
+import { fakeBackend, renderScreen, tokenReply } from "@/test-utils";
 import { SignInScreen } from "./SignInScreen";
 
 async function setup(handler: Parameters<typeof fakeBackend>[0]) {
   const backend = fakeBackend(handler);
-  await render(
-    <AppUnderTest backend={backend}>
-      <SignInScreen />
-    </AppUnderTest>,
-  );
+  await renderScreen(SignInScreen, backend);
   await waitFor(() => expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy());
   return { backend, user: userEvent.setup() };
 }
@@ -63,11 +59,7 @@ describe("SignInScreen", () => {
       await gate;
       return backend.fetchImpl(...args);
     }) as typeof fetch;
-    await render(
-      <AppUnderTest backend={{ ...backend, fetchImpl: slowFetch }}>
-        <SignInScreen />
-      </AppUnderTest>,
-    );
+    await renderScreen(SignInScreen, { ...backend, fetchImpl: slowFetch });
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Email"), "a@b.co");
     await user.type(screen.getByLabelText("Password"), "secret");
@@ -83,5 +75,25 @@ describe("SignInScreen", () => {
     await user.press(screen.getByRole("button", { name: "Show password" }));
     expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(false);
     expect(screen.getByRole("button", { name: "Hide password" })).toBeTruthy();
+  });
+
+  it("links to sign-up and to the password reset", async () => {
+    await setup(() => ({ status: 500 }));
+    expect(screen.getByRole("link", { name: "Create an account" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Forgot your password?" })).toBeTruthy();
+  });
+
+  it("says the session ended when the server ended it, and not when the person simply opened the app", async () => {
+    await setup(() => ({ status: 500 }));
+    expect(screen.queryByText("Your session ended")).toBeNull();
+  });
+});
+
+describe("SignInScreen after the session was ended by the server", () => {
+  it("shows the session-ended notice", async () => {
+    const backend = fakeBackend(() => ({ status: 401, body: { detail: "Sign in again." } }));
+    await renderScreen(SignInScreen, backend, { tokens: { access: "a", refresh: "r" } });
+    await waitFor(() => expect(screen.getByText("Your session ended")).toBeTruthy());
+    expect(screen.getByText("Sign in again to continue.")).toBeTruthy();
   });
 });

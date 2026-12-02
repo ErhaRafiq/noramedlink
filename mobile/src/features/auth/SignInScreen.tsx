@@ -1,15 +1,17 @@
+import { Link } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Alert, Button, Card, Input, Screen, Text } from "@/components/ui";
+import { Alert, Button, Card, Input, Screen, Text, TextLink } from "@/components/ui";
 import type { InputHandle } from "@/components/ui/Input";
 import { Spacing } from "@/constants/theme";
 import { isApiError } from "@/lib/api/errors";
 import { useSession } from "@/session/session";
+import { AuthHeader } from "./AuthHeader";
+import { isEmail } from "./validation";
 
-/** Phase 2 sign-in: enough to prove the session end to end. Phase 3 adds sign-up, e-mail confirmation and password reset. */
 export function SignInScreen() {
-  const { signIn } = useSession();
+  const { signIn, state } = useSession();
   const passwordRef = useRef<InputHandle>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,12 +19,13 @@ export function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
-  const emailProblem = touched && !/^\S+@\S+\.\S+$/.test(email.trim()) ? "Enter your e-mail address." : null;
+  const ended = state.status === "signedOut" && state.ended;
+  const emailProblem = touched && !isEmail(email) ? "Enter your e-mail address." : null;
   const passwordProblem = touched && !password ? "Enter your password." : null;
 
   async function submit() {
     setTouched(true);
-    if (busy || !/^\S+@\S+\.\S+$/.test(email.trim()) || !password) return;
+    if (busy || !isEmail(email) || !password) return;
     setBusy(true);
     setError(null);
     try {
@@ -35,16 +38,13 @@ export function SignInScreen() {
 
   return (
     <Screen center>
-      <View style={styles.brand}>
-        <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no">
-          <View style={[styles.bar, styles.vertical]} />
-          <View style={[styles.bar, styles.horizontal]} />
-        </View>
-        <Text variant="heading" accessibilityRole="header">
-          Nora MedLink
-        </Text>
-        <Text tone="textMuted">Sign in to your account</Text>
-      </View>
+      <AuthHeader subtitle="Sign in to your account" />
+
+      {ended && !error ? (
+        <Alert tone="info" title="Your session ended">
+          Sign in again to continue.
+        </Alert>
+      ) : null}
 
       <Card style={styles.form}>
         {error ? <Alert tone="error">{error}</Alert> : null}
@@ -76,7 +76,17 @@ export function SignInScreen() {
           onSubmitEditing={submit}
         />
         <Button title="Sign in" onPress={submit} loading={busy} />
+        <Link href="/forgot-password" asChild>
+          <TextLink title="Forgot your password?" />
+        </Link>
       </Card>
+
+      <View style={styles.footer}>
+        <Text tone="textMuted">New to Nora MedLink?</Text>
+        <Link href="/sign-up" asChild>
+          <TextLink title="Create an account" />
+        </Link>
+      </View>
 
       <Text variant="caption" tone="textMuted" style={styles.note}>
         Nora MedLink is an academic prototype and not an emergency service. In an emergency call 1122.
@@ -86,18 +96,7 @@ export function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  brand: { alignItems: "center", gap: Spacing.sm },
-  mark: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#2563EB",
-  },
-  bar: { position: "absolute", backgroundColor: "#FFFFFF", borderRadius: 4 },
-  vertical: { width: 10, height: 30 },
-  horizontal: { width: 30, height: 10 },
   form: { gap: Spacing.md },
+  footer: { alignItems: "center", gap: Spacing.xs },
   note: { textAlign: "center" },
 });

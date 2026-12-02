@@ -72,6 +72,16 @@ Builds on EAS do not read `.env`. Give them the backend address with an EAS envi
 (`eas env:create`, name `EXPO_PUBLIC_API_URL`). Only `development` and `preview` builds may use a plain-http address; the
 `production` build refuses cleartext traffic.
 
+## Sign-in, sign-up and the account
+
+- Patients and doctors can sign up in the app; administrators cannot (and use the website). Sign-up and its checks mirror
+  the website (`src/features/auth/validation.ts`, `pmdc.ts`); the server checks again.
+- Forgot password: a 6-digit code by e-mail, then a new password. The first step answers the same for any address.
+- The confirmation e-mail's link can open `noramedlink://verify-email?token=...` (see `docs/mobile-plan.md`, notes from
+  phase 3, for why a normal web link opens the browser until phase 11).
+- Optional fingerprint or face unlock (Account tab), asked at start and after two minutes in the background.
+- Try the deep link on a device with `npx uri-scheme open "noramedlink://verify-email?token=TEST" --android`.
+
 ## Rules that carry over from the website
 
 Every medical feature is advisory and never a diagnosis; the medicine check never reads family history; red-flag

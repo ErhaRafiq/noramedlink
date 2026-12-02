@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Alert as NativeAlert } from "react-native";
+import { Alert as NativeAlert, StyleSheet, Switch, View } from "react-native";
 
 import { Badge, Button, Card, Screen, Text } from "@/components/ui";
+import { DoctorReviewNotice, EmailVerifyNotice } from "@/features/auth/AccountNotices";
+import { useTheme } from "@/hooks/use-theme";
 import { envResult } from "@/config/env";
 import { checkBackend, type BackendStatus } from "@/lib/health";
 import { useSession, useUser } from "@/session/session";
@@ -11,7 +13,9 @@ const ROLE_LABEL = { patient: "Patient", doctor: "Doctor", admin: "Administrator
 /** Who is signed in, the server this app talks to, and sign out. Shared by the patient and doctor tabs. */
 export function AccountScreen() {
   const user = useUser();
-  const { signOut } = useSession();
+  const { signOut, biometric, setBiometricEnabled } = useSession();
+  const colors = useTheme();
+  const [bioError, setBioError] = useState<string | null>(null);
   const [server, setServer] = useState<BackendStatus | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -44,12 +48,44 @@ export function AccountScreen() {
         Account
       </Text>
 
+      <EmailVerifyNotice />
+      <DoctorReviewNotice />
+
       <Card>
         <Text variant="title">{user.full_name}</Text>
         <Text tone="textMuted">{user.email}</Text>
         <Badge label={ROLE_LABEL[user.role]} tone="info" />
         {!user.is_email_verified ? <Badge label="E-mail not confirmed yet" tone="warning" /> : null}
       </Card>
+
+      {biometric.available ? (
+        <Card>
+          <View style={styles.row}>
+            <View style={styles.grow}>
+              <Text variant="label">Unlock with fingerprint or face</Text>
+              <Text variant="small" tone="textMuted">
+                Ask for it when you open the app and after it has been away for a while.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Unlock with fingerprint or face"
+              value={biometric.enabled}
+              onValueChange={async (on) => {
+                setBioError(null);
+                const result = await setBiometricEnabled(on);
+                if (on && !result)
+                  setBioError("It could not be turned on. Check that a fingerprint or face is set up on this phone.");
+              }}
+              trackColor={{ true: colors.primary }}
+            />
+          </View>
+          {bioError ? (
+            <Text variant="small" tone="danger" accessibilityRole="alert">
+              {bioError}
+            </Text>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card>
         <Text variant="label">Server</Text>
@@ -75,3 +111,8 @@ export function AccountScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  grow: { flex: 1, gap: 2 },
+});

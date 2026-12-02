@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 
 import { LoadingScreen, UnavailableScreen } from "@/components/feedback/StatusScreens";
+import { LockScreen } from "@/features/auth/LockScreen";
 import { useSession } from "@/session/session";
 
 /**
@@ -10,12 +11,14 @@ import { useSession } from "@/session/session";
 export function Gate() {
   const { state, retry } = useSession();
   if (state.status === "loading") return <LoadingScreen />;
+  if (state.status === "locked") return <LockScreen />;
   if (state.status === "unavailable") return <UnavailableScreen message={state.message} onRetry={retry} />;
 
   const role = state.status === "signedIn" ? state.user.role : null;
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="verify-email" />
       <Stack.Protected guard={role === null}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>

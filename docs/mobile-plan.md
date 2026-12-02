@@ -24,7 +24,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 |---|---|---|---|---|
 | 1 | Foundation | Expo SDK 58 project, TypeScript strict, Expo Router, folder layout, env config, design tokens matching the website (Inter, graphite neutrals, one blue), lint and format, `app.json`, `eas.json` (development, preview, production) | `expo-doctor` clean, `tsc` and lint clean, Android bundle builds, website checks unaffected | Done |
 | 2 | Core infrastructure | API client (bearer token, refresh rotation, timeouts, error mapping), secure session store, UI kit (Screen, Button, Input, Card, Badge, Alert, Skeleton, EmptyState), role-based navigation shell, auth guard, offline banner | Unit tests for the API client and session; a signed-out user cannot reach any private screen | Done |
-| 3 | Authentication | Sign in, sign up (patient, doctor), e-mail confirmation by deep link, forgot and reset password, session restore, sign out, optional biometric unlock | Every case in the website's `auth` tests passes on the app: wrong password, locked-out alert, expired session, refresh | Not started |
+| 3 | Authentication | Sign in, sign up (patient, doctor), e-mail confirmation by deep link, forgot and reset password, session restore, sign out, optional biometric unlock | Every case in the website's `auth` tests passes on the app: wrong password, locked-out alert, expired session, refresh | Done |
 | 4 | Patient record | Dashboard, profile, health record (allergies, conditions, diagnoses, family history), weight, height and BMI, blood pressure and sugar with charts, medicine reminders with local notifications | Each screen shows what the website shows for the same account; reminders fire on a device | Not started |
 | 5 | Reports | Upload from camera, gallery or files, report list and search, plain-language explanation, validation status, report detail | A photographed report goes through OCR and appears with its summary; wrong file types and large files are refused clearly | Not started |
 | 6 | Doctors and appointments | Doctor search and filters, doctor profile, slot booking, my appointments, move, cancel, rate, join an online visit, payments through Stripe Checkout in an in-app browser, receipts | Book, move, cancel and pay on a device end to end; the join window opens only 15 minutes before | Not started |
@@ -41,3 +41,16 @@ A phase is finished only when every exit check passes. The next phase does not s
 - A real phone (Android is enough for the demo) with the development build installed, from Phase 2 on.
 - For iOS builds: an Apple developer account. Without one the app is Android only (a limit to state in the SRS).
 - For push (Phase 9): the Firebase (FCM) credentials that Expo asks for when the Android build is set up.
+
+## Notes from phase 3
+
+- **E-mail links and the app.** The confirmation e-mail carries a web link (`FRONTEND_ORIGIN/verify-email?token=...`).
+  The app has the route `noramedlink://verify-email?token=...` and confirms the address from it, but a phone only opens
+  the app from an ordinary https link when the website's domain is tied to the app (Android App Links, iOS Universal
+  Links). That needs the hosted address and is done in phase 11. Until then the link opens the website in the phone's
+  browser, which confirms the address too, and the app checks again when it comes back to the front, so the banner goes
+  away by itself.
+- **Biometric unlock** is optional, per phone, and off after sign-out. It protects the app screen, not the stored tokens
+  (those are in the Keychain or Keystore and only readable while the phone is unlocked).
+- **Not in the app:** administrator sign-up (never public) and changing e-mail or password while signed in (the website
+  does not have them either).
