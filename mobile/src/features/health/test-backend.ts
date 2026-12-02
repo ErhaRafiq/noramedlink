@@ -96,9 +96,14 @@ export function emptyData(): PatientData {
   };
 }
 
-export function patientBackend(data: PatientData) {
+export type ExtraRoutes = (method: string, path: string, body: unknown, query: URLSearchParams) => Answer | null;
+
+/** `extra` answers first (other features add their own routes); anything it returns null for falls through. */
+export function patientBackend(data: PatientData, extra?: ExtraRoutes) {
   let nextId = 1000;
-  const backend = fakeBackend((method, path, body): Answer => {
+  const backend = fakeBackend((method, path, body, query): Answer => {
+    const more = extra?.(method, path, body, query);
+    if (more) return more;
     if (data.failing.includes(path)) return { status: 500, body: { detail: "boom" } };
     const ok = (b: unknown, status = 200): Answer => ({ status, body: b });
     const b = (body ?? {}) as Record<string, unknown>;

@@ -52,6 +52,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     ["expo-local-authentication", { faceIDPermission: "Nora MedLink uses Face ID to unlock the app." }],
+    [
+      "expo-image-picker",
+      {
+        photosPermission: "Nora MedLink needs your photos so you can upload a report.",
+        cameraPermission: "Nora MedLink uses the camera so you can photograph a report.",
+        microphonePermission: false,
+      },
+    ],
     ["expo-notifications", { color: "#2563EB", defaultChannel: "medicine-reminders" }],
     ["expo-build-properties", { android: { usesCleartextTraffic: !production } }],
   ],

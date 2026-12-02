@@ -26,7 +26,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 | 2 | Core infrastructure | API client (bearer token, refresh rotation, timeouts, error mapping), secure session store, UI kit (Screen, Button, Input, Card, Badge, Alert, Skeleton, EmptyState), role-based navigation shell, auth guard, offline banner | Unit tests for the API client and session; a signed-out user cannot reach any private screen | Done |
 | 3 | Authentication | Sign in, sign up (patient, doctor), e-mail confirmation by deep link, forgot and reset password, session restore, sign out, optional biometric unlock | Every case in the website's `auth` tests passes on the app: wrong password, locked-out alert, expired session, refresh | Done |
 | 4 | Patient record | Dashboard, profile, health record (allergies, conditions, diagnoses, family history), weight, height and BMI, blood pressure and sugar with charts, medicine reminders with local notifications | Each screen shows what the website shows for the same account; reminders fire on a device | Done |
-| 5 | Reports | Upload from camera, gallery or files, report list and search, plain-language explanation, validation status, report detail | A photographed report goes through OCR and appears with its summary; wrong file types and large files are refused clearly | Not started |
+| 5 | Reports | Upload from camera, gallery or files, report list and search, plain-language explanation, validation status, report detail | A photographed report goes through OCR and appears with its summary; wrong file types and large files are refused clearly | Done |
 | 6 | Doctors and appointments | Doctor search and filters, doctor profile, slot booking, my appointments, move, cancel, rate, join an online visit, payments through Stripe Checkout in an in-app browser, receipts | Book, move, cancel and pay on a device end to end; the join window opens only 15 minutes before | Not started |
 | 7 | Symptoms, safety, home visits | Symptom checker with the 1122 notice, medicine-safety result screens, home visit request with the gate checklist, location, offers and live status | Red-flag input never shows a booking; a home visit runs from request to closed | Not started |
 | 8 | Doctor app | Doctor dashboard, appointments with the meeting link, unlock a patient's record with the one-time code, record view, prescriptions, workload, home-visit offers | A doctor sees nothing without a valid code; every doctor flow from the website works | Not started |
@@ -71,3 +71,20 @@ A phase is finished only when every exit check passes. The next phase does not s
   readers. A chart appears from two readings.
 - **Moved to later phases:** health flags from reports (phase 5), appointments on the dashboard (phase 6), push
   notifications and deep links from notifications (phase 9).
+
+## Notes from phase 5
+
+- **Words for a report's status** are the website's: "No rule alerts" (never "safe", because it only means no fixed rule
+  fired), "Caution", "High risk", "Not validated". A summary says who wrote it: fixed rules, or an AI model with its
+  warning that it can be wrong. The simple-words explanation is always labelled as written by a program, not a doctor.
+- **Files.** A photo, a gallery picture or a file can be uploaded (PDF, Word, JPG, PNG, WebP, HEIC, TIFF, up to 10 MB), and
+  the same checks run on the phone first and on the server after. The gallery uses the phone's own picker, so no photo
+  permission is needed; the camera asks only when used. The original file is shown through a signed link that lasts 10
+  minutes, so the app asks for a fresh link each time the file is opened.
+- **Reading takes time.** OCR and the summary can take about a minute, so the upload waits up to 3 minutes and says so. A
+  report the server could not read is still saved: the detail screen offers "Read it again" and typing the text by hand.
+- **Correcting the text** rebuilds the summary and the explanation (it is the same call the website uses) and marks the
+  report as checked by the patient.
+- **Health flags** (deferred from phase 4) are now on Home and at the top of the Reports tab.
+- **Not in the app yet:** the website's results-by-department tiles and the "Extracted values" table (the explanation and
+  summary cover the same ground on a small screen).

@@ -2,10 +2,13 @@
  * @jest-environment node
  *
  * Contract test against a REAL backend. Skipped unless LIVE_API_URL is set:
- *   LIVE_API_URL=http://127.0.0.1:8000 LIVE_EMAIL=patient-0001@demo.noramedlink.test LIVE_PASSWORD=... npx jest live
- * Start the backend with DISABLE_PAID_SERVICES=1. Signing in and out is all it does to the account.
+ *   LIVE_API_URL=http://127.0.0.1:8000 npm run test:live
+ * Start the backend with DISABLE_PAID_SERVICES=1. Every test uses a throwaway patient (e-mail prefix phase0-test-, which
+ * the backend's acceptance run deletes); the demo accounts are never touched. Each client has its own address, because
+ * the backend limits sign-ups and sign-ins per address and per account.
  */
 import { ApiClient } from "./client";
+import { ownAddressFetch } from "./live-support";
 import { forgotPassword, resendVerification, resetPassword, signUp, verifyEmail } from "../../features/auth/api";
 import { buildSignupPayload, EMPTY_SIGNUP } from "../../features/auth/validation";
 import { healthApi } from "../../features/health/api";
@@ -15,17 +18,36 @@ import { vitalsPayload } from "../../features/health/vitals";
 import { memoryTokenStore } from "./token-store";
 
 const url = process.env.LIVE_API_URL;
-const email = process.env.LIVE_EMAIL ?? "";
-const password = process.env.LIVE_PASSWORD ?? "";
-const run = url && email && password ? describe : describe.skip;
+const run = url ? describe : describe.skip;
 
 run("the API client against the real backend", () => {
   const make = () => {
     const store = memoryTokenStore(null);
-    return { store, api: new ApiClient({ baseUrl: url!, tokens: store }) };
+    return { store, api: new ApiClient({ baseUrl: url!, tokens: store, fetchImpl: ownAddressFetch() }) };
   };
 
+  let made = 0;
+  /** A new throwaway patient for one test: its own e-mail, so the per-account sign-in limit is never shared. */
+  async function account() {
+    made += 1;
+    const unique = `${Date.now()}${made}`;
+    const values = {
+      ...EMPTY_SIGNUP,
+      full_name: "Mobile Auth Test",
+      email: `phase0-test-mobileauth-${unique}@example.com`,
+      phone: `08${unique.slice(-9)}`,
+      password: "longenough1",
+      confirm_password: "longenough1",
+      cnic: `35202-${unique.slice(-7)}-1`,
+      date_of_birth: "1990-01-01",
+      gender: "female",
+    };
+    await signUp(make().api, buildSignupPayload(values));
+    return { email: values.email, password: values.password };
+  }
+
   it("signs in and reads the current user, with the role in lower case", async () => {
+    const { email, password } = await account();
     const { api } = make();
     const user = await api.signIn(email, password);
     expect(user.email).toBe(email);
@@ -35,6 +57,7 @@ run("the API client against the real backend", () => {
   });
 
   it("says why a wrong password failed, in the server's words, and does not keep tokens", async () => {
+    const { email } = await account();
     const { api, store } = make();
     await expect(api.signIn(email, "definitely-wrong")).rejects.toMatchObject({
       kind: "unauthorized",
@@ -44,11 +67,12 @@ run("the API client against the real backend", () => {
   });
 
   it("renews an expired access token through the real refresh endpoint, once, and keeps working", async () => {
+    const { email, password } = await account();
     const { api, store } = make();
     await api.signIn(email, password);
     const before = (await store.read())!;
     await store.write({ access: "expired.or.invalid", refresh: before.refresh });
-    const other = new ApiClient({ baseUrl: url!, tokens: store });
+    const other = new ApiClient({ baseUrl: url!, tokens: store, fetchImpl: ownAddressFetch() });
     const results = await Promise.all([other.me(), other.me(), other.me(), other.me(), other.me()]); // five at once
     expect(new Set(results.map((user) => user.id)).size).toBe(1);
     const after = (await store.read())!;
@@ -58,6 +82,7 @@ run("the API client against the real backend", () => {
   });
 
   it("ends the session on the server at sign out: the old refresh token no longer renews anything", async () => {
+    const { email, password } = await account();
     const { api, store } = make();
     await api.signIn(email, password);
     const held = (await store.read())!;

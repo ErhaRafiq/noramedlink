@@ -74,6 +74,11 @@ export class ApiClient {
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 
+  /** The backend's address, for building a link the phone opens itself (a file, with its own signature). */
+  get address(): string {
+    return this.baseUrl;
+  }
+
   // --- tokens ---------------------------------------------------------------------------------
 
   private async tokens(): Promise<Tokens | null> {

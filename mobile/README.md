@@ -33,14 +33,17 @@ port 8000 through the firewall.
 
 ### Live contract test
 
-`npm run test:live` signs in to a real backend and checks real token rotation, five parallel refreshes, sign-out, wrong
-password and validation messages. Start the backend with `DISABLE_PAID_SERVICES=1`, then:
+`npm run test:live` talks to a real backend: token rotation, five parallel refreshes, sign-out, sign-up and reset, the
+patient's health data, and the report endpoints (it uploads a real sample lab PDF from `ocr_samples/`). Start the backend
+with `DISABLE_PAID_SERVICES=1`, then:
 
 ```bash
-LIVE_API_URL=http://127.0.0.1:8000 LIVE_EMAIL=patient-0001@demo.noramedlink.test LIVE_PASSWORD=... npm run test:live
+LIVE_API_URL=http://127.0.0.1:8000 npm run test:live
 ```
 
-The login rate limit is in the backend's memory; if the run fails with "too many attempts", restart the backend.
+Every live test uses a throwaway patient (`phase0-test-` e-mail) and its own client address, so the demo accounts are never
+touched and the per-address and per-account limits are not shared. The acceptance run (`tests/acceptance_test.py`) deletes
+those patients afterwards.
 
 ## Structure
 
@@ -87,6 +90,12 @@ Builds on EAS do not read `.env`. Give them the backend address with an EAS envi
 Home (allergies, latest readings, BMI, today's medicines) and the Health tab: health record, weight/height/BMI, blood
 pressure and sugar with charts, medicines and reminders, and "My details". Reminders ring on the phone with generic
 lock-screen text; see `docs/mobile-plan.md` (notes from phase 4) for how they relate to the server.
+
+## Reports (patient)
+
+The Reports tab lists reports with search, department and status filters. Upload takes a photo, a gallery picture or a
+file. A report opens to its alerts, summary, the explanation in simple words (with a box to ask questions), the original
+file, the text (which can be corrected) and rename or delete. See `docs/mobile-plan.md`, notes from phase 5.
 
 ## Rules that carry over from the website
 
