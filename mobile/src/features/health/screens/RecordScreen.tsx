@@ -48,7 +48,7 @@ export function RecordScreen() {
   const query = useHealthRecord();
   const [adding, setAdding] = useState(false);
   return (
-    <Screen edges={["left", "right"]}>
+    <Screen sensitive edges={["left", "right"]}>
       <Text variant="small" tone="textMuted">
         Allergies and long-term conditions are used by the medicine check. Your doctor can see them only with your
         one-time code.

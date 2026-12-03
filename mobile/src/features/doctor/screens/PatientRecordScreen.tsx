@@ -73,7 +73,7 @@ export function PatientRecordScreen() {
 
   if (closed) {
     return (
-      <Screen edges={["left", "right"]}>
+      <Screen sensitive edges={["left", "right"]}>
         <Alert tone="warning" title="Access has ended">
           {"This record is closed. Ask the patient for a new one-time code to open it again."}
         </Alert>
@@ -84,7 +84,7 @@ export function PatientRecordScreen() {
 
   const entries = record.data ?? [];
   return (
-    <Screen edges={["left", "right"]} refresh={pull}>
+    <Screen sensitive edges={["left", "right"]} refresh={pull}>
       <Text variant="heading" accessibilityRole="header">
         {name ?? "Patient"}
       </Text>

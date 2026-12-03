@@ -134,7 +134,7 @@ export function RequestScreen() {
 
   if (stop) {
     return (
-      <Screen edges={["left", "right"]}>
+      <Screen sensitive edges={["left", "right"]}>
         {stop.outcome === "emergency" ? (
           <EmergencyNotice notice={stop.message} signs={stop.red_flags} />
         ) : (
@@ -153,7 +153,7 @@ export function RequestScreen() {
   }
 
   return (
-    <Screen edges={["left", "right"]}>
+    <Screen sensitive edges={["left", "right"]}>
       <Alert tone="error">
         If this is an emergency, call 1122 or go to the nearest emergency department now. Do not wait for a reply here.
       </Alert>

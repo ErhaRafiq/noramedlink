@@ -5,6 +5,7 @@ import { Alert as NativeAlert, Linking, StyleSheet, View } from "react-native";
 import { Alert, Badge, Button, Card, Chip, Input, Text } from "@/components/ui";
 import { Spacing } from "@/constants/theme";
 import { clinicDateTime } from "@/features/care/time";
+import { dialLink } from "@/lib/safe-url";
 import { errorText } from "@/lib/errors-text";
 import { useApi } from "@/session/session";
 import { visitApi } from "../visit-api";
@@ -87,7 +88,10 @@ export function DoctorVisitCard({ visit }: { visit: DoctorVisit }) {
               title="Call"
               variant="secondary"
               fullWidth={false}
-              onPress={() => void Linking.openURL(`tel:${p.phone}`)}
+              onPress={() => {
+                const link = dialLink(p.phone!);
+                if (link) void Linking.openURL(link);
+              }}
             />
             {p.latitude !== null && p.longitude !== null ? (
               <Button

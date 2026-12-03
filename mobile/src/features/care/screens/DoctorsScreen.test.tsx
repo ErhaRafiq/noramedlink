@@ -182,4 +182,22 @@ describe("DoctorsScreen", () => {
     await openCareScreen(DoctorsScreen, data);
     await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy(), { timeout: 8000 });
   });
+
+  it("draws a long list 20 doctors at a time", async () => {
+    const data = emptyCare();
+    data.doctors = Array.from({ length: 45 }, (_, i) =>
+      aDoctor({ id: i + 1, doctor_id: i + 1, name: `Dr. Number ${i + 1}` }),
+    );
+    await openCareScreen(DoctorsScreen, data);
+    await waitFor(() => expect(screen.getByText("Dr. Number 1")).toBeTruthy());
+    expect(screen.queryByText("Dr. Number 21")).toBeNull();
+    expect(screen.getByText("45 doctors")).toBeTruthy();
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Show more (25 left)" }));
+    await waitFor(() => expect(screen.getByText("Dr. Number 40")).toBeTruthy());
+    expect(screen.queryByText("Dr. Number 41")).toBeNull();
+    await user.press(screen.getByRole("button", { name: "Show more (5 left)" }));
+    await waitFor(() => expect(screen.getByText("Dr. Number 45")).toBeTruthy());
+    expect(screen.queryByRole("button", { name: /Show more/ })).toBeNull();
+  });
 });

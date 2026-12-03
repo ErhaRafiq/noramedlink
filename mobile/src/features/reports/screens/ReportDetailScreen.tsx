@@ -9,6 +9,7 @@ import { Async } from "@/components/Async";
 import { Alert, Badge, Button, Card, Chip, Input, Screen, Text } from "@/components/ui";
 import { Radius, Spacing } from "@/constants/theme";
 import { formatDay } from "@/features/health/format";
+import { isSafeWebUrl } from "@/lib/safe-url";
 import { errorText } from "@/lib/errors-text";
 import { useApi } from "@/session/session";
 import { fileAddress, reportsApi } from "../api";
@@ -22,7 +23,7 @@ export function ReportDetailScreen() {
   const reportId = Number(id);
   const query = useReport(reportId);
   return (
-    <Screen edges={["left", "right"]}>
+    <Screen sensitive edges={["left", "right"]}>
       <Async query={query}>{(report) => <Detail report={report} />}</Async>
     </Screen>
   );
@@ -191,7 +192,8 @@ function FileCard({ report }: { report: Report }) {
       const fresh = await reportsApi.one(api, report.id);
       client.setQueryData(reportKeys.one(report.id), fresh);
       const link = fileAddress(api.address, fresh.file_access_url);
-      if (!link) setProblem("The original file could not be found for this report.");
+      if (!link || !isSafeWebUrl(link, { allowHttp: api.address.startsWith("http://") }))
+        setProblem("The original file could not be found for this report.");
       else await WebBrowser.openBrowserAsync(link);
     } catch (error) {
       setProblem(errorText(error, "The file could not be opened. Try again."));

@@ -39,7 +39,7 @@ export function HomeVisitsScreen() {
   }
 
   return (
-    <Screen refresh={pull}>
+    <Screen sensitive refresh={pull}>
       <Text variant="heading" accessibilityRole="header">
         Home visits
       </Text>

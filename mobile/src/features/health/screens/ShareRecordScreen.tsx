@@ -32,7 +32,7 @@ export function ShareRecordScreen() {
   const left = code ? minutesUntil(code.expiresAt, now) : 0;
 
   return (
-    <Screen edges={["left", "right"]}>
+    <Screen sensitive edges={["left", "right"]}>
       <Text tone="textMuted">
         Give this code only to the doctor you are seeing. It works once and opens your record for a short time. You are
         told when a doctor opens it.

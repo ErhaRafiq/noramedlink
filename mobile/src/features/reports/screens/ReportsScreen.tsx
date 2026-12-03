@@ -37,7 +37,7 @@ export function ReportsScreen() {
   }
 
   return (
-    <Screen refresh={{ refreshing, onRefresh: refresh }}>
+    <Screen sensitive refresh={{ refreshing, onRefresh: refresh }}>
       <Text variant="heading" accessibilityRole="header">
         Reports
       </Text>

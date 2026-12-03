@@ -22,6 +22,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   scheme: "noramedlink",
   userInterfaceStyle: "automatic",
   runtimeVersion: { policy: "appVersion" },
+  extra: { variant }, // read at run time: a production build refuses a plain-http server address
   ios: {
     bundleIdentifier: production ? IDENTIFIER : `${IDENTIFIER}.${variant}`,
     supportsTablet: false,
@@ -38,6 +39,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
+    // permissions the app never uses are refused even if a library asks for them
+    blockedPermissions: [
+      "android.permission.RECORD_AUDIO",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+    ],
+    allowBackup: false, // the phone's cloud backup never copies the app's saved data
   },
   web: { bundler: "metro", output: "single", favicon: "./assets/images/favicon.png" },
   plugins: [

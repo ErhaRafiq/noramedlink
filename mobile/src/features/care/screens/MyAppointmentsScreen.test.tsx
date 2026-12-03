@@ -194,4 +194,22 @@ describe("MyAppointmentsScreen", () => {
     await open(data);
     await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy(), { timeout: 8000 });
   });
+
+  it("draws earlier appointments 20 at a time", async () => {
+    const data = emptyCare();
+    data.appointments = Array.from({ length: 25 }, (_, i) =>
+      anAppointment({
+        id: i + 1,
+        doctor_name: `Dr. Past ${i + 1}`,
+        date: iso(-24 * (i + 1)),
+        status: "COMPLETED",
+        reviewed: true,
+      }),
+    );
+    await open(data);
+    await waitFor(() => expect(screen.getByText("Earlier")).toBeTruthy());
+    expect(screen.getAllByLabelText(/^Dr\. Past \d+,/)).toHaveLength(20);
+    await userEvent.setup().press(screen.getByRole("button", { name: "Show earlier appointments (5 more)" }));
+    await waitFor(() => expect(screen.getAllByLabelText(/^Dr\. Past \d+,/)).toHaveLength(25));
+  });
 });

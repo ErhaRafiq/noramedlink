@@ -104,7 +104,7 @@ export function PrescribeScreen() {
   }
 
   return (
-    <Screen edges={["left", "right"]}>
+    <Screen sensitive edges={["left", "right"]}>
       <Text variant="heading" accessibilityRole="header">{`Prescription${name ? ` for ${name}` : ""}`}</Text>
       <Alert tone="info">
         The check is advice from fixed rules and a demo knowledge base. The doctor decides what to prescribe.

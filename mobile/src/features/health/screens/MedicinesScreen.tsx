@@ -50,7 +50,7 @@ export function MedicinesScreen() {
   const today = useRemindersToday();
   const medications = useMedications();
   return (
-    <Screen edges={["left", "right"]}>
+    <Screen sensitive edges={["left", "right"]}>
       <Text variant="small" tone="textMuted">
         A reminder helps you remember. It does not change how a medicine should be taken: follow your doctor&apos;s
         instructions.

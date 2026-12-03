@@ -1,3 +1,4 @@
+import { clearOfflineCache } from "@/lib/offline-cache";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
@@ -96,6 +97,7 @@ export function SessionProvider({
     () =>
       api.listenForSignOut(() => {
         queryClient.clear(); // nothing from the last person stays in memory
+        void clearOfflineCache(); // nor on the phone
         setState({ status: "signedOut", ended: true });
       }),
     [api, queryClient],
@@ -179,6 +181,7 @@ export function SessionProvider({
     await biometrics.setEnabled(false).catch(() => {}); // the next person to sign in on this phone is not locked out by it
     setBiometric((current) => ({ ...current, enabled: false }));
     queryClient.clear();
+    await clearOfflineCache();
     setState({ status: "signedOut", ended: false });
   }, [api, biometrics, queryClient]);
 

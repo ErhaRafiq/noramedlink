@@ -14,7 +14,7 @@ export function VisitScreen() {
   const visit = useVisit(Number(id));
   const pull = usePullRefresh(() => visit.refetch());
   return (
-    <Screen edges={["left", "right"]} refresh={pull}>
+    <Screen sensitive edges={["left", "right"]} refresh={pull}>
       {visit.isPending ? (
         <Skeleton height={160} />
       ) : visit.isError ? (

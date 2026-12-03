@@ -38,7 +38,7 @@ export function NotificationsScreen() {
 
   const error = read.error ?? readAll.error ?? remove.error;
   return (
-    <Screen edges={["left", "right"]} refresh={pull}>
+    <Screen sensitive edges={["left", "right"]} refresh={pull}>
       <PushCard />
       <SegmentedControl<"all" | "unread">
         label="Show"

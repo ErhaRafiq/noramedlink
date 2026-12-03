@@ -9,7 +9,7 @@ export const Colors = {
     surface: "#FFFFFF",
     surfaceSoft: "#F4F6F9",
     border: "#E4E8EE",
-    borderStrong: "#CDD3DD",
+    borderStrong: "#858EA0", // the edge of a field or control: at least 3:1 against its background
     text: "#111827",
     textMuted: "#5B6475",
     primary: "#2563EB",
@@ -23,11 +23,11 @@ export const Colors = {
     surface: "#171A20",
     surfaceSoft: "#1D2129",
     border: "#2A2F39",
-    borderStrong: "#3A404C",
+    borderStrong: "#6B7385",
     text: "#E8EAEE",
     textMuted: "#A0A7B4",
-    primary: "#3B82F6",
-    onPrimary: "#FFFFFF",
+    primary: "#5B9DF9", // lighter than the light theme's blue, so it reads as text on dark
+    onPrimary: "#0B1220", // dark text on the lighter blue: white on it is only 2.7:1
     success: "#4ADE80",
     warning: "#FBBF24",
     danger: "#F87171",

@@ -27,8 +27,8 @@ export function OfflineBanner() {
       accessibilityLiveRegion="polite"
       style={[styles.bar, { backgroundColor: colors.warning }]}
     >
-      <Text variant="caption" style={{ color: "#FFFFFF" }}>
-        You are offline. Some things may not load.
+      <Text variant="caption" style={{ color: colors.background }}>
+        You are offline. You see what was last saved on this phone, which may be out of date.
       </Text>
     </View>
   );
