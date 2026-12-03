@@ -25,6 +25,10 @@ export default function DoctorsLayout() {
       <Stack.Screen name="payments/index" options={{ title: "Payments" }} />
       <Stack.Screen name="payments/pay" options={{ title: "Pay for your appointment" }} />
       <Stack.Screen name="payments/[id]" options={{ title: "Receipt" }} />
+      <Stack.Screen name="symptoms/index" options={{ title: "Symptom checker" }} />
+      <Stack.Screen name="home-visits/index" options={{ title: "Home visits" }} />
+      <Stack.Screen name="home-visits/request" options={{ title: "Ask for a home visit" }} />
+      <Stack.Screen name="home-visits/[id]" options={{ title: "Home visit" }} />
     </Stack>
   );
 }

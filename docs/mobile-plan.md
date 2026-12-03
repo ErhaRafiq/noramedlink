@@ -28,7 +28,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 | 4 | Patient record | Dashboard, profile, health record (allergies, conditions, diagnoses, family history), weight, height and BMI, blood pressure and sugar with charts, medicine reminders with local notifications | Each screen shows what the website shows for the same account; reminders fire on a device | Done |
 | 5 | Reports | Upload from camera, gallery or files, report list and search, plain-language explanation, validation status, report detail | A photographed report goes through OCR and appears with its summary; wrong file types and large files are refused clearly | Done |
 | 6 | Doctors and appointments | Doctor search and filters, doctor profile, slot booking, my appointments, move, cancel, rate, join an online visit, payments through Stripe Checkout in an in-app browser, receipts | Book, move, cancel and pay on a device end to end; the join window opens only 15 minutes before | Done |
-| 7 | Symptoms, safety, home visits | Symptom checker with the 1122 notice, medicine-safety result screens, home visit request with the gate checklist, location, offers and live status | Red-flag input never shows a booking; a home visit runs from request to closed | Not started |
+| 7 | Symptoms, safety, home visits | Symptom checker with the 1122 notice, home visit request with the gate checklist, location, doctor choice or matching, live status and cancel (the medicine-safety check moved to phase 8: its endpoint is for doctors) | Red-flag input never shows a booking; a home visit runs from request to closed | Done |
 | 8 | Doctor app | Doctor dashboard, appointments with the meeting link, unlock a patient's record with the one-time code, record view, prescriptions, workload, home-visit offers | A doctor sees nothing without a valid code; every doctor flow from the website works | Not started |
 | 9 | Notifications | In-app list, push notifications (Expo push service), deep links into the right screen. Backend: one additive migration for device tokens | A push arrives for a booking, a move and a reminder, and opens the right screen | Not started |
 | 10 | Hardening | Security review (storage, logging, screenshots of sensitive screens, certificate and TLS checks), performance (lists, images, startup), accessibility (text size, screen reader, contrast), offline cache for the record, crash reporting, automated tests (unit, component, end-to-end) | All automated tests pass; no sensitive data in logs; start-up and list scrolling measured and recorded | Not started |
@@ -112,3 +112,25 @@ A phase is finished only when every exit check passes. The next phase does not s
   request, with the safety checklist and matching, is phase 7.
 - **PMDC badge.** Shown only where true. A demo doctor also shows "demo", and the doctor's page says that the verification
   was simulated.
+
+## Notes from phase 7
+
+- **Medicine safety moved to phase 8.** The medication check is `POST /doctor/patients/{id}/medication-check`, a doctor-only
+  endpoint, so its result screens belong with the doctor app. Nothing in the patient app judges medicines.
+- **Symptom checker** (Doctors tab). Posts the words to `/symptoms/check`. A red flag shows only the emergency notice,
+  the warning signs found and a "Call 1122" button: no doctors, no booking. Otherwise it names the kind of doctor to see
+  first, the words that pointed there, approved doctors of that kind, and the server's advisory (not a diagnosis). The
+  result never says "safe".
+- **Home visits** (Doctors tab). One live request at a time, as on the website. The form asks the reason, every safety
+  question (yes or no), the place, the address, a phone number, the doctor's gender and either automatic matching or a
+  chosen doctor from a search. The server runs the emergency gate first: a "yes", or a red flag in the reason, saves
+  nothing and shows only the 1122 notice. A problem better seen in a clinic points to the doctor directory.
+- **Location.** From the phone with `expo-location`, asked for only when the person presses the button (while in use, no
+  background location). The accuracy is shown. If it is refused or switched off the screen says so and the coordinates
+  can be typed. A doctor's search is thrown away when the request changes, so a doctor found for one place is never sent
+  another. Straight-line distance only, as on the server.
+- **Live status.** The visit page asks again every 8 seconds while the visit is live, shows the doctor, the estimate
+  labelled "doctor's estimate", the steps reached and a countdown to the end of the offer window, and can be cancelled
+  (after a confirmation) until the doctor arrives. Endings that are not a success say what happened in plain words.
+- **Not verified on a device.** Location permission prompts, the real GPS accuracy and the dialler opening for 1122.
+

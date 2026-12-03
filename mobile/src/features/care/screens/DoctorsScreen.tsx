@@ -80,6 +80,18 @@ export function DoctorsScreen() {
           fullWidth={false}
           onPress={() => router.push("/doctors/payments")}
         />
+        <Button
+          title="Symptom checker"
+          variant="secondary"
+          fullWidth={false}
+          onPress={() => router.push("/doctors/symptoms")}
+        />
+        <Button
+          title="Home visits"
+          variant="secondary"
+          fullWidth={false}
+          onPress={() => router.push("/doctors/home-visits")}
+        />
       </View>
 
       <Input
