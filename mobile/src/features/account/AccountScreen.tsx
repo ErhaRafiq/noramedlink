@@ -7,7 +7,9 @@ import { DoctorReviewNotice, EmailVerifyNotice } from "@/features/auth/AccountNo
 import { useTheme } from "@/hooks/use-theme";
 import { envResult } from "@/config/env";
 import { checkBackend, type BackendStatus } from "@/lib/health";
-import { useSession, useUser } from "@/session/session";
+import { NotificationsBell } from "@/features/notifications/Bell";
+import { usePush } from "@/features/notifications/push-context";
+import { useApi, useSession, useUser } from "@/session/session";
 
 const ROLE_LABEL = { patient: "Patient", doctor: "Doctor", admin: "Administrator" } as const;
 
@@ -17,6 +19,8 @@ export function AccountScreen() {
   const { signOut, biometric, setBiometricEnabled } = useSession();
   const colors = useTheme();
   const router = useRouter();
+  const api = useApi();
+  const push = usePush();
   const [bioError, setBioError] = useState<string | null>(null);
   const [server, setServer] = useState<BackendStatus | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -38,6 +42,7 @@ export function AccountScreen() {
         style: "destructive",
         onPress: async () => {
           setSigningOut(true);
+          await Promise.race([push.release(api), new Promise((resolve) => setTimeout(resolve, 3000))]); // never waits long
           await signOut();
         },
       },
@@ -59,6 +64,8 @@ export function AccountScreen() {
         <Badge label={ROLE_LABEL[user.role]} tone="info" />
         {!user.is_email_verified ? <Badge label="E-mail not confirmed yet" tone="warning" /> : null}
       </Card>
+
+      <NotificationsBell />
 
       {user.role === "patient" ? (
         <NavCard

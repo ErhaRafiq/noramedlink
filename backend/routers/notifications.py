@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -17,9 +18,28 @@ from dependencies import get_current_user
 from models import Notification, User
 from pagination import PageParams, page_params
 from schemas import MessageOut, NotificationOut, NotificationPage, UnreadCountOut
-from services import notifications
+from services import notifications, push
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
+
+
+class DeviceIn(BaseModel):
+    """A phone that may be sent push notifications: its Expo push token and which system it runs."""
+
+    token: str = Field(max_length=300)
+    platform: Literal["android", "ios"]
+
+    @field_validator("token")
+    @classmethod
+    def _expo_token(cls, value: str) -> str:
+        value = value.strip()
+        if not push.is_valid_token(value):
+            raise ValueError("That is not an Expo push token.")
+        return value
+
+
+class DeviceOut(BaseModel):
+    message: str
 
 
 def to_out(row: Notification, role: str) -> NotificationOut:
@@ -80,6 +100,20 @@ def list_notifications(
 @router.get("/unread-count", response_model=UnreadCountOut)
 def unread_count(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return UnreadCountOut(unread=notifications.unread_count(db, current_user.id))
+
+
+@router.post("/devices", response_model=DeviceOut)
+def register_device(payload: DeviceIn, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Remember this phone for push notifications. A phone that was registered by someone else moves to this person."""
+    push.register(db, current_user.id, payload.token, payload.platform)
+    return DeviceOut(message="This phone will get push notifications.")
+
+
+@router.post("/devices/remove", response_model=DeviceOut)
+def remove_device(payload: DeviceIn, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Stop push notifications to this phone. Only the person it is registered to can remove it; asking twice is fine."""
+    push.unregister(db, current_user.id, payload.token)
+    return DeviceOut(message="This phone will not get push notifications.")
 
 
 @router.post("/read-all", response_model=MessageOut)

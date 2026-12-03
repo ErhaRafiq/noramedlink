@@ -105,6 +105,12 @@ class Settings:
     email_reply_to: str = ""  # optional: where a reply goes (the from address is a no-reply)
     email_reminder_minutes: int = 5  # how long before an appointment the reminder email goes
 
+    # Push notifications to the phone app through Expo's push service (services/push.py). Off unless PUSH_ENABLED is set:
+    # nothing is sent in development or tests. The optional access token only tightens who may send to the project.
+    push_enabled: bool = False
+    expo_push_url: str = "https://exp.host/--/api/v2/push/send"
+    expo_access_token: str = ""
+
     # Body weight in the clinical modules (services/body_measurements.py). These are app rules (demo), not
     # clinical standards: how old a weight or creatinine may be before a check that needs it is skipped.
     weight_max_age_days_adult: int = 90
@@ -140,6 +146,8 @@ def load_settings() -> Settings:
         resend_api_key=env_str("RESEND_API_KEY", strip_quotes=True),
         email_from=env_str("EMAIL_FROM", Settings.email_from),
         email_reply_to=env_str("EMAIL_REPLY_TO"),
+        push_enabled=env_bool("PUSH_ENABLED", False),
+        expo_access_token=env_str("EXPO_ACCESS_TOKEN", strip_quotes=True),
         app_timezone=env_str("APP_TIMEZONE", Settings.app_timezone),
     )
 
@@ -147,7 +155,9 @@ def load_settings() -> Settings:
 def _without_paid_services(loaded: Settings) -> Settings:
     if not loaded.paid_services_disabled:
         return loaded
-    return replace(loaded, ai_api_key="", stripe_secret_key="", pmdc_lookup_enabled=False, resend_api_key="")
+    return replace(
+        loaded, ai_api_key="", stripe_secret_key="", pmdc_lookup_enabled=False, resend_api_key="", push_enabled=False
+    )
 
 
 settings = _without_paid_services(load_settings())

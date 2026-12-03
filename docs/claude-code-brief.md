@@ -213,7 +213,7 @@ These are project requirements (scope limitations LI-1 and LI-5), not suggestion
 ### Phase 4: Finish and document
 
 - Payments: keep a sandbox/manual provider working end to end (create → pending → paid / refunded, invoice view). No real gateway unless asked.
-- Push notifications only if FCM keys are configured; otherwise in-app only.
+- Push notifications only if FCM keys are configured; otherwise in-app only. The phone app's push (mobile phase 9) follows this: it is sent through the Expo push service, only when `PUSH_ENABLED=1`, and Android delivery needs the FCM credentials set up in Expo; the lock screen text is generic.
 - Tests: backend pytest suite for auth, ownership, red flags, interaction rules, and state transitions.
 - Update `README.md` (setup, env vars, run commands).
 - Write `docs/DOCS_VS_CODE.md`: a table of every place the SRS/SDS describes something different from the code (e.g. Flutter, Node gateway, Kubernetes), so the team can update the documents.

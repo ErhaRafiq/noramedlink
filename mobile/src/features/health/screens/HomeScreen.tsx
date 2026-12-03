@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Badge, Card, Screen, Skeleton, Text } from "@/components/ui";
 import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { NotificationsBell } from "@/features/notifications/Bell";
 import { EmailVerifyNotice } from "@/features/auth/AccountNotices";
 import { NextAppointmentCard } from "@/features/care/components/NextAppointmentCard";
 import { HealthFlagsCard } from "@/features/reports/components/HealthFlagsCard";
@@ -85,6 +86,7 @@ export function HomeScreen() {
   return (
     <Screen refresh={{ refreshing, onRefresh: refresh }}>
       <Text variant="heading" accessibilityRole="header">{`Hello, ${firstName(user.full_name)}`}</Text>
+      <NotificationsBell />
       <EmailVerifyNotice />
 
       <Card accessibilityLabel="Allergies">

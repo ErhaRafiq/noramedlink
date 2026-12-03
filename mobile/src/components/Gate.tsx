@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { LoadingScreen, UnavailableScreen } from "@/components/feedback/StatusScreens";
 import { LockScreen } from "@/features/auth/LockScreen";
+import { PushRouter } from "@/features/notifications/PushRouter";
 import { useSession } from "@/session/session";
 
 /**
@@ -16,21 +17,30 @@ export function Gate() {
 
   const role = state.status === "signedIn" ? state.user.role : null;
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="verify-email" />
-      <Stack.Protected guard={role === null}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      <Stack.Protected guard={role === "patient"}>
-        <Stack.Screen name="(patient)" />
-      </Stack.Protected>
-      <Stack.Protected guard={role === "doctor"}>
-        <Stack.Screen name="(doctor)" />
-      </Stack.Protected>
-      <Stack.Protected guard={role === "admin"}>
-        <Stack.Screen name="admin-web-only" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      {role === "patient" || role === "doctor" ? <PushRouter /> : null}
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="verify-email" />
+        <Stack.Protected guard={role === null}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === "patient"}>
+          <Stack.Screen name="(patient)" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === "doctor"}>
+          <Stack.Screen name="(doctor)" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === "patient" || role === "doctor"}>
+          <Stack.Screen
+            name="notifications"
+            options={{ headerShown: true, title: "Notifications", headerBackTitle: "Back" }}
+          />
+        </Stack.Protected>
+        <Stack.Protected guard={role === "admin"}>
+          <Stack.Screen name="admin-web-only" />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }

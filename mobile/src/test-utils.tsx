@@ -12,6 +12,10 @@ import { fakePicker, type FilePicker } from "@/features/reports/picker";
 import { PickerProvider } from "@/features/reports/picker-context";
 import { fakeLocation, type DeviceLocation } from "@/features/visits/location";
 import { LocationProvider } from "@/features/visits/location-context";
+import { fakeEvents, type PushEvents } from "@/features/notifications/events";
+import { EventsProvider } from "@/features/notifications/events-context";
+import { fakePush, type PushService } from "@/features/notifications/push";
+import { PushProvider } from "@/features/notifications/push-context";
 import { SessionProvider, useSession } from "@/session/session";
 
 export const USER = {
@@ -94,6 +98,8 @@ export function AppUnderTest({
   notifier,
   picker,
   location,
+  push,
+  events,
 }: {
   children: ReactNode;
   backend: ReturnType<typeof fakeBackend>;
@@ -104,6 +110,8 @@ export function AppUnderTest({
   notifier?: ReminderNotifier;
   picker?: FilePicker;
   location?: DeviceLocation;
+  push?: PushService;
+  events?: PushEvents;
 }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -117,7 +125,11 @@ export function AppUnderTest({
       >
         <NotifierProvider notifier={notifier ?? fakeNotifier()}>
           <PickerProvider picker={picker ?? fakePicker()}>
-            <LocationProvider location={location ?? fakeLocation({ kind: "unavailable" })}>{children}</LocationProvider>
+            <LocationProvider location={location ?? fakeLocation({ kind: "unavailable" })}>
+              <PushProvider push={push ?? fakePush()}>
+                <EventsProvider events={events ?? fakeEvents()}>{children}</EventsProvider>
+              </PushProvider>
+            </LocationProvider>
           </PickerProvider>
         </NotifierProvider>
       </SessionProvider>
@@ -146,6 +158,8 @@ export async function renderScreen(
     notifier?: ReminderNotifier;
     picker?: FilePicker;
     location?: DeviceLocation;
+    push?: PushService;
+    events?: PushEvents;
     /** More routes, as stubs, so a screen can navigate to them: { "health/record": () => <Text>RECORD</Text> }. */
     extraRoutes?: Record<string, ComponentType>;
   } = {},
@@ -162,6 +176,8 @@ export async function renderScreen(
             notifier={options.notifier}
             picker={options.picker}
             location={options.location}
+            push={options.push}
+            events={options.events}
           >
             <Slot />
           </AppUnderTest>

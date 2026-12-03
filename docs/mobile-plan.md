@@ -30,7 +30,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 | 6 | Doctors and appointments | Doctor search and filters, doctor profile, slot booking, my appointments, move, cancel, rate, join an online visit, payments through Stripe Checkout in an in-app browser, receipts | Book, move, cancel and pay on a device end to end; the join window opens only 15 minutes before | Done |
 | 7 | Symptoms, safety, home visits | Symptom checker with the 1122 notice, home visit request with the gate checklist, location, doctor choice or matching, live status and cancel (the medicine-safety check moved to phase 8: its endpoint is for doctors) | Red-flag input never shows a booking; a home visit runs from request to closed | Done |
 | 8 | Doctor app | Doctor home with appointments and the meeting link, open a patient's record with the one-time code, record view, medication check and prescriptions, home-visit offers and visits, weekly hours; the patient side of the code and prescriptions | A doctor sees nothing without a valid code; every doctor flow from the website works (the AI clinical summary is left to the website) | Done |
-| 9 | Notifications | In-app list, push notifications (Expo push service), deep links into the right screen. Backend: one additive migration for device tokens | A push arrives for a booking, a move and a reminder, and opens the right screen | Not started |
+| 9 | Notifications | In-app list with read, read all, remove and filter; the bell with the unread count; push notifications through the Expo push service with generic lock-screen text; tapping one opens the right screen. Backend: a device-registration endpoint and a push worker on the existing `notification_tokens` table (no migration was needed) | A push arrives for a booking, a move and a reminder, and opens the right screen | Done in code; the push arriving on a phone needs the device test |
 | 10 | Hardening | Security review (storage, logging, screenshots of sensitive screens, certificate and TLS checks), performance (lists, images, startup), accessibility (text size, screen reader, contrast), offline cache for the record, crash reporting, automated tests (unit, component, end-to-end) | All automated tests pass; no sensitive data in logs; start-up and list scrolling measured and recorded | Not started |
 | 11 | Release | EAS builds (Android APK for the committee, iOS if the account allows), icons, splash, store texts, privacy policy, over-the-air update channel, user guide, SRS and docs updated | A fresh install of the preview build runs the full demo script | Not started |
 
@@ -161,4 +161,29 @@ A phase is finished only when every exit check passes. The next phase does not s
 - **Not in the app:** the AI clinical summary (the website has it), editing a patient's record as a doctor, body-measurement
   entry for a patient.
 - **Not verified on a device:** the phone location for the base place, Call and Open in maps, opening the meeting link.
+
+## Notes from phase 9
+
+- **No migration.** The baseline migration already created `notification_tokens` (user, token, platform, last seen) and
+  nothing used it, so the one additive migration this plan expected was not needed. The database stays at 0025.
+- **Backend.** `POST /notifications/devices` registers a phone (only an Expo push token is accepted, and a phone that
+  another person registered moves to the new person), `POST /notifications/devices/remove` forgets it (only its owner can),
+  and a loop started with the server (`services/push.py`) pushes notifications that are due, unread and not yet pushed.
+  A person keeps at most their 5 newest phones. A reminder is pushed when it falls due. Anything that fell due more than 30
+  minutes ago is never pushed, and Expo's "device not registered" answer removes the phone. A network or server failure
+  is retried while the notification is still fresh. Sending is **off unless `PUSH_ENABLED=1`** (and always off in tests).
+- **Lock screen.** A push says only "Nora MedLink: You have an update about an appointment." (or a home visit, a payment, your
+  health record, or a new notification). No name, time, medicine or reason is in it. The data it carries is the
+  notification's id and kind; the app reads the real text from the server after the tap.
+- **In the app.** The bell (Home, Today and Account) shows the unread count and opens the list. The list has All and Unread,
+  mark as read, mark all as read, remove, show more, and a card to switch push on or off for this phone. Tapping a push
+  (also when it opens the app from closed) opens the screen it is about and marks it read; one the app does not know opens
+  the list. A tapped medicine reminder opens the medicines. A notification that arrives while the app is open shows as a banner.
+- **Whose phone it is.** Switching push on records which person did it. Signing out stops pushes to the phone; signing in
+  again as the same person registers it again, and signing in as someone else does nothing until they switch it on.
+  A session that ended on its own (not by signing out) is not released: the server moves the phone to whoever registers it next.
+- **What the user must do for a real push.** Run `eas init` once (the push address needs the Expo project id) and make a
+  development build; Expo Go cannot receive remote pushes on Android. On the server set `PUSH_ENABLED=1`.
+- **Not verified on a device:** a push arriving, its text on the lock screen, a tap opening the screen, the permission prompt,
+  and the Android channel. Expo's delivery receipts are not checked (an accepted push is treated as sent).
 

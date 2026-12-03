@@ -128,6 +128,8 @@ ANY_SIGNED_IN_ROLE = {
     "/notifications/{notification_id}": "the caller's own notification (others look like 404): dismiss",
     "/notifications/read-all": "the caller's own notifications",
     "/notifications/{notification_id}/read": "the caller's own notification (others look like 404)",
+    "/notifications/devices": "registers the caller's own phone for push; a phone another person had moves to the caller",
+    "/notifications/devices/remove": "forgets the caller's own phone; someone else's token is not removed",
     "/profile/account": "the caller's own name and phone",
     "/auth/resend-verification": "the caller's own confirmation link; one a minute, 3 an hour",
     "/health-record/options": "suggestion words from the knowledge base (allergy and condition names); no patient data",
