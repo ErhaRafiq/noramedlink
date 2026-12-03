@@ -119,6 +119,13 @@ flag. A home visit request asks the safety questions first (a "yes" saves nothin
 place (phone location while in use, or typed coordinates), then matches a doctor or lets the patient choose one, and the
 visit page follows it live until it is closed. See `docs/mobile-plan.md`, notes from phase 7.
 
+## Doctor app
+
+A doctor signs in to four tabs: Today (appointments, completed, no-show, cancel, the meeting link), Patients (open a record
+with the patient's one-time code, read it, write a prescription with the medication check), Visits (home-visit offers and
+visits, settings) and Account (with the weekly hours). The record closes when the code's time ends. See
+`docs/mobile-plan.md`, notes from phase 8.
+
 ## Rules that carry over from the website
 
 Every medical feature is advisory and never a diagnosis; the medicine check never reads family history; red-flag

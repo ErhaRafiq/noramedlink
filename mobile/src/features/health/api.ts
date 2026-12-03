@@ -10,6 +10,7 @@ import type {
   MedicationSchedule,
   MedicineReminder,
   Page,
+  PatientPrescription,
   PatientProfileInput,
   PatientVitals,
   PregnancyState,
@@ -65,4 +66,13 @@ export const healthApi = {
   markTaken: (api: ApiClient, id: number) =>
     api.patch<MedicineReminder>(`/patient/medicine-reminders/${id}/mark-taken`),
   skipReminder: (api: ApiClient, id: number) => api.patch<MedicineReminder>(`/patient/medicine-reminders/${id}/skip`),
+
+  /** A one-time code the patient gives a doctor to open their record for a short time. */
+  shareCode: (api: ApiClient) =>
+    api.post<{ message: string; otp: { code: string; expiresAt: string } }>("/patient/dashboard-otp", {}),
+  prescriptions: (api: ApiClient, signal?: AbortSignal) =>
+    api.get<{ items: PatientPrescription[]; total: number }>("/patient/prescriptions", {
+      signal,
+      query: { limit: 50 },
+    }),
 };

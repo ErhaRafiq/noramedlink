@@ -69,6 +69,15 @@ export function AccountScreen() {
         />
       ) : null}
 
+      {user.role === "doctor" ? (
+        <NavCard
+          icon="time-outline"
+          title="Weekly hours"
+          description="The times patients can book you, in clinic time"
+          onPress={() => router.push("/account/hours")}
+        />
+      ) : null}
+
       {biometric.available ? (
         <Card>
           <View style={styles.row}>

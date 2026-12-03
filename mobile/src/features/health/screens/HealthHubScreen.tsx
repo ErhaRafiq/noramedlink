@@ -35,6 +35,18 @@ export function HealthHubScreen() {
         onPress={() => router.push("/health/medicines")}
       />
       <NavCard
+        icon="document-text-outline"
+        title="My prescriptions"
+        description="What your doctors have prescribed"
+        onPress={() => router.push("/health/prescriptions")}
+      />
+      <NavCard
+        icon="key-outline"
+        title="Share my record with a doctor"
+        description="A one-time code for the doctor you are seeing"
+        onPress={() => router.push("/health/share")}
+      />
+      <NavCard
         icon="person-circle-outline"
         title="My details"
         description="Contact details, blood group, emergency contact"
