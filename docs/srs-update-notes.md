@@ -21,7 +21,8 @@ same non-functional and interface requirement numbers. The check behind it is in
 | Module 2 FE-1 | Family history | Built as a fourth record kind, never used by the medicine check | Built after the first check |
 | 1.7 modules | As planned | As built, including home visits, PMDC verification, the printable record and charts | |
 | 2.3 | Targets only | The same targets, with measured results where they exist | PER-2 measured; ACE-1, USA-1 and REL-1 are stated as not yet measured |
-| LI-3, LI-7 | | Added: synthetic demo data, and the safety tables are not clinically reviewed; web app, not native apps | Honest limits |
+| LI-3, LI-7 | | Added: synthetic demo data, and the safety tables are not clinically reviewed. The website is the main product; a phone app (React Native with Expo, Android first) was built after the first check and covers the patient and doctor flows, not the administrator | Honest limits |
+| Phone app (new) | Native apps were a stated limit | `mobile/`: patient and doctor apps on the same server, with push notifications (generic lock-screen text), an offline copy of the patient's own record, screenshot blocking on health screens, https-only production builds. Written up in `docs/mobile-plan.md`, `docs/mobile-hardening.md`, `docs/mobile-release.md` | Built after the first check; not yet tried on a physical phone or on iOS |
 
 ## Before you submit
 

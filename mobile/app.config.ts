@@ -8,6 +8,16 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 const variant = process.env.APP_VARIANT ?? "development";
 const production = variant === "production";
 
+/**
+ * The Expo project's id. `eas init` prints it once the account is signed in; put it in EAS_PROJECT_ID (an EAS environment
+ * variable or the shell) or paste it here. Until it is set the app still builds, but over-the-air updates and push
+ * notifications are off, because both need it.
+ */
+const projectId = process.env.EAS_PROJECT_ID ?? "";
+
+/** Android push needs Firebase's google-services.json; EAS provides it as a file variable named GOOGLE_SERVICES_JSON. */
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? "";
+
 const BLUE = "#2563EB";
 const IDENTIFIER = "com.noramedlink.app";
 
@@ -22,7 +32,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   scheme: "noramedlink",
   userInterfaceStyle: "automatic",
   runtimeVersion: { policy: "appVersion" },
-  extra: { variant }, // read at run time: a production build refuses a plain-http server address
+  extra: { variant, ...(projectId ? { eas: { projectId } } : {}) }, // read at run time (https rule, push address)
+  // Over-the-air updates for JavaScript-only changes, from the channel named in eas.json. Off until the project id is known.
+  updates: projectId ? { url: `https://u.expo.dev/${projectId}`, enabled: true } : { enabled: false },
   ios: {
     bundleIdentifier: production ? IDENTIFIER : `${IDENTIFIER}.${variant}`,
     supportsTablet: false,
@@ -33,6 +45,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: production ? IDENTIFIER : `${IDENTIFIER}.${variant}`,
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       backgroundColor: BLUE,
       foregroundImage: "./assets/images/android-icon-foreground.png",

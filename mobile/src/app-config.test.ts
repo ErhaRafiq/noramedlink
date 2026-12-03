@@ -1,14 +1,18 @@
 /** The settings that decide what a built app is allowed to do. Each is read from app.config.ts as a build would. */
 type Config = {
-  extra?: { variant?: string };
+  extra?: { variant?: string; eas?: { projectId?: string } };
+  updates?: { url?: string; enabled?: boolean };
   ios?: { infoPlist?: Record<string, unknown> };
-  android?: { allowBackup?: boolean; blockedPermissions?: string[] };
+  android?: { allowBackup?: boolean; blockedPermissions?: string[]; googleServicesFile?: string };
   plugins?: unknown[];
 };
 
-function build(variant: string): Config {
+function build(variant: string, projectId?: string): Config {
   const previous = process.env.APP_VARIANT;
+  const previousProject = process.env.EAS_PROJECT_ID;
   process.env.APP_VARIANT = variant;
+  if (projectId === undefined) delete process.env.EAS_PROJECT_ID;
+  else process.env.EAS_PROJECT_ID = projectId;
   try {
     let result: Config = {};
     jest.isolateModules(() => {
@@ -20,6 +24,8 @@ function build(variant: string): Config {
   } finally {
     if (previous === undefined) delete process.env.APP_VARIANT;
     else process.env.APP_VARIANT = previous;
+    if (previousProject === undefined) delete process.env.EAS_PROJECT_ID;
+    else process.env.EAS_PROJECT_ID = previousProject;
   }
 }
 
@@ -64,5 +70,27 @@ describe("app.config.ts", () => {
     ];
     expect(location[1].locationWhenInUsePermission).toMatch(/only while you ask for a home visit/);
     expect(Object.keys(location[1])).toEqual(["locationWhenInUsePermission"]); // no "always" or background location
+  });
+
+  it("has updates and the push address off until the Expo project id is known", () => {
+    const config = build("production");
+    expect(config.updates).toEqual({ enabled: false });
+    expect(config.extra).not.toHaveProperty("eas");
+  });
+
+  it("turns over-the-air updates and the push address on once the project id is set", () => {
+    const config = build("production", "11111111-2222-3333-4444-555555555555");
+    expect(config.updates).toEqual({ url: "https://u.expo.dev/11111111-2222-3333-4444-555555555555", enabled: true });
+    expect(config.extra?.eas?.projectId).toBe("11111111-2222-3333-4444-555555555555");
+  });
+
+  it("uses Firebase's push file only when EAS provides one", () => {
+    expect(build("production").android).not.toHaveProperty("googleServicesFile");
+    process.env.GOOGLE_SERVICES_JSON = "/tmp/google-services.json";
+    try {
+      expect(build("production").android?.googleServicesFile).toBe("/tmp/google-services.json");
+    } finally {
+      delete process.env.GOOGLE_SERVICES_JSON;
+    }
   });
 });

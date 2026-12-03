@@ -13,6 +13,7 @@ import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { Sensitive } from "@/components/Sensitive";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { screenshotsAllowed } from "@/lib/screenshots";
 
 type Props = {
   children: ReactNode;
@@ -40,7 +41,7 @@ export function Screen({
   const content = [styles.content, center && styles.center];
   return (
     <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: colors.background }]}>
-      {sensitive ? <Sensitive /> : null}
+      {sensitive && !screenshotsAllowed() ? <Sensitive /> : null}
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {scroll ? (
           <ScrollView
