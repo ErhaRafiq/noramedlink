@@ -1,26 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Alert, Button, Chip, EmptyState, Input, Screen, Skeleton, Text } from "@/components/ui";
 import { Spacing } from "@/constants/theme";
+import { useDebounced } from "@/hooks/use-debounced";
 import { errorText } from "@/lib/errors-text";
 import { HealthFlagsCard } from "../components/HealthFlagsCard";
 import { ReportListItem } from "../components/ReportListItem";
 import { STATUS_FILTERS } from "../labels";
 import { reportKeys, useDepartments, useReportList } from "../queries";
 import type { ReportFilters } from "../types";
-
-/** Waits for typing to pause before searching, so the server is not asked on every letter. */
-function useDebounced<T>(value: T, ms = 400): T {
-  const [held, setHeld] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setHeld(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return held;
-}
 
 export function ReportsScreen() {
   const router = useRouter();

@@ -41,9 +41,17 @@ with `DISABLE_PAID_SERVICES=1`, then:
 LIVE_API_URL=http://127.0.0.1:8000 npm run test:live
 ```
 
-Every live test uses a throwaway patient (`phase0-test-` e-mail) and its own client address, so the demo accounts are never
-touched and the per-address and per-account limits are not shared. The acceptance run (`tests/acceptance_test.py`) deletes
-those patients afterwards.
+Every live test uses a throwaway user whose **e-mail and full name both start with `phase0-test-`** (the acceptance cleanup
+deletes only users where both do) and its own client address, so the demo accounts are never touched and the per-address
+and per-account limits are not shared. The acceptance run (`tests/acceptance_test.py`) deletes those users, and the admin
+notifications about their sign-up, afterwards.
+
+The doctor, booking and payment tests (`live-care.test.ts`) need a verified doctor, so they create a throwaway doctor and
+have the demo administrator approve it. They run only when you give the administrator's sign-in:
+
+```bash
+LIVE_API_URL=http://127.0.0.1:8000 LIVE_ADMIN_EMAIL=admin@demo.noramedlink.test LIVE_ADMIN_PASSWORD=... npm run test:live
+```
 
 ## Structure
 
@@ -96,6 +104,13 @@ lock-screen text; see `docs/mobile-plan.md` (notes from phase 4) for how they re
 The Reports tab lists reports with search, department and status filters. Upload takes a photo, a gallery picture or a
 file. A report opens to its alerts, summary, the explanation in simple words (with a box to ask questions), the original
 file, the text (which can be corrected) and rename or delete. See `docs/mobile-plan.md`, notes from phase 5.
+
+## Doctors, appointments and payments (patient)
+
+The Doctors tab: a directory with server-side filters, a doctor's page with ratings and reviews, booking (type of visit, day
+and time in clinic time, reason, optional one-time code to share the record), My appointments (join an online visit, move,
+cancel, rate, pay) and Payments with receipts. Payment happens on Stripe's page in the browser (test mode). See
+`docs/mobile-plan.md`, notes from phase 6.
 
 ## Rules that carry over from the website
 

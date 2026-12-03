@@ -27,7 +27,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 | 3 | Authentication | Sign in, sign up (patient, doctor), e-mail confirmation by deep link, forgot and reset password, session restore, sign out, optional biometric unlock | Every case in the website's `auth` tests passes on the app: wrong password, locked-out alert, expired session, refresh | Done |
 | 4 | Patient record | Dashboard, profile, health record (allergies, conditions, diagnoses, family history), weight, height and BMI, blood pressure and sugar with charts, medicine reminders with local notifications | Each screen shows what the website shows for the same account; reminders fire on a device | Done |
 | 5 | Reports | Upload from camera, gallery or files, report list and search, plain-language explanation, validation status, report detail | A photographed report goes through OCR and appears with its summary; wrong file types and large files are refused clearly | Done |
-| 6 | Doctors and appointments | Doctor search and filters, doctor profile, slot booking, my appointments, move, cancel, rate, join an online visit, payments through Stripe Checkout in an in-app browser, receipts | Book, move, cancel and pay on a device end to end; the join window opens only 15 minutes before | Not started |
+| 6 | Doctors and appointments | Doctor search and filters, doctor profile, slot booking, my appointments, move, cancel, rate, join an online visit, payments through Stripe Checkout in an in-app browser, receipts | Book, move, cancel and pay on a device end to end; the join window opens only 15 minutes before | Done |
 | 7 | Symptoms, safety, home visits | Symptom checker with the 1122 notice, medicine-safety result screens, home visit request with the gate checklist, location, offers and live status | Red-flag input never shows a booking; a home visit runs from request to closed | Not started |
 | 8 | Doctor app | Doctor dashboard, appointments with the meeting link, unlock a patient's record with the one-time code, record view, prescriptions, workload, home-visit offers | A doctor sees nothing without a valid code; every doctor flow from the website works | Not started |
 | 9 | Notifications | In-app list, push notifications (Expo push service), deep links into the right screen. Backend: one additive migration for device tokens | A push arrives for a booking, a move and a reminder, and opens the right screen | Not started |
@@ -88,3 +88,27 @@ A phase is finished only when every exit check passes. The next phase does not s
 - **Health flags** (deferred from phase 4) are now on Home and at the top of the Reports tab.
 - **Not in the app yet:** the website's results-by-department tiles and the "Extracted values" table (the explanation and
   summary cover the same ground on a small screen).
+
+## Notes from phase 6
+
+- **The Doctors tab holds more than the directory:** the directory, a doctor's page, booking, "My appointments" and
+  "Payments" are all inside it (each a screen with a back button). Home shows the next appointment.
+- **Backend addition.** `GET /appointments/doctors/{id}` returns one verified doctor, the same public data as the list, and
+  404 for anyone not approved. The app needs it to open a doctor's page without loading the whole directory (the list is
+  capped at 100 and the demo has 600 doctors). It is additive, in the route audit with its reason, and has a test.
+- **Times are clinic time (PKT)**, whatever the phone's zone is, and are written from parts so the phone and Node agree.
+- **Paging.** The server lists appointments newest first, 20 at a time, so the soonest upcoming visit can be on a later
+  page. The app fetches the remaining pages by itself before it sorts, so "next appointment" is never wrong.
+- **Filters are on the server** (search, specialty, type of visit, available today, PMDC verified, city, highest fee,
+  gender, rating, sort) and sit behind one "Filters" button with a count, so the doctors come first on a small screen.
+- **Online visits.** The server sends the meeting link only from 15 minutes before the start; the app says whether a link
+  exists and when the Join button appears. Joining opens the doctor's link outside the app.
+- **Paying.** The app asks the server to start a Stripe Checkout and opens Stripe's own page in the phone's browser. Card
+  details never touch the app. When the person returns, the payment is asked for until Stripe has confirmed it with the
+  server (a webhook, a few seconds), and the screen says "waiting for confirmation" rather than claim success or failure if
+  that takes long. The whole prototype is in Stripe test mode, and the screens say so. If payment is not set up on the
+  server, the server's message is shown and nothing opens.
+- **Booking a home visit through the directory** works as on the website (the doctor must offer it). The urgent home-visit
+  request, with the safety checklist and matching, is phase 7.
+- **PMDC badge.** Shown only where true. A demo doctor also shows "demo", and the doctor's page says that the verification
+  was simulated.

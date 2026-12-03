@@ -33,7 +33,7 @@ run("the API client against the real backend", () => {
     const unique = `${Date.now()}${made}`;
     const values = {
       ...EMPTY_SIGNUP,
-      full_name: "Mobile Auth Test",
+      full_name: "phase0-test-Mobile Auth Test",
       email: `phase0-test-mobileauth-${unique}@example.com`,
       phone: `08${unique.slice(-9)}`,
       password: "longenough1",
@@ -120,7 +120,7 @@ run("the API client against the real backend", () => {
     const stamp = Date.now();
     const patient = {
       ...EMPTY_SIGNUP,
-      full_name: "Mobile Live Test",
+      full_name: "phase0-test-Mobile Live Test",
       email: `phase0-test-mobile-${stamp}@example.com`,
       phone: `03${String(stamp).slice(-9)}`,
       password: "longenough1",
@@ -187,7 +187,7 @@ run("the API client against the real backend", () => {
       const doctor = {
         ...EMPTY_SIGNUP,
         role: "doctor" as const,
-        full_name: "Mobile Doctor",
+        full_name: "phase0-test-Mobile Doctor",
         email: `phase0-test-mobiledoc-${stamp}@example.com`,
         phone: `04${String(stamp).slice(-9)}`,
         password: "longenough1",
@@ -207,7 +207,7 @@ run("the API client against the real backend", () => {
     const stamp = Date.now();
     const base = {
       ...EMPTY_SIGNUP,
-      full_name: "Mobile Data Test",
+      full_name: "phase0-test-Mobile Data Test",
       email: `phase0-test-mobiledata-${stamp}@example.com`,
       phone: `05${String(stamp).slice(-9)}`,
       password: "longenough1",

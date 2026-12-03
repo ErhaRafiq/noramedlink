@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from database import Base
 from models import Appointment, DoctorAvailability, DoctorProfile, Notification, PatientProfile, User
-from routers.appointments import doctor_to_out, filter_doctors
+from routers.appointments import doctor_card, doctor_to_out, filter_doctors, get_verified_doctor
 from services import appointments as booking
 from services import clock, notifications, scheduling
 from services.scheduling import CLINIC_TZ, WindowInput
@@ -339,6 +339,20 @@ def test_the_directory_shows_real_ratings_and_the_next_open_slot(db, doctor):
     assert info.next_available == clinic(MONDAY, 9) and info.available_today is False
     on_monday = scheduling.directory_availability(db, [doctor.id], clinic(MONDAY, 7))[doctor.id]
     assert on_monday == (True, clinic(MONDAY, 9))
+
+
+def test_one_doctor_card_matches_the_directory_and_hides_anyone_not_approved(db, doctor, patient):
+    card = doctor_card(db, get_verified_doctor(db, doctor.id))
+    assert card.id == doctor.id and card.specialty == "Cardiology" and card.has_schedule is True
+    assert card.rating is None and card.next_available == clinic(MONDAY, 9)  # real values, as in the list
+    doctor.doctor_profile.verification_status = "pending"
+    db.commit()
+    with pytest.raises(HTTPException) as caught:
+        get_verified_doctor(db, doctor.id)
+    assert caught.value.status_code == 404  # an unapproved doctor cannot be found by id
+    with pytest.raises(HTTPException) as other:
+        get_verified_doctor(db, patient.id)
+    assert other.value.status_code == 404  # nor can a patient
 
 
 def test_filters_and_sorting():
