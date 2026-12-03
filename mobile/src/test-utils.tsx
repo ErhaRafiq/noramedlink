@@ -10,6 +10,8 @@ import { fakeNotifier, type ReminderNotifier } from "@/features/health/notifier"
 import { NotifierProvider } from "@/features/health/notifier-context";
 import { fakePicker, type FilePicker } from "@/features/reports/picker";
 import { PickerProvider } from "@/features/reports/picker-context";
+import { fakeLocation, type DeviceLocation } from "@/features/visits/location";
+import { LocationProvider } from "@/features/visits/location-context";
 import { SessionProvider, useSession } from "@/session/session";
 
 export const USER = {
@@ -91,6 +93,7 @@ export function AppUnderTest({
   lockAfterMs,
   notifier,
   picker,
+  location,
 }: {
   children: ReactNode;
   backend: ReturnType<typeof fakeBackend>;
@@ -100,6 +103,7 @@ export function AppUnderTest({
   lockAfterMs?: number;
   notifier?: ReminderNotifier;
   picker?: FilePicker;
+  location?: DeviceLocation;
 }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -112,7 +116,9 @@ export function AppUnderTest({
         lockAfterMs={lockAfterMs}
       >
         <NotifierProvider notifier={notifier ?? fakeNotifier()}>
-          <PickerProvider picker={picker ?? fakePicker()}>{children}</PickerProvider>
+          <PickerProvider picker={picker ?? fakePicker()}>
+            <LocationProvider location={location ?? fakeLocation({ kind: "unavailable" })}>{children}</LocationProvider>
+          </PickerProvider>
         </NotifierProvider>
       </SessionProvider>
     </QueryClientProvider>
@@ -139,6 +145,7 @@ export async function renderScreen(
     biometrics?: Biometrics;
     notifier?: ReminderNotifier;
     picker?: FilePicker;
+    location?: DeviceLocation;
     /** More routes, as stubs, so a screen can navigate to them: { "health/record": () => <Text>RECORD</Text> }. */
     extraRoutes?: Record<string, ComponentType>;
   } = {},
@@ -154,6 +161,7 @@ export async function renderScreen(
             biometrics={options.biometrics}
             notifier={options.notifier}
             picker={options.picker}
+            location={options.location}
           >
             <Slot />
           </AppUnderTest>

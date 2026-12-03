@@ -112,6 +112,13 @@ and time in clinic time, reason, optional one-time code to share the record), My
 cancel, rate, pay) and Payments with receipts. Payment happens on Stripe's page in the browser (test mode). See
 `docs/mobile-plan.md`, notes from phase 6.
 
+## Symptom checker and home visits (patient)
+
+Also in the Doctors tab. The symptom checker names the kind of doctor to see first, or shows only the 1122 notice for a red
+flag. A home visit request asks the safety questions first (a "yes" saves nothing and shows only the 1122 notice), then the
+place (phone location while in use, or typed coordinates), then matches a doctor or lets the patient choose one, and the
+visit page follows it live until it is closed. See `docs/mobile-plan.md`, notes from phase 7.
+
 ## Rules that carry over from the website
 
 Every medical feature is advisory and never a diagnosis; the medicine check never reads family history; red-flag

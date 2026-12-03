@@ -60,6 +60,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         microphonePermission: false,
       },
     ],
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission:
+          "Nora MedLink uses your location only while you ask for a home visit, to find doctors near you.",
+      },
+    ],
     ["expo-notifications", { color: "#2563EB", defaultChannel: "medicine-reminders" }],
     ["expo-build-properties", { android: { usesCleartextTraffic: !production } }],
   ],

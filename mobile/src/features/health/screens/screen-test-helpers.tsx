@@ -4,6 +4,7 @@ import { Alert, Text } from "react-native";
 import { renderScreen, WhenSignedIn } from "@/test-utils";
 import type { ReminderNotifier } from "../notifier";
 import type { FilePicker } from "@/features/reports/picker";
+import type { DeviceLocation } from "@/features/visits/location";
 import { patientBackend, type ExtraRoutes, type PatientData } from "../test-backend";
 
 /** A signed-in patient looking at one screen, with the fake patient backend behind it. */
@@ -13,6 +14,7 @@ export async function openPatientScreen(
   options: {
     notifier?: ReminderNotifier;
     picker?: FilePicker;
+    location?: DeviceLocation;
     extraRoutes?: Record<string, ComponentType>;
     extra?: ExtraRoutes;
     /** Where the screen lives and the address to open, for screens that read the URL. */
@@ -30,6 +32,7 @@ export async function openPatientScreen(
     tokens: { access: "a", refresh: "r" },
     notifier: options.notifier,
     picker: options.picker,
+    location: options.location,
     extraRoutes: options.extraRoutes,
     route: options.route,
     initialUrl: options.initialUrl,
