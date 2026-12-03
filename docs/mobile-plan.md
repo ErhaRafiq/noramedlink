@@ -31,7 +31,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 | 7 | Symptoms, safety, home visits | Symptom checker with the 1122 notice, home visit request with the gate checklist, location, doctor choice or matching, live status and cancel (the medicine-safety check moved to phase 8: its endpoint is for doctors) | Red-flag input never shows a booking; a home visit runs from request to closed | Done |
 | 8 | Doctor app | Doctor home with appointments and the meeting link, open a patient's record with the one-time code, record view, medication check and prescriptions, home-visit offers and visits, weekly hours; the patient side of the code and prescriptions | A doctor sees nothing without a valid code; every doctor flow from the website works (the AI clinical summary is left to the website) | Done |
 | 9 | Notifications | In-app list with read, read all, remove and filter; the bell with the unread count; push notifications through the Expo push service with generic lock-screen text; tapping one opens the right screen. Backend: a device-registration endpoint and a push worker on the existing `notification_tokens` table (no migration was needed) | A push arrives for a booking, a move and a reminder, and opens the right screen | Done in code; the push arriving on a phone needs the device test |
-| 10 | Hardening | Security review (storage, logging, screenshots of sensitive screens, certificate and TLS checks), performance (lists, images, startup), accessibility (text size, screen reader, contrast), offline cache for the record, crash reporting, automated tests (unit, component, end-to-end) | All automated tests pass; no sensitive data in logs; start-up and list scrolling measured and recorded | Not started |
+| 10 | Hardening | Security review (storage, logging, screenshots of sensitive screens, certificate and TLS checks), performance (lists, images, startup), accessibility (text size, screen reader, contrast), offline cache for the record, crash reporting, automated tests (unit, component, end-to-end) | All automated tests pass; no sensitive data in logs; start-up and list scrolling measured and recorded | Done in code; start-up time and the screen-reader walk-through need a phone |
 | 11 | Release | EAS builds (Android APK for the committee, iOS if the account allows), icons, splash, store texts, privacy policy, over-the-air update channel, user guide, SRS and docs updated | A fresh install of the preview build runs the full demo script | Not started |
 
 ## What needs you
@@ -186,4 +186,13 @@ A phase is finished only when every exit check passes. The next phase does not s
   development build; Expo Go cannot receive remote pushes on Android. On the server set `PUSH_ENABLED=1`.
 - **Not verified on a device:** a push arriving, its text on the lock screen, a tap opening the screen, the permission prompt,
   and the Android channel. Expo's delivery receipts are not checked (an accepted push is treated as sent).
+
+## Notes from phase 10
+
+The full review, with what was changed and what was measured, is `docs/mobile-hardening.md`. In short: a production build
+now refuses `http://`; links from outside are opened only when they are safe `https` addresses; 18 screens block screenshots;
+the app writes nothing to the console in a release build; an error shows a calm page and goes to one place; the theme passes
+WCAG AA (four failures found and fixed); every control on 13 main screens has a name; assets fell from 11 MB to 2.4 MB;
+long lists draw 20 at a time; and a patient's own record can be read offline from a private, short-lived copy that is deleted on
+sign-out. Not done on purpose: certificate pinning, and an outside crash service (both are the team's decision).
 

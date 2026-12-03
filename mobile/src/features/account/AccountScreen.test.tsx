@@ -2,6 +2,7 @@ import { fireEvent, screen, userEvent, waitFor } from "@testing-library/react-na
 
 import { confirmDialogs } from "@/features/health/screens/screen-test-helpers";
 import { fakePush } from "@/features/notifications/push";
+import { memoryCacheStore, setCacheStore } from "@/lib/offline-cache";
 import { fakeBiometrics } from "@/lib/biometrics";
 import { fakeBackend, renderScreen, USER, WhenSignedIn } from "@/test-utils";
 import { AccountScreen } from "./AccountScreen";
@@ -61,14 +62,17 @@ describe("AccountScreen", () => {
     expect(screen.getByLabelText("Unlock with fingerprint or face").props.value).toBe(false);
   });
 
-  it("stops push notifications to this phone when the person signs out, then signs out", async () => {
+  it("stops push notifications and deletes the offline copy of the record when the person signs out", async () => {
     const spy = confirmDialogs();
     const push = fakePush();
     const api = backend();
+    const saved = memoryCacheStore('{"saved":"record copy"}');
+    setCacheStore(saved);
     await renderScreen(Account, api, { tokens: stored, push });
     await userEvent.setup().press(await screen.findByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(push.calls).toContain("release"));
     await waitFor(() => expect(api.calls.some((c) => c.path === "/auth/logout")).toBe(true));
+    await waitFor(() => expect(saved.text).toBeNull()); // the offline copy of the record goes too
     spy.mockRestore();
   });
 });

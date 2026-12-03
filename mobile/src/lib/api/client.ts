@@ -1,3 +1,4 @@
+import { devWarn } from "../log";
 import { ApiError, errorFromResponse, networkError } from "./errors";
 import type { TokenStore, Tokens } from "./token-store";
 import type { TokenResponse, User } from "../types";
@@ -179,8 +180,7 @@ export class ApiClient {
       });
     } catch (error) {
       if (outside?.aborted) throw error; // the caller cancelled: not a failure to report
-      if (__DEV__ && !timedOut)
-        console.warn(`[api] ${method} ${path} did not complete:`, error instanceof Error ? error.message : error); // no tokens or bodies
+      if (!timedOut) devWarn(`[api] ${method} ${path} did not complete`); // no tokens, bodies or error text
       throw networkError(timedOut);
     } finally {
       clearTimeout(timer);

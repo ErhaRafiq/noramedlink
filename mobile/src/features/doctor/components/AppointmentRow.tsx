@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert as NativeAlert, Linking, StyleSheet, View } from "react-native";
+import { Alert as NativeAlert, StyleSheet, View } from "react-native";
 
 import { Alert, Badge, Button, Card, Input, Text } from "@/components/ui";
 import { Spacing } from "@/constants/theme";
 import { modeLabel, paymentStatus, statusLabel } from "@/features/care/logic";
 import { whenText } from "@/features/care/time";
+import { openWebUrl } from "@/lib/safe-url";
 import { errorText } from "@/lib/errors-text";
 import { useApi } from "@/session/session";
 import { doctorApi } from "../api";
@@ -80,7 +81,7 @@ export function AppointmentRow({ appointment: a }: { appointment: OverviewAppoin
                   title="Open link"
                   variant="secondary"
                   fullWidth={false}
-                  onPress={() => void Linking.openURL(a.meetingUrl!)}
+                  onPress={() => void openWebUrl(a.meetingUrl)}
                 />
                 <Button title="Change link" variant="ghost" fullWidth={false} onPress={() => setEditing(true)} />
               </View>

@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
+import { Sensitive } from "@/components/Sensitive";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -23,13 +24,23 @@ type Props = {
   edges?: Edge[];
   /** Centre the content vertically (sign-in, empty pages). */
   center?: boolean;
+  /** Shows health or contact information: screenshots and screen recordings are blocked while it is open. */
+  sensitive?: boolean;
 };
 
-export function Screen({ children, scroll = true, refresh, edges = ["top", "left", "right"], center = false }: Props) {
+export function Screen({
+  children,
+  scroll = true,
+  refresh,
+  edges = ["top", "left", "right"],
+  center = false,
+  sensitive = false,
+}: Props) {
   const colors = useTheme();
   const content = [styles.content, center && styles.center];
   return (
     <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: colors.background }]}>
+      {sensitive ? <Sensitive /> : null}
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {scroll ? (
           <ScrollView

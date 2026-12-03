@@ -16,7 +16,7 @@ export function PrescriptionsScreen() {
   const pull = usePullRefresh(() => list.refetch());
   const items = list.data?.items ?? [];
   return (
-    <Screen edges={["left", "right"]} refresh={pull}>
+    <Screen sensitive edges={["left", "right"]} refresh={pull}>
       {list.isPending ? (
         <Skeleton height={120} />
       ) : list.isError ? (

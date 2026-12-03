@@ -84,7 +84,7 @@ export function HomeScreen() {
   }
 
   return (
-    <Screen refresh={{ refreshing, onRefresh: refresh }}>
+    <Screen sensitive refresh={{ refreshing, onRefresh: refresh }}>
       <Text variant="heading" accessibilityRole="header">{`Hello, ${firstName(user.full_name)}`}</Text>
       <NotificationsBell />
       <EmailVerifyNotice />

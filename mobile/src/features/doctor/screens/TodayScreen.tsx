@@ -20,7 +20,7 @@ export function TodayScreen() {
   const { upcoming, earlier } = splitAppointments(data?.appointments ?? []);
 
   return (
-    <Screen refresh={pull}>
+    <Screen sensitive refresh={pull}>
       <Text variant="heading" accessibilityRole="header">
         {data ? `Welcome, ${data.doctor.name}` : "Today"}
       </Text>

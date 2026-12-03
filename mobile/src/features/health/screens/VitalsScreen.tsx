@@ -26,7 +26,7 @@ import {
 export function VitalsScreen() {
   const query = useVitals();
   return (
-    <Screen edges={["left", "right"]}>
+    <Screen sensitive edges={["left", "right"]}>
       <Text variant="small" tone="textMuted">
         Your own readings. The app shows them and their trend; it does not tell you whether a reading is healthy. Ask
         your doctor.

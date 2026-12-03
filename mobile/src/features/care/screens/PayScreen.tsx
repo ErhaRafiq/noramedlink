@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 
 import { Alert, Button, Card, Screen, Text } from "@/components/ui";
+import { isSafeWebUrl } from "@/lib/safe-url";
 import { errorText } from "@/lib/errors-text";
 import { useApi } from "@/session/session";
 import { careApi } from "../api";
@@ -29,6 +30,8 @@ export function PayScreen() {
   const pay = useMutation({
     mutationFn: async () => {
       const checkout = await careApi.checkout(api, Number(appointmentId));
+      // Stripe's page is always https; anything else is not a payment page and is never opened
+      if (!isSafeWebUrl(checkout.checkout_url)) throw new Error("The payment page address was not valid.");
       await WebBrowser.openBrowserAsync(checkout.checkout_url);
       return waitForPayment(() => careApi.payment(api, checkout.payment.id));
     },

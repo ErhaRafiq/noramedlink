@@ -63,7 +63,7 @@ export function validateProfile(form: Form, today = new Date()): Partial<Record<
 export function ProfileScreen() {
   const query = useProfile();
   return (
-    <Screen edges={["left", "right"]}>
+    <Screen sensitive edges={["left", "right"]}>
       <Async query={query}>{(profile) => <ProfileForm profile={profile} />}</Async>
     </Screen>
   );

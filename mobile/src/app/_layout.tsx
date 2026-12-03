@@ -1,4 +1,8 @@
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, useFonts } from "@expo-google-fonts/inter";
+import { useFonts } from "expo-font";
+// The three weights the app uses, loaded one by one: importing from the package root would bundle all 18 Inter files (6 MB).
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -7,14 +11,17 @@ import { useEffect, useState } from "react";
 import { useColorScheme, View } from "react-native";
 
 import { ConfigErrorScreen } from "@/components/feedback/StatusScreens";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Gate } from "@/components/Gate";
 import { OfflineBanner } from "@/components/ui";
 import { envResult } from "@/config/env";
 import { Colors } from "@/constants/theme";
+import { installGlobalErrorHandler } from "@/lib/report-error";
 import { createQueryClient, wireQueryManagers } from "@/lib/query-client";
 import { SessionProvider } from "@/session/session";
 
 SplashScreen.preventAutoHideAsync();
+installGlobalErrorHandler();
 
 export default function RootLayout() {
   const dark = useColorScheme() === "dark";
@@ -52,7 +59,9 @@ export default function RootLayout() {
           <SessionProvider>
             <View style={{ flex: 1, backgroundColor: palette.background }}>
               <OfflineBanner />
-              <Gate />
+              <ErrorBoundary>
+                <Gate />
+              </ErrorBoundary>
             </View>
           </SessionProvider>
         </QueryClientProvider>

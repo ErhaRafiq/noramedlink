@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert as NativeAlert, Linking, StyleSheet, View } from "react-native";
+import { Alert as NativeAlert, StyleSheet, View } from "react-native";
 
 import { Alert, Badge, Button, Card, EmptyState, Screen, Skeleton, Text } from "@/components/ui";
 import { Spacing } from "@/constants/theme";
+import { openWebUrl } from "@/lib/safe-url";
+import { useShowMore } from "@/hooks/use-show-more";
 import { errorText } from "@/lib/errors-text";
 import { useApi } from "@/session/session";
 import { careApi } from "../api";
@@ -29,6 +31,7 @@ export function MyAppointmentsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const items = list.items;
   const { upcoming, past } = groupAppointments(items);
+  const earlier = useShowMore(past.length, "earlier");
 
   async function refresh() {
     setRefreshing(true);
@@ -58,7 +61,14 @@ export function MyAppointmentsScreen() {
       ) : (
         <>
           <Section title="Upcoming" empty="No upcoming appointments." items={upcoming} />
-          <Section title="Earlier" empty="" items={past} />
+          <Section title="Earlier" empty="" items={past.slice(0, earlier.count)} />
+          {earlier.hasMore ? (
+            <Button
+              title={`Show earlier appointments (${earlier.remaining} more)`}
+              variant="secondary"
+              onPress={earlier.showMore}
+            />
+          ) : null}
           {list.hasNextPage ? (
             <Button
               title="Show more"
@@ -124,7 +134,7 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
   async function openLink() {
     setJoinProblem(null);
     try {
-      await Linking.openURL(appointment.meeting_url!);
+      if (!(await openWebUrl(appointment.meeting_url))) throw new Error("not a web link");
     } catch {
       setJoinProblem("The meeting link could not be opened. Ask the doctor for another one.");
     }

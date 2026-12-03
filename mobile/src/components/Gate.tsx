@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { LoadingScreen, UnavailableScreen } from "@/components/feedback/StatusScreens";
 import { LockScreen } from "@/features/auth/LockScreen";
+import { OfflineCacheSync } from "@/components/OfflineCacheSync";
 import { PushRouter } from "@/features/notifications/PushRouter";
 import { useSession } from "@/session/session";
 
@@ -19,6 +20,7 @@ export function Gate() {
   return (
     <>
       {role === "patient" || role === "doctor" ? <PushRouter /> : null}
+      {role === "patient" ? <OfflineCacheSync /> : null}
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="verify-email" />

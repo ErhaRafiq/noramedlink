@@ -20,7 +20,7 @@ export function BodyScreen() {
   const profile = useProfile();
   const female = profile.data?.patient?.gender?.toLowerCase() === "female";
   return (
-    <Screen edges={["left", "right"]}>
+    <Screen sensitive edges={["left", "right"]}>
       <Async query={summary}>{(data) => <BmiCard summary={data} />}</Async>
       {female && profile.data?.patient?.pregnancy ? <PregnancyCard state={profile.data.patient.pregnancy} /> : null}
       <AddMeasurement />

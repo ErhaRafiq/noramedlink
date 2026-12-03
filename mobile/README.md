@@ -133,6 +133,12 @@ on or off for the phone. A push says only that something happened; tapping it op
 development build linked to the Expo project (`eas init`) and `PUSH_ENABLED=1` on the server; see `docs/mobile-plan.md`,
 notes from phase 9.
 
+## Security, speed and accessibility
+
+Reviewed in phase 10: `docs/mobile-hardening.md` lists what was checked, what was changed and the measured numbers. Short
+version: https only in production, safe links only, no screenshots of health screens, nothing in the device log, an offline
+copy of the patient's own record that is deleted on sign-out.
+
 ## Rules that carry over from the website
 
 Every medical feature is advisory and never a diagnosis; the medicine check never reads family history; red-flag

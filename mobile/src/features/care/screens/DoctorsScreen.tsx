@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Alert, Button, Chip, EmptyState, Input, Screen, Skeleton, Text } from "@/components/ui";
 import { Spacing } from "@/constants/theme";
 import { useDebounced } from "@/hooks/use-debounced";
+import { useShowMore } from "@/hooks/use-show-more";
 import { errorText } from "@/lib/errors-text";
 import { DoctorCard } from "../components/DoctorCard";
 import { EMPTY_FILTERS, isFiltered, MODE_LABEL, SORTS } from "../logic";
@@ -61,6 +62,7 @@ export function DoctorsScreen() {
   }
 
   const doctors = list.data ?? [];
+  const more = useShowMore(doctors.length, JSON.stringify(filters));
 
   return (
     <Screen>
@@ -242,9 +244,17 @@ export function DoctorsScreen() {
             tone="textMuted"
             accessibilityLiveRegion="polite"
           >{`${doctors.length} doctor${doctors.length === 1 ? "" : "s"}${filtered ? " found" : ""}`}</Text>
-          {doctors.map((doctor) => (
+          {doctors.slice(0, more.count).map((doctor) => (
             <DoctorCard key={doctor.id} doctor={doctor} />
           ))}
+          {more.hasMore ? (
+            <Button
+              title={`Show more (${more.remaining} left)`}
+              variant="secondary"
+              fullWidth={false}
+              onPress={more.showMore}
+            />
+          ) : null}
           {filtered ? <Button title="Clear filters" variant="ghost" fullWidth={false} onPress={clear} /> : null}
         </View>
       )}

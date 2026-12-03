@@ -44,7 +44,7 @@ export function PatientsScreen() {
 
   const patients = overview.data?.patients ?? [];
   return (
-    <Screen refresh={pull}>
+    <Screen sensitive refresh={pull}>
       <Text variant="heading" accessibilityRole="header">
         Patients
       </Text>

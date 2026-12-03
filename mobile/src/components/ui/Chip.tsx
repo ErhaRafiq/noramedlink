@@ -30,7 +30,7 @@ export function Chip({ label, selected = false, onPress }: { label: string; sele
 
 const styles = StyleSheet.create({
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: Spacing.md,
     borderWidth: 1,
     borderRadius: Radius.pill,
