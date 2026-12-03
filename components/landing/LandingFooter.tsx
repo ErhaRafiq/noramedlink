@@ -20,6 +20,11 @@ export function LandingFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/privacy" className="hover:text-ink">
+                Privacy
+              </Link>
+            </li>
+            <li>
               <Link href="/doctors" className="hover:text-ink">
                 Find a doctor
               </Link>

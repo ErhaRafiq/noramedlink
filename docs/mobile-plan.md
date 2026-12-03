@@ -32,7 +32,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 | 8 | Doctor app | Doctor home with appointments and the meeting link, open a patient's record with the one-time code, record view, medication check and prescriptions, home-visit offers and visits, weekly hours; the patient side of the code and prescriptions | A doctor sees nothing without a valid code; every doctor flow from the website works (the AI clinical summary is left to the website) | Done |
 | 9 | Notifications | In-app list with read, read all, remove and filter; the bell with the unread count; push notifications through the Expo push service with generic lock-screen text; tapping one opens the right screen. Backend: a device-registration endpoint and a push worker on the existing `notification_tokens` table (no migration was needed) | A push arrives for a booking, a move and a reminder, and opens the right screen | Done in code; the push arriving on a phone needs the device test |
 | 10 | Hardening | Security review (storage, logging, screenshots of sensitive screens, certificate and TLS checks), performance (lists, images, startup), accessibility (text size, screen reader, contrast), offline cache for the record, crash reporting, automated tests (unit, component, end-to-end) | All automated tests pass; no sensitive data in logs; start-up and list scrolling measured and recorded | Done in code; start-up time and the screen-reader walk-through need a phone |
-| 11 | Release | EAS builds (Android APK for the committee, iOS if the account allows), icons, splash, store texts, privacy policy, over-the-air update channel, user guide, SRS and docs updated | A fresh install of the preview build runs the full demo script | Not started |
+| 11 | Release | EAS profiles, update channels, release preflight, store texts, privacy policy page, user guide, demo script, docs updated. The builds themselves need your Expo login | A fresh install of the preview build runs the full demo script | Prepared; the build and the device run need your accounts (`docs/mobile-release.md`) |
 
 ## What needs you
 
@@ -195,4 +195,20 @@ the app writes nothing to the console in a release build; an error shows a calm 
 WCAG AA (four failures found and fixed); every control on 13 main screens has a name; assets fell from 11 MB to 2.4 MB;
 long lists draw 20 at a time; and a patient's own record can be read offline from a private, short-lived copy that is deleted on
 sign-out. Not done on purpose: certificate pinning, and an outside crash service (both are the team's decision).
+
+## Notes from phase 11
+
+What can be done without the Expo account is done and tested: `npm run preflight` (9 of 14 items ready; the other five need
+you: the Expo project id, the hosted https server address, the privacy page's public address, Android push credentials, and the
+updates channel that follows from the project id), `expo-updates` with a `preview` and a `production` channel (off until the
+project id is set), the Firebase file hook for push, the website's `/privacy` page, store texts and data-safety answers,
+the user guide and the demo script. The exact commands, in order, are in `docs/mobile-release.md`.
+
+**Not possible from here and why:** an EAS build needs `eas login`; an install on a phone needs the build; iOS needs an
+Apple Developer account. The two measurements still owed from phase 10 (start-up time, a TalkBack walk through) are taken on
+the first preview build.
+
+**A real blocker for the public stores, not for the committee's APK:** Apple and Google require an in-app way to delete an
+account. The prototype has none, so the privacy policy says to ask the team. It is a backend feature that deletes data, so it
+was not built without asking.
 

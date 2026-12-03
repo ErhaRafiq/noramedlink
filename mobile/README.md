@@ -133,6 +133,12 @@ on or off for the phone. A push says only that something happened; tapping it op
 development build linked to the Expo project (`eas init`) and `PUSH_ENABLED=1` on the server; see `docs/mobile-plan.md`,
 notes from phase 9.
 
+## Release
+
+`npm run preflight` says what a store build still needs. The steps and commands are in `docs/mobile-release.md`; the store
+texts in `docs/mobile-store-listing.md`; the user guide in `docs/mobile-user-guide.md`; the demo script in
+`docs/mobile-demo-script.md`.
+
 ## Security, speed and accessibility
 
 Reviewed in phase 10: `docs/mobile-hardening.md` lists what was checked, what was changed and the measured numbers. Short

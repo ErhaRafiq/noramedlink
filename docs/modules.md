@@ -148,3 +148,22 @@ Dashboards exist for the patient, doctor and admin (see the brief).
 | Admin: payment confirmation | Removed on purpose | Only Stripe's signed webhook marks a payment paid (Module 8) |
 | Report explainer | A report in everyday words, and questions about it | Done | `services/report_explainer.py`, `GET /patient/reports/{id}/explanation`, `POST .../ask`, "Your report in simple words" on the report page: where each result sits against the usual range (gauge), what the test is, what higher or lower can be linked to (`lab_meanings.csv`), explain-more per result and an ask box. Fixed rules decide; an AI may only re-word behind number and banned-phrase guards; emergencies get 1122, treatment and diagnosis questions are refused. Questions are not stored. Machine-generated note on every answer |
 | Summarize a file | Read a photo, PDF or Word file for the Summarize page | Done | `POST /nlp/read-file` (`services/file_reader.py`), `components/summarize/FileReader.tsx`, `hooks/use-file-text.ts`: type, size and content checks, one OCR at a time, temporary file deleted, unsure numbers listed, HEIC accepted, any signed-in user, rate limited like AI calls |
+
+## Phone app (`mobile/`)
+
+An Expo (React Native) app for patients and doctors on the same server; administrators stay on the website. Built in eleven
+phases (`docs/mobile-plan.md`): foundation, core infrastructure, authentication, the patient record, reports, doctors and
+appointments with payments, symptoms and home visits, the doctor app, notifications, hardening, release.
+
+| Area | In the app | Notes |
+|---|---|---|
+| Account | Sign up (patient, doctor), sign in, e-mail confirmation by link, forgot password, optional fingerprint or face unlock | Same endpoints as the website |
+| Patient record | Health record, weight/height/BMI, blood pressure and sugar with charts, medicines with phone reminders, profile, prescriptions, one-time code for a doctor | The app shows values without a verdict |
+| Reports | Camera, gallery or files; summary and plain-words explanation; questions; original file; text correction | Offline copy never holds reports |
+| Doctors and money | Directory with server filters, booking, move, cancel, rate, join, Stripe Checkout in the browser (test mode), receipts | Needs one added endpoint: `GET /appointments/doctors/{id}` |
+| Safety | Symptom checker (red flag shows only 1122), home visits with the safety checklist, live status | |
+| Doctor | Appointments and meeting link, record by one-time code, medication check and prescriptions, home-visit offers and visits, weekly hours | The AI clinical summary stays on the website |
+| Notifications | List and bell, push through Expo with generic text, tap opens the screen | Needs `PUSH_ENABLED=1`; no new table (uses `notification_tokens`) |
+| Hardening | https only, safe links, no screenshots of health screens, no device logging, WCAG AA contrast, offline copy | `docs/mobile-hardening.md` |
+| Release | EAS profiles, preflight, store texts, privacy page, user guide, demo script | `docs/mobile-release.md` |
+
