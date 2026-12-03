@@ -146,3 +146,17 @@ export type PatientProfileInput = {
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
 };
+
+export type PatientPrescription = {
+  id: number;
+  doctor_name: string;
+  status: "confirmed" | "cancelled";
+  created_at: string;
+  items: {
+    medicine: string;
+    generic: string | null;
+    how_to_take: string;
+    duration: string | null;
+    instructions: string | null;
+  }[];
+};

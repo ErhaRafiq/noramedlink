@@ -29,7 +29,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 | 5 | Reports | Upload from camera, gallery or files, report list and search, plain-language explanation, validation status, report detail | A photographed report goes through OCR and appears with its summary; wrong file types and large files are refused clearly | Done |
 | 6 | Doctors and appointments | Doctor search and filters, doctor profile, slot booking, my appointments, move, cancel, rate, join an online visit, payments through Stripe Checkout in an in-app browser, receipts | Book, move, cancel and pay on a device end to end; the join window opens only 15 minutes before | Done |
 | 7 | Symptoms, safety, home visits | Symptom checker with the 1122 notice, home visit request with the gate checklist, location, doctor choice or matching, live status and cancel (the medicine-safety check moved to phase 8: its endpoint is for doctors) | Red-flag input never shows a booking; a home visit runs from request to closed | Done |
-| 8 | Doctor app | Doctor dashboard, appointments with the meeting link, unlock a patient's record with the one-time code, record view, prescriptions, workload, home-visit offers | A doctor sees nothing without a valid code; every doctor flow from the website works | Not started |
+| 8 | Doctor app | Doctor home with appointments and the meeting link, open a patient's record with the one-time code, record view, medication check and prescriptions, home-visit offers and visits, weekly hours; the patient side of the code and prescriptions | A doctor sees nothing without a valid code; every doctor flow from the website works (the AI clinical summary is left to the website) | Done |
 | 9 | Notifications | In-app list, push notifications (Expo push service), deep links into the right screen. Backend: one additive migration for device tokens | A push arrives for a booking, a move and a reminder, and opens the right screen | Not started |
 | 10 | Hardening | Security review (storage, logging, screenshots of sensitive screens, certificate and TLS checks), performance (lists, images, startup), accessibility (text size, screen reader, contrast), offline cache for the record, crash reporting, automated tests (unit, component, end-to-end) | All automated tests pass; no sensitive data in logs; start-up and list scrolling measured and recorded | Not started |
 | 11 | Release | EAS builds (Android APK for the committee, iOS if the account allows), icons, splash, store texts, privacy policy, over-the-air update channel, user guide, SRS and docs updated | A fresh install of the preview build runs the full demo script | Not started |
@@ -133,4 +133,32 @@ A phase is finished only when every exit check passes. The next phase does not s
   labelled "doctor's estimate", the steps reached and a countdown to the end of the offer window, and can be cancelled
   (after a confirmation) until the doctor arrives. Endings that are not a success say what happened in plain words.
 - **Not verified on a device.** Location permission prompts, the real GPS accuracy and the dialler opening for 1122.
+
+## Notes from phase 8
+
+- **Tabs for a doctor:** Today (appointments), Patients (the code box, records open now), Visits (home visits), Account
+  (with Weekly hours). Admin stays on the website.
+- **Nothing without a code.** A record opens only after the patient's one-time code is entered; the code works once. The
+  record screen asks the server every time, and when access has ended it shows only "Access has ended" and none of the
+  record. Readings are shown as written: the app does not judge them. Ending access needs a confirmation.
+- **The patient's side** (Health tab): "Share my record with a doctor" makes the code and counts down its life from the
+  moment it arrives; "My prescriptions" lists what doctors wrote, with a cancelled one marked cancelled.
+- **Medication check and prescribing.** Alerts show their severity, what to do, why (the record) and the source. "No rule
+  alerts" is never worded as safe, a medicine the knowledge does not contain is named, and the server's note is shown.
+  A high-risk alert needs a written reason of at least 20 characters. Any change after a check makes the check out of date
+  and hides Confirm until it is checked again. Alternatives can replace a medicine ("Use instead"). The FDA label text and
+  the per-factor score breakdown of the website are not in the app.
+- **Appointments.** The doctor's Today list is the website's overview (the 30 most recent, with the patient's name).
+  A doctor can mark an appointment completed, no-show or cancelled (cancel is confirmed) and set, change or remove the
+  meeting link of an online visit (it must start with https://; the patient sees it from 15 minutes before).
+- **Home visits (doctor).** Offers show no name, phone or address until accepted and refresh every 10 seconds with a
+  countdown. An accepted visit shows the contact, offers Call and Open in maps, and walks on the way (optional estimate),
+  arrived, finished, and a closing note that needs findings, advice and follow-up. "I cannot do this visit" asks for a
+  reason (before arriving the request goes to the next doctor). Emergency referral is confirmed. After a visit ends the
+  phone number and address are gone from the card. Settings: on or off, distance, base place (phone location or typed), fee.
+- **Weekly hours** use the same rules as the website (no overlap, at most four windows a day, a window at least one
+  appointment long) and say that times are clinic time.
+- **Not in the app:** the AI clinical summary (the website has it), editing a patient's record as a doctor, body-measurement
+  entry for a patient.
+- **Not verified on a device:** the phone location for the base place, Call and Open in maps, opening the meeting link.
 
