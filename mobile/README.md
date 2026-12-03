@@ -126,6 +126,13 @@ with the patient's one-time code, read it, write a prescription with the medicat
 visits, settings) and Account (with the weekly hours). The record closes when the code's time ends. See
 `docs/mobile-plan.md`, notes from phase 8.
 
+## Notifications
+
+The bell on Home, Today and Account opens the list (read, read all, remove, filter) and a card to switch push notifications
+on or off for the phone. A push says only that something happened; tapping it opens the right screen. Push needs a
+development build linked to the Expo project (`eas init`) and `PUSH_ENABLED=1` on the server; see `docs/mobile-plan.md`,
+notes from phase 9.
+
 ## Rules that carry over from the website
 
 Every medical feature is advisory and never a diagnosis; the medicine check never reads family history; red-flag

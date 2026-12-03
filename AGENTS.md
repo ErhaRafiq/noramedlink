@@ -279,7 +279,7 @@ A change is done only when all of these hold:
 
 ## 14. Ask before you
 
-- add a pharmacist role, another payment gateway or live (non-test) Stripe keys, or push notifications;
+- add a pharmacist role, another payment gateway or live (non-test) Stripe keys, or push notifications beyond the phone app's (approved in phase 9 of `docs/mobile-plan.md`: Expo push service, off unless `PUSH_ENABLED=1`, generic lock-screen text);
 - delete a page, a table, a column or any data;
 - change an approved decision recorded in `docs/claude-code-brief.md`;
 - use an external API not already in the project (and never the discontinued RxNav interaction API).

@@ -109,6 +109,7 @@ export function patientBackend(data: PatientData, extra?: ExtraRoutes) {
     const b = (body ?? {}) as Record<string, unknown>;
 
     if (path === "/auth/me") return ok({ ...USER });
+    if (path === "/notifications/unread-count") return ok({ unread: 0 }); // the bell, on screens that show it
     if (path === "/profile" && method === "GET") return ok(data.profile);
     if (path === "/profile/account") {
       data.profile.account = {

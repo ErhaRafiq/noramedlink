@@ -1,5 +1,7 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
 
+import { confirmDialogs } from "@/features/health/screens/screen-test-helpers";
+import { fakePush } from "@/features/notifications/push";
 import { fakeBiometrics } from "@/lib/biometrics";
 import { fakeBackend, renderScreen, USER, WhenSignedIn } from "@/test-utils";
 import { AccountScreen } from "./AccountScreen";
@@ -57,5 +59,16 @@ describe("AccountScreen", () => {
     await fireEvent(toggle, "valueChange", true);
     await waitFor(() => expect(screen.getByText(/could not be turned on/)).toBeTruthy());
     expect(screen.getByLabelText("Unlock with fingerprint or face").props.value).toBe(false);
+  });
+
+  it("stops push notifications to this phone when the person signs out, then signs out", async () => {
+    const spy = confirmDialogs();
+    const push = fakePush();
+    const api = backend();
+    await renderScreen(Account, api, { tokens: stored, push });
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(push.calls).toContain("release"));
+    await waitFor(() => expect(api.calls.some((c) => c.path === "/auth/logout")).toBe(true));
+    spy.mockRestore();
   });
 });

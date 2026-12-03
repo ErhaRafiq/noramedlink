@@ -42,7 +42,7 @@ from routers import (
     symptoms,
     vitals,
 )
-from services import email_outbox
+from services import email_outbox, push
 from services.home_visits import worker as home_visit_worker
 
 configure_logging()
@@ -76,6 +76,7 @@ async def lifespan(app: FastAPI):
     run_migrations()
     stop = asyncio.Event()
     worker = asyncio.create_task(email_outbox.run_worker(stop))  # sends the queued appointment emails and reminders
+    pushes = asyncio.create_task(push.run_worker(stop))  # taps the phone app on the shoulder for new notifications
     visits = asyncio.create_task(home_visit_worker.run(stop))  # ends home visit offers nobody answered in time
     warm = asyncio.create_task(asyncio.to_thread(_warm_up_models))  # local models: not a paid or outside service
     try:
@@ -84,6 +85,7 @@ async def lifespan(app: FastAPI):
         stop.set()
         worker.cancel()
         visits.cancel()
+        pushes.cancel()
         if warm:
             warm.cancel()
 

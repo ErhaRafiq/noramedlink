@@ -23,6 +23,7 @@ NO_EXTERNAL_KEYS = replace(
     paid_services_disabled=True,
     pmdc_lookup_enabled=False,
     resend_api_key="",
+    push_enabled=False,
 )
 
 
