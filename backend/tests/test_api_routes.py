@@ -18,6 +18,7 @@ PUBLIC = {
     "/health": "liveness check, no data",
     "/health/database": "up or down only, no address or credentials",
     "/appointments/doctors": "the public list of verified, active doctors",
+    "/appointments/doctors/{doctor_id}": "one verified doctor, the same public data as the list; 404 for anyone not approved",
     "/appointments/doctors/{doctor_id}/slots": "open times of a verified doctor; no patient data",
     "/appointments/doctors/{doctor_id}/reviews": "ratings of a verified doctor, without patient names",
     "/symptoms/check": "emergency advice must not wait behind a login; rate limited per IP, identity optional",

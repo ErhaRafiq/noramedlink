@@ -30,7 +30,7 @@ async function patient(label: string, stamp: number) {
   const api = new ApiClient({ baseUrl: url!, tokens: memoryTokenStore(null), fetchImpl: ownAddressFetch() });
   const values = {
     ...EMPTY_SIGNUP,
-    full_name: `Mobile ${label} Test`,
+    full_name: `phase0-test-Mobile ${label} Test`,
     email: `phase0-test-mobile${label}-${stamp}@example.com`,
     phone: `0${label === "reports" ? 6 : 7}${String(stamp).slice(-9)}`,
     password: "longenough1",

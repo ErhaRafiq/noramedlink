@@ -7,6 +7,7 @@ import { Badge, Card, Screen, Skeleton, Text } from "@/components/ui";
 import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { EmailVerifyNotice } from "@/features/auth/AccountNotices";
+import { NextAppointmentCard } from "@/features/care/components/NextAppointmentCard";
 import { HealthFlagsCard } from "@/features/reports/components/HealthFlagsCard";
 import { useUser } from "@/session/session";
 import { firstName, formatDay } from "../format";
@@ -122,6 +123,7 @@ export function HomeScreen() {
         </Pressable>
       </Card>
 
+      <NextAppointmentCard />
       <HealthFlagsCard compact />
 
       <View style={styles.grid}>

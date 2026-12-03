@@ -159,8 +159,8 @@ export async function renderScreen(
           </AppUnderTest>
         );
       },
-      [route]: Screen,
       ...options.extraRoutes,
+      [route]: Screen, // last, so the screen under test is never replaced by a stub with the same name
       "sign-in": function SignInStub() {
         return <Text>SIGN-IN-STUB</Text>;
       },

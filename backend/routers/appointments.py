@@ -327,6 +327,22 @@ def list_doctors(
     )
 
 
+def doctor_card(db: Session, doctor: User) -> AppointmentDoctorOut:
+    """One verified doctor as the directory shows them: real rating, fee and next open slot."""
+    ids = [doctor.id]
+    windows = scheduling.windows_of(db, ids, light=True)
+    availability = scheduling.directory_availability(db, ids, windows=windows)
+    return doctor_to_out(
+        doctor, booking.ratings_for(db, ids).get(doctor.id), availability.get(doctor.id), bool(windows[doctor.id])
+    )
+
+
+@router.get("/doctors/{doctor_id}", response_model=AppointmentDoctorOut)
+def get_doctor(doctor_id: int, db: Session = Depends(get_db)):
+    """One verified, active doctor (404 for anyone else, so an unapproved doctor cannot be found by id)."""
+    return doctor_card(db, get_verified_doctor(db, doctor_id))
+
+
 @router.get("/doctors/{doctor_id}/slots", response_model=SlotsOut)
 def doctor_slots(
     doctor_id: int,
