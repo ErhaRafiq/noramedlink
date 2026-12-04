@@ -1,0 +1,15 @@
+# Caddy gets and renews the HTTPS certificates by itself. Both names must already point at this server (DNS A records).
+{$WEB_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+# The mobile app calls the API directly, so it has its own address.
+{$API_DOMAIN} {
+	encode zstd gzip
+	# Reports are up to 10 MB; a little more for the form around them.
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy api:8000
+}
