@@ -17,7 +17,7 @@ RUN apt-get update \
 
 WORKDIR /app/backend
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install --default-timeout=120 --retries 5 -r requirements.txt
 
 COPY . .
 # Uploads and the OCR model cache live on named volumes; creating them here gives the volumes this owner.
