@@ -1,4 +1,4 @@
-# Nora MedLink on one VPS: Caddy (HTTPS) -> web (Next.js) -> api (FastAPI) -> db (PostgreSQL).
+# Nora MedLink on one VPS: Caddy (HTTPS) -> web (Next.js) -> api (FastAPI) -> database (Neon, or the optional local db container).
 # Lives in /opt/nora on the server. The deploy workflow copies this file there and runs deploy/remote-deploy.sh.
 # Settings and secrets: /opt/nora/.env (created by hand once, see docs/deployment.md). Never in git.
 # The image names and tag come from /opt/nora/.deploy.env, written by the deploy script.
@@ -40,22 +40,21 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://nora:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/noramedlink
+      # DATABASE_URL comes from .env: the Neon direct connection string, or the local container (profile "localdb").
       FRONTEND_ORIGIN: https://${WEB_DOMAIN}
       BIOBERT_ENABLED: "0"
     volumes:
       - uploads:/app/backend/uploads # patients' uploaded reports: back this up
       - models:/app/backend/models # OCR models, downloaded once on first start
-    depends_on:
-      db:
-        condition: service_healthy
 
+  # Only started with `--profile localdb` (a database on this server). With Neon this service is not used.
   db:
+    profiles: [localdb]
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: nora
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unused}
       POSTGRES_DB: noramedlink
     volumes:
       - pgdata:/var/lib/postgresql/data
