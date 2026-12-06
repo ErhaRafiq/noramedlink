@@ -95,6 +95,8 @@ class Settings:
     # PMDC register lookup (admin doctor verification). The same free public search the PMDC website uses.
     # Only the registration number is sent. Off in test runs (DISABLE_PAID_SERVICES) like every outside call.
     pmdc_lookup_enabled: bool = True
+    # Home visits only: when off, seeded demo doctors are not listed and never offered a request (SHOW_DEMO_DOCTORS=0).
+    show_demo_doctors: bool = True
     pmdc_lookup_url: str = "https://hospitals-inspections.pmdc.pk/api/DRC/GetData"
     pmdc_lookup_timeout: float = 10.0  # seconds
 
@@ -142,6 +144,7 @@ def load_settings() -> Settings:
         stripe_secret_key=env_str("STRIPE_SECRET_KEY", strip_quotes=True),
         stripe_webhook_secret=env_str("STRIPE_WEBHOOK_SECRET", strip_quotes=True),
         pmdc_lookup_enabled=env_bool("PMDC_LOOKUP_ENABLED", True),
+        show_demo_doctors=env_bool("SHOW_DEMO_DOCTORS", True),
         pmdc_lookup_url=env_str("PMDC_LOOKUP_URL", Settings.pmdc_lookup_url),
         resend_api_key=env_str("RESEND_API_KEY", strip_quotes=True),
         email_from=env_str("EMAIL_FROM", Settings.email_from),

@@ -9,7 +9,6 @@ import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { useLocationPicker } from "@/hooks/home-visits/use-location-picker";
 import type { useHomeVisitRequest } from "@/hooks/home-visits/use-home-visit-request";
 import type { HomeVisitCheck } from "@/lib/types";
-import { ClinicDirectory } from "./ClinicDirectory";
 import { DoctorChoices } from "./DoctorChoices";
 import { LocationPicker } from "./LocationPicker";
 import { SafetyChecklist, type Answers } from "./SafetyChecklist";
@@ -80,14 +79,9 @@ export function RequestForm({
   }
 
   if (request.choices) {
-    // After the safety questions have passed. The clinic list is separate from the registered doctors above it:
-    // unverified, not on Nora, never sent a request.
-    return (
-      <>
-        <DoctorChoices choices={request.choices} sending={request.pending === "send"} disabled={busy} onChoose={choose} onBack={request.clearChoices} />
-        <ClinicDirectory place={picker.place} />
-      </>
-    );
+    // After the safety questions have passed. The doctor choice has three sections; the real clinics in it are
+    // unverified, not on Nora, and can never be sent a request.
+    return <DoctorChoices choices={request.choices} place={picker.place} sending={request.pending === "send"} disabled={busy} onChoose={choose} onBack={request.clearChoices} />;
   }
 
   return (

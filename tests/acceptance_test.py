@@ -2409,6 +2409,7 @@ def run_tests() -> None:
 
     home_visit_checks()
     clinic_directory_checks()
+    demo_doctor_setting_checks()
 
 
 
@@ -2482,6 +2483,37 @@ def clinic_directory_checks() -> None:
     check("nothing was saved for that attempt", hv_count(patient) == 0)
     searched = call("POST", f"{HV}/doctors/search", tp, hv_check_body())
     check("the registered-doctor search never returns a listing", searched.status_code == 200 and f"{TEST_PREFIX}clinic" not in json.dumps(searched.json()))
+
+
+def demo_doctor_setting_checks() -> None:
+    """SHOW_DEMO_DOCTORS (home visits only): on, a demo doctor is listed (flagged is_demo) and can be chosen; off, it is
+    neither listed nor accepted as a choice. Run the backend and this suite with the same value of the setting."""
+    from config import settings as app_settings
+
+    on = app_settings.show_demo_doctors
+    print(f"\n[demo doctors] SHOW_DEMO_DOCTORS is {'on' if on else 'off'}")
+    demo = create_user("hv-demo-doctor", "DOCTOR")
+    real = create_user("hv-real-doctor", "DOCTOR")
+    for user in (demo, real):
+        hv_setup_doctor(user, HV_HOME)
+    with engine.begin() as conn:
+        conn.execute(text("update doctor_profiles set is_demo = true where user_id = :u"), {"u": demo})
+    patient = create_user("hv-demo-patient", "PATIENT")
+    tp = token_for(patient)
+    found = {d["doctor_id"]: d for d in call("POST", f"{HV}/doctors/search", tp, hv_check_body()).json().get("doctors", [])}
+    check("a registered doctor is listed, not flagged demo", real in found and found[real]["is_demo"] is False)
+    if on:
+        check("setting on: the demo doctor is listed and flagged is_demo", demo in found and found[demo]["is_demo"] is True)
+        chosen = call("POST", f"{HV}/requests", tp, hv_body(mode="choose", doctor_id=demo))
+        check("setting on: a demo doctor can be chosen", chosen.status_code == 201, f"got {chosen.status_code}")
+    else:
+        check("setting off: the demo doctor is not listed", demo not in found)
+        chosen = call("POST", f"{HV}/requests", tp, hv_body(mode="choose", doctor_id=demo))
+        check("setting off: a demo doctor cannot be chosen -> 422", chosen.status_code == 422, f"got {chosen.status_code}")
+        check("setting off: nothing was saved", hv_count(patient) == 0)
+        auto = call("POST", f"{HV}/requests", tp, hv_body(mode="auto"))
+        offers = scalar("select count(*) from home_visit_offers where doctor_id = :d", d=demo)
+        check("setting off: automatic matching never offers a request to the demo doctor", auto.status_code == 201 and offers == 0, f"offers {offers}")
 
 
 # --------------------------------------------------------------------------- home visits (Module 6)

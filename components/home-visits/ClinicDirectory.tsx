@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useId } from "react";
 import { ExternalLink, MapPin, Phone, Star } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
@@ -26,26 +28,58 @@ export function telLink(phone: string) {
 const dateLabel = (iso: string | null) =>
   iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
 
+/** What the disabled button says. These listings have no account here, so nothing can be sent to them. */
+export const NOT_CONNECTED_LABEL = "Not available: not connected with Nora MedLink yet";
+
 /**
- * "Real clinics & doctors near you": public Google Maps listings, nearest first, with a specialty filter. They are
- * unverified and not on Nora, so this list has no PMDC badge and no way to send a request: the patient is told to
- * call them directly. Pass the patient's place, or leave it out and the list asks for it.
+ * Real clinics and doctors from public Google Maps listings, nearest first, with a specialty filter. They are
+ * unverified and not on Nora: no PMDC badge, and no way to send a request (the button is disabled and calls nothing).
+ * `variant="section"` is the middle section of the doctor choice; `"standalone"` (the default) is the list shown after
+ * "no doctor found". Pass the patient's place, or leave it out and the list asks for it.
  */
-export function ClinicDirectory({ place, intro }: { place?: HomeVisitPlace | null; intro?: string }) {
+export function ClinicDirectory({
+  place,
+  intro,
+  variant = "standalone",
+}: {
+  place?: HomeVisitPlace | null;
+  intro?: string;
+  variant?: "section" | "standalone";
+}) {
   const picker = useLocationPicker();
   const where = place ?? picker.place;
   const list = useClinicDirectory(where);
+  const titleId = useId();
+  const inChoice = variant === "section";
 
   return (
-    <section aria-labelledby="clinics-title" className="mt-6 rounded-card border border-amber-200 bg-amber-50/40 p-5 sm:p-6">
-      <h3 id="clinics-title" className="text-base font-semibold text-ink">
-        Real clinics &amp; doctors near you{" "}
-        <span className="block text-sm font-medium text-ink-muted sm:inline">(unverified, not on Nora, call them directly)</span>
+    <section aria-labelledby={titleId} className="mt-6 rounded-card border border-amber-200 bg-amber-50/40 p-5 sm:p-6">
+      <h3 id={titleId} className="text-base font-semibold text-ink">
+        {inChoice ? (
+          "Not available yet (not connected with Nora MedLink)"
+        ) : (
+          <>
+            Real clinics &amp; doctors near you{" "}
+            <span className="block text-sm font-medium text-ink-muted sm:inline">(unverified, not on Nora, call them directly)</span>
+          </>
+        )}
       </h3>
+      {inChoice ? (
+        <p className="mt-1 text-sm text-ink-muted">
+          Real clinics and doctors from Google Maps (unverified, not on Nora). They have not joined Nora MedLink, so a request
+          cannot be sent to them. Call them directly.
+        </p>
+      ) : null}
       {intro ? <p className="mt-2 text-sm text-ink-muted">{intro}</p> : null}
       <p className="mt-2 text-xs leading-5 text-ink-muted">
         {list.meta?.notice ??
           "These are public Google Maps listings. Nora has not checked them, they have not agreed to take requests here, and nothing on this list is sent to them."}
+      </p>
+      <p className="mt-2 text-xs text-ink-muted">
+        Are you a doctor?{" "}
+        <Link href="/signup?role=doctor" className="font-semibold text-brand-blue hover:underline">
+          Join Nora MedLink
+        </Link>
       </p>
 
       {!where ? (
@@ -95,6 +129,15 @@ export function ClinicDirectory({ place, intro }: { place?: HomeVisitPlace | nul
                       ? `Google rating ${clinic.google_rating.toFixed(1)} (${clinic.google_review_count.toLocaleString("en-PK")} ${clinic.google_review_count === 1 ? "review" : "reviews"})`
                       : "No Google rating"}
                   </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled
+                    aria-disabled="true"
+                    className="mt-3 h-auto w-full !whitespace-normal bg-slate-100 text-left text-slate-500 sm:w-auto"
+                  >
+                    {NOT_CONNECTED_LABEL}
+                  </Button>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     {clinic.phone ? (
                       <a href={telLink(clinic.phone)} className="secondary-button inline-flex min-h-[36px] items-center gap-2 px-3 text-xs">

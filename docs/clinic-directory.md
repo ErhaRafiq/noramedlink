@@ -3,6 +3,20 @@
 Real Islamabad clinics and doctors, from Google Maps listings collected for the supervisor, shown on the home-visit
 screen as a **separate list**: "Real clinics & doctors near you (unverified, not on Nora, call them directly)".
 
+## What the patient sees (doctor choice, "I will choose a doctor")
+One list, three sections, in this order:
+1. **Available on Nora MedLink**: registered, admin-approved doctors with home visits on (the PMDC badge shows only when true),
+   with the working "Send request" button.
+2. **Not available yet (not connected with Nora MedLink)**: the real listings, nearest first, with the specialty filter. Each
+   has a greyed-out, disabled button "Not available: not connected with Nora MedLink yet" that calls nothing, plus Call
+   (if there is a phone), Open in Google Maps, the "Unverified" and "Google rating" labels, and "Are you a doctor? Join Nora
+   MedLink" (`/signup?role=doctor`). Never a PMDC badge.
+3. **Demo doctors (test accounts)**: the seeded demo doctors, labelled, at the bottom.
+
+`SHOW_DEMO_DOCTORS` (default 1) in the environment: set to 0 to hide section 3 **and** keep demo doctors out of automatic
+matching and out of the choice they can be sent (home visits only; the doctor directory and booking are unchanged). On the
+server: edit `/opt/nora/.env`, then `docker compose --env-file .env --env-file .deploy.env up -d api`.
+
 ## The rules (tested)
 - Own table `clinic_directory` (migration 0026), with no link to users, doctor profiles, requests or offers.
 - They can **never** be sent a home-visit request, are never matched, and **never** show a PMDC badge. The matching
