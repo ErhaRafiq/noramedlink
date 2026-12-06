@@ -7,21 +7,21 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from config import env_bool
-from config import settings as real_settings
+from config import Settings, env_bool
 from models import DoctorProfile, User
 from services.home_visits import repository
 
 
-def test_the_setting_is_on_by_default_and_reads_the_usual_off_words(monkeypatch):
+def test_the_setting_is_off_by_default_and_reads_the_usual_on_and_off_words(monkeypatch):
+    assert Settings().show_demo_doctors is False  # the dataclass default: demo doctors are hidden unless asked for
     monkeypatch.delenv("SHOW_DEMO_DOCTORS", raising=False)
-    assert env_bool("SHOW_DEMO_DOCTORS", True) is True
+    assert env_bool("SHOW_DEMO_DOCTORS", Settings.show_demo_doctors) is False
+    for on in ("1", "true", "yes", "on"):
+        monkeypatch.setenv("SHOW_DEMO_DOCTORS", on)
+        assert env_bool("SHOW_DEMO_DOCTORS", Settings.show_demo_doctors) is True
     for off in ("0", "false", "no", "off"):
         monkeypatch.setenv("SHOW_DEMO_DOCTORS", off)
-        assert env_bool("SHOW_DEMO_DOCTORS", True) is False
-    monkeypatch.setenv("SHOW_DEMO_DOCTORS", "1")
-    assert env_bool("SHOW_DEMO_DOCTORS", True) is True
-    assert real_settings.show_demo_doctors in (True, False)
+        assert env_bool("SHOW_DEMO_DOCTORS", Settings.show_demo_doctors) is False
 
 
 @pytest.fixture

@@ -13,9 +13,15 @@ One list, three sections, in this order:
    MedLink" (`/signup?role=doctor`). Never a PMDC badge.
 3. **Demo doctors (test accounts)**: the seeded demo doctors, labelled, at the bottom.
 
-`SHOW_DEMO_DOCTORS` (default 1) in the environment: set to 0 to hide section 3 **and** keep demo doctors out of automatic
-matching and out of the choice they can be sent (home visits only; the doctor directory and booking are unchanged). On the
+`SHOW_DEMO_DOCTORS` in the environment is **off by default**: demo doctors are hidden from section 3, kept out of automatic
+matching and cannot be chosen (home visits only; the doctor directory and booking are unchanged). Set it to 1 to show them for
+a demonstration. On the
 server: edit `/opt/nora/.env`, then `docker compose --env-file .env --env-file .deploy.env up -d api`.
+
+**Mobile app:** the same three sections on the request screen (`mobile/src/features/visits/components/ClinicList.tsx`). A doctor
+is chosen by tapping the card and then "Send request" at the bottom, as before. After "no doctor found" the clinic list
+shows on the home-visits screen and asks for the phone's location first. A patient who is signed in cannot open the
+doctor sign-up, so the mobile hint says to sign out and create a Doctor account.
 
 ## The rules (tested)
 - Own table `clinic_directory` (migration 0026), with no link to users, doctor profiles, requests or offers.

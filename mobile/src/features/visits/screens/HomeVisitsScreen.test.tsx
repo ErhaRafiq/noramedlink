@@ -1,12 +1,24 @@
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
 
 import { confirmDialogs } from "@/features/health/screens/screen-test-helpers";
+import { NOT_CONNECTED_LABEL } from "../components/ClinicList";
+import { fakeLocation } from "../location";
 import { aVisit, emptyVisits } from "../test-backend";
 import { openVisitScreen } from "./visit-test-helpers";
 import { HomeVisitsScreen } from "./HomeVisitsScreen";
 
-const open = (data = emptyVisits()) =>
-  openVisitScreen(HomeVisitsScreen, data, { route: "doctors/home-visits/index", initialUrl: "/doctors/home-visits" });
+const open = (
+  data = emptyVisits(),
+  location = fakeLocation({
+    kind: "found",
+    place: { latitude: 33.69, longitude: 73.06, accuracy_m: 40, source: "device" },
+  }),
+) =>
+  openVisitScreen(HomeVisitsScreen, data, {
+    route: "doctors/home-visits/index",
+    initialUrl: "/doctors/home-visits",
+    location,
+  });
 
 describe("HomeVisitsScreen", () => {
   it("puts the 1122 notice first and invites a request when there is none", async () => {
@@ -99,5 +111,49 @@ describe("HomeVisitsScreen", () => {
     data.failing = ["/home-visits"];
     await open(data);
     await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy());
+  });
+});
+
+describe("HomeVisitsScreen: real clinics after no doctor was found", () => {
+  const ended = () =>
+    aVisit({ status: "no_doctor_found", status_label: "No doctor found", ended_at: new Date().toISOString() });
+
+  it("offers the unverified clinics, sorted once the phone's location is shared, with disabled buttons", async () => {
+    const data = emptyVisits();
+    data.visits = [ended()];
+    const { clinicQueries } = await open(data);
+    const heading = await screen.findByRole("header", { name: /Real clinics & doctors near you/ });
+    expect(heading).toBeTruthy();
+    expect(screen.getByText(/No registered doctor could take your last request/)).toBeTruthy();
+    expect(clinicQueries).toHaveLength(0); // nothing is asked until there is a place
+    await userEvent.setup().press(screen.getByRole("button", { name: "Use my location to sort by distance" }));
+    expect(await screen.findByText("Nearest Clinic")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: NOT_CONNECTED_LABEL })).toHaveLength(3);
+    expect(screen.queryByText(/PMDC/)).toBeNull();
+  });
+
+  it("explains a refused location and shows no clinics", async () => {
+    const data = emptyVisits();
+    data.visits = [ended()];
+    const { clinicQueries } = await open(data, fakeLocation({ kind: "denied" }));
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Use my location to sort by distance" }));
+    expect(await screen.findByText(/Location permission was refused/)).toBeTruthy();
+    expect(clinicQueries).toHaveLength(0);
+  });
+
+  it("does not show the clinics beside a live request or when there is no earlier request", async () => {
+    const live = emptyVisits();
+    live.visits = [aVisit()];
+    await open(live);
+    await waitFor(() => expect(screen.getByText("Waiting for a doctor to accept")).toBeTruthy());
+    expect(screen.queryByText(/Real clinics & doctors near you/)).toBeNull();
+  });
+
+  it("does not show the clinics when the last request ended another way", async () => {
+    const data = emptyVisits();
+    data.visits = [aVisit({ status: "cancelled", status_label: "Cancelled" })];
+    await open(data);
+    await waitFor(() => expect(screen.getByText("Ask for a home visit")).toBeTruthy());
+    expect(screen.queryByText(/Real clinics & doctors near you/)).toBeNull();
   });
 });

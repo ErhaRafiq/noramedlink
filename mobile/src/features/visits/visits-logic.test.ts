@@ -1,4 +1,14 @@
-import { canCancel, countdown, isLive, progress, validLatitude, validLongitude } from "./logic";
+import {
+  canCancel,
+  clinicMapsUrl,
+  collectedLabel,
+  countdown,
+  googleRatingLabel,
+  isLive,
+  progress,
+  validLatitude,
+  validLongitude,
+} from "./logic";
 import { aVisit } from "./test-backend";
 
 describe("home visit logic", () => {
@@ -29,5 +39,23 @@ describe("home visit logic", () => {
     expect(validLatitude("abc")).toBe(false);
     expect(validLongitude("-180")).toBe(true);
     expect(validLongitude("181")).toBe(false);
+  });
+});
+
+describe("clinic list helpers", () => {
+  it("builds the Google Maps address from the coordinates only", () => {
+    expect(clinicMapsUrl({ latitude: 33.7, longitude: 73.06 })).toBe(
+      "https://www.google.com/maps/search/?api=1&query=33.7,73.06",
+    );
+  });
+  it("labels the rating as Google's, with the review count", () => {
+    expect(googleRatingLabel({ google_rating: 4.6, google_review_count: 24 })).toBe("Google rating 4.6 (24 reviews)");
+    expect(googleRatingLabel({ google_rating: 5, google_review_count: 1 })).toBe("Google rating 5.0 (1 review)");
+    expect(googleRatingLabel({ google_rating: null, google_review_count: 0 })).toBe("No Google rating");
+  });
+  it("words the collection date without locale data", () => {
+    expect(collectedLabel("2026-12-06")).toBe("6 December 2026");
+    expect(collectedLabel(null)).toBe("");
+    expect(collectedLabel("soon")).toBe("");
   });
 });
