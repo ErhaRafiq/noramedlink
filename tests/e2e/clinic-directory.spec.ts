@@ -122,7 +122,7 @@ test.describe("one doctor choice with three sections (real listings are never se
     await expect(section.getByText("Source: Google Maps listing (unverified), collected 6 December 2026.")).toBeVisible();
   });
 
-  test("section b: nearest first, a specialty filter, and a link to doctor sign-up", async ({ page }) => {
+  test("section b: nearest first and a specialty filter", async ({ page }) => {
     await mockSearch(page);
     await fillAndSearch(page);
     const section = page.getByRole("region", { name: UNAVAILABLE });
@@ -139,10 +139,33 @@ test.describe("one doctor choice with three sections (real listings are never se
     await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
     const label = (await chips.nth(1).textContent())!.replace(/\s*\(\d+\)$/, "");
     for (const card of await section.getByRole("listitem").all()) await expect(card.getByText(label, { exact: true })).toBeVisible();
+  });
 
-    const join = section.getByRole("link", { name: "Join Nora MedLink" });
-    await expect(join).toHaveAttribute("href", "/signup?role=doctor");
-    await expect(section.getByText("Are you a doctor?")).toBeVisible();
+  test("'Are you a doctor?' asks first, then signs out and opens the doctor sign-up", async ({ page }) => {
+    await mockSearch(page);
+    await fillAndSearch(page);
+    const section = page.getByRole("region", { name: UNAVAILABLE });
+    await expect(section.getByText("Are you a doctor?")).toBeVisible({ timeout: 30_000 });
+    const join = section.getByRole("button", { name: "Sign out and join as a doctor" });
+
+    // Cancelling changes nothing: still on the page, still signed in.
+    await join.click();
+    const dialog = page.getByRole("dialog", { name: "Sign out to join as a doctor?" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/Anything you have typed in the request form will be lost/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/emergency/);
+    await expect(section).toBeVisible();
+
+    // Confirming signs out and lands on the doctor sign-up (a signed-in person would have been sent to a dashboard).
+    await join.click();
+    await dialog.getByRole("button", { name: "Sign out and continue" }).click();
+    await expect(page).toHaveURL(/\/signup\?role=doctor/, { timeout: 30_000 });
+    await page.waitForTimeout(2000);
+    await expect(page).toHaveURL(/\/signup\?role=doctor/);
+    await page.goto("/emergency");
+    await expect(page.getByText("Sign in to ask for a home visit")).toBeVisible({ timeout: 30_000 });
   });
 
   test("with no registered doctor nearby the sections after it still show", async ({ page }) => {

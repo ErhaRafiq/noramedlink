@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Alert as NativeAlert, Linking, StyleSheet, View } from "react-native";
 
 import { Alert, Badge, Button, Card, Chip, Skeleton, Text } from "@/components/ui";
 import { Spacing } from "@/constants/theme";
 import { errorText } from "@/lib/errors-text";
 import { dialLink, openWebUrl } from "@/lib/safe-url";
+import { useSession } from "@/session/session";
 import { clinicMapsUrl, collectedLabel, googleRatingLabel } from "../logic";
 import { useDeviceLocation } from "../location-context";
 import { useClinics } from "../queries";
@@ -32,6 +33,7 @@ export function ClinicList({
   variant?: "section" | "standalone";
 }) {
   const device = useDeviceLocation();
+  const { signOut } = useSession();
   const [own, setOwn] = useState<Place | null>(null);
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -77,9 +79,26 @@ export function ClinicList({
       <Text variant="small" tone="textMuted">
         {first?.notice ?? INTRO}
       </Text>
-      <Text variant="small" tone="textMuted">
-        Are you a doctor? To join Nora MedLink, sign out and create a Doctor account.
-      </Text>
+      <View style={styles.join}>
+        <Text variant="small" tone="textMuted">
+          Are you a doctor?
+        </Text>
+        <Button
+          title="Sign out and join as a doctor"
+          variant="ghost"
+          fullWidth={false}
+          onPress={() =>
+            NativeAlert.alert(
+              "Sign out to join as a doctor?",
+              "Doctor accounts are created from the sign-up screen, which needs you to be signed out of this patient account. After signing out, choose Create account, then Doctor. Anything you have typed in the request form will be lost.",
+              [
+                { text: "Stay here", style: "cancel" },
+                { text: "Sign out and continue", style: "destructive", onPress: () => void signOut() },
+              ],
+            )
+          }
+        />
+      </View>
 
       {!where ? (
         <View style={styles.group}>
@@ -194,4 +213,5 @@ const styles = StyleSheet.create({
   group: { gap: Spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
   badges: { flexDirection: "row", gap: Spacing.xs },
+  join: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.xs },
 });

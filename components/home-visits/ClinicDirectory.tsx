@@ -1,16 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { useId } from "react";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
 import { ExternalLink, MapPin, Phone, Star } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { useClinicDirectory } from "@/hooks/home-visits/use-clinic-directory";
 import { useLocationPicker } from "@/hooks/home-visits/use-location-picker";
+import { signOut } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import type { ClinicListing, HomeVisitPlace } from "@/lib/types";
 import { LocationPicker } from "./LocationPicker";
@@ -75,12 +77,7 @@ export function ClinicDirectory({
         {list.meta?.notice ??
           "These are public Google Maps listings. Nora has not checked them, they have not agreed to take requests here, and nothing on this list is sent to them."}
       </p>
-      <p className="mt-2 text-xs text-ink-muted">
-        Are you a doctor?{" "}
-        <Link href="/signup?role=doctor" className="font-semibold text-brand-blue hover:underline">
-          Join Nora MedLink
-        </Link>
-      </p>
+      <JoinAsDoctor />
 
       {!where ? (
         <div className="mt-4">
@@ -176,6 +173,43 @@ export function ClinicDirectory({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * "Are you a doctor?" The sign-up page is only for visitors who are signed out (a signed-in person is sent to their dashboard),
+ * so joining means signing out of this patient account first. The patient is asked before that happens, because a request
+ * being filled in on this page would be lost.
+ */
+function JoinAsDoctor() {
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  async function leave() {
+    setLeaving(true);
+    await signOut();
+    router.push("/signup?role=doctor");
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+      <span>Are you a doctor?</span>
+      <button type="button" onClick={() => setAsking(true)} className="font-semibold text-brand-blue hover:underline">
+        Sign out and join as a doctor
+      </button>
+      <ConfirmDialog
+        open={asking}
+        title="Sign out to join as a doctor?"
+        description="Doctor accounts are created from the sign-up page, which needs you to be signed out of this patient account. Anything you have typed in the request form will be lost."
+        confirmLabel="Sign out and continue"
+        pendingLabel="Signing out..."
+        pending={leaving}
+        tone="primary"
+        onConfirm={() => void leave()}
+        onCancel={() => setAsking(false)}
+      />
+    </div>
   );
 }
 

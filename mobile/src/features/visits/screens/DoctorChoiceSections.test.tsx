@@ -1,5 +1,7 @@
 import { screen, userEvent, waitFor, within } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Alert, Linking } from "react-native";
+
+import { confirmDialogs } from "@/features/health/screens/screen-test-helpers";
 
 import { fakeLocation, type DeviceLocation } from "../location";
 import { aChoice, aClinic, CHECKLIST, emptyVisits } from "../test-backend";
@@ -105,7 +107,7 @@ describe("the doctor choice: three sections", () => {
     expect(section.getAllByText("Google rating 4.6 (24 reviews)")).toHaveLength(2);
     expect(section.getByText("No Google rating")).toBeTruthy();
     expect(section.getByText(/Source: Google Maps listing \(unverified\), collected 6 December 2026\./)).toBeTruthy();
-    expect(section.getByText(/sign out and create a Doctor account/)).toBeTruthy();
+    expect(section.getByText("Are you a doctor?")).toBeTruthy();
   });
 
   it("lists listings nearest first, with Call only where there is a phone and a Google Maps link on each", async () => {
@@ -156,5 +158,37 @@ describe("the doctor choice: three sections", () => {
     expect(screen.queryByText(AVAILABLE)).toBeNull();
     expect(screen.queryByText(NOT_CONNECTED_LABEL)).toBeNull();
     expect(clinicQueries).toHaveLength(0);
+  });
+  it("asks before signing out to join as a doctor, and does nothing when the patient stays", async () => {
+    const data = emptyVisits();
+    data.choices = [];
+    const spy = jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.style === "cancel")?.onPress?.();
+    });
+    const { backend, user } = await reachChoices(data);
+    await screen.findByText("Nearest Clinic");
+    await user.press(
+      within(screen.getByTestId("clinic-section")).getByRole("button", { name: "Sign out and join as a doctor" }),
+    );
+    expect(spy).toHaveBeenCalledWith(
+      "Sign out to join as a doctor?",
+      expect.stringContaining("signed out of this patient account"),
+      expect.any(Array),
+    );
+    expect(backend.calls.some((c) => c.path === "/auth/logout")).toBe(false);
+    spy.mockRestore();
+  });
+
+  it("signs the patient out when they confirm", async () => {
+    const data = emptyVisits();
+    data.choices = [];
+    const spy = confirmDialogs();
+    const { backend, user } = await reachChoices(data);
+    await screen.findByText("Nearest Clinic");
+    await user.press(
+      within(screen.getByTestId("clinic-section")).getByRole("button", { name: "Sign out and join as a doctor" }),
+    );
+    await waitFor(() => expect(backend.calls.some((c) => c.path === "/auth/logout")).toBe(true));
+    spy.mockRestore();
   });
 });
