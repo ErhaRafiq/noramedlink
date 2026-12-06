@@ -358,6 +358,9 @@ def cleanup_test_users() -> None:
                 {"p": f"{TEST_PREFIX}%"},
             ).scalars()
         )
+        # Clinic-directory rows made by the checks (their key starts with the test marker); real imported rows stay.
+        if conn.execute(text("select to_regclass('public.clinic_directory')")).scalar():
+            conn.execute(text("delete from clinic_directory where listing_key like :p"), {"p": f"{TEST_PREFIX}%"})
         if not ids:
             return
         existing = set(
@@ -2405,7 +2408,80 @@ def run_tests() -> None:
     check("notifications need a token", call("GET", "/api/backend/notifications").status_code == 401)
 
     home_visit_checks()
+    clinic_directory_checks()
 
+
+
+# --------------------------------------------------------------------------- clinic directory (real listings)
+
+
+def clinic_directory_checks() -> None:
+    """The "real clinics near you" list: read-only, patients only, nearest first, never a PMDC badge or a request.
+    Three marked rows are placed around Gilgit (nearer to a Gilgit patient than any imported Islamabad listing), and
+    removed again by the cleanup. The imported real rows are never changed."""
+    print("\n[clinics] real clinics and doctors near the patient (unverified, not on Nora)")
+    if not scalar("select to_regclass('public.clinic_directory')"):
+        check("the clinic_directory table exists (migration 0026)", False)
+        return
+    marks = [("near", "dental", 35.9210, 74.3082), ("middle", "dental", 35.9300, 74.3200), ("far", "skin", 35.9600, 74.4000)]
+    with engine.begin() as conn:
+        for name, specialty, lat, lon in marks:
+            conn.execute(
+                text(
+                    "insert into clinic_directory (listing_key, title, category, specialty, address, phone, rating, review_count,"
+                    " latitude, longitude, source, collected_on) values (:k, :t, 'Dental clinic', :s, 'Test road, Gilgit',"
+                    " :ph, 4.5, 12, :la, :lo, 'Google Maps listing (unverified)', '2026-12-06')"
+                ),
+                {"k": f"{TEST_PREFIX}clinic-{name}", "t": f"{TEST_PREFIX}clinic {name}", "s": specialty,
+                 "ph": None if name == "far" else "+92 51 0000000", "la": lat, "lo": lon},
+            )
+    patient = create_user("clinic-patient", "PATIENT")
+    doctor = create_user("clinic-doctor", "DOCTOR")
+    admin = create_user("clinic-admin", "ADMIN")
+    tp, td, ta = token_for(patient), token_for(doctor), token_for(admin)
+    path = f"{HV}/clinics?latitude={HV_HOME[0]}&longitude={HV_HOME[1]}"
+
+    check("the list needs a sign-in -> 401", call("GET", path).status_code == 401)
+    check("a doctor cannot open it -> 403", call("GET", path, td).status_code == 403)
+    check("an admin cannot open it -> 403", call("GET", path, ta).status_code == 403)
+    check("it cannot be written to (POST) -> 405", call("POST", path, tp, {}).status_code == 405)
+    check("or deleted -> 405", call("DELETE", path, tp).status_code == 405)
+
+    page = call("GET", path + "&limit=3", tp)
+    body = page.json() if page.status_code == 200 else {}
+    names = [i["name"] for i in body.get("items", [])]
+    check("a patient gets the list", page.status_code == 200 and len(names) == 3, f"got {page.status_code} {names}")
+    check("it is nearest first", names == [f"{TEST_PREFIX}clinic near", f"{TEST_PREFIX}clinic middle", f"{TEST_PREFIX}clinic far"], str(names))
+    distances = [i["distance_km"] for i in body.get("items", [])]
+    check("the distances grow and are straight-line", distances == sorted(distances) and all(i["distance"].startswith("straight-line") for i in body["items"]))
+    first = body["items"][0]
+    check("a listing shows Google's rating and review count under their own names", first["google_rating"] == 4.5 and first["google_review_count"] == 12)
+    check("a listing with no phone shows none", body["items"][2]["phone"] is None and first["phone"] == "+92 51 0000000")
+    check("the page says what the source is and when it was collected", body["source"] == "Google Maps listing (unverified)" and body["collected_on"] is not None)
+    check("the notice says unverified, not on Nora, call directly", all(w in body["notice"].lower() for w in ("unverified", "not on nora", "call them directly")))
+    forbidden = ("pmdc", "verified", "doctor_id", "request", "offer", "fee", "booking", "appointment")
+    keys = set(first) | set(body)
+    check("no PMDC, verified, doctor, fee or request field is ever in the answer", not [k for k in keys if any(w in k for w in forbidden)], str(sorted(keys)))
+    check("the specialty groups are listed with counts", any(s["key"] == "dental" and s["count"] >= 2 for s in body["specialties"]))
+
+    skin = call("GET", path + "&specialty=skin&limit=100", tp).json()
+    check("the specialty filter keeps only that group", skin["total"] >= 1 and all(i["specialty"] == "skin" for i in skin["items"]) and f"{TEST_PREFIX}clinic far" in [i["name"] for i in skin["items"]])
+    dental = call("GET", path + "&specialty=dental&limit=100", tp).json()
+    check("the filter is nearest first too", [i["name"] for i in dental["items"][:2]] == [f"{TEST_PREFIX}clinic near", f"{TEST_PREFIX}clinic middle"])
+    second = call("GET", path + "&limit=1&offset=1", tp).json()
+    check("paging moves along the same sorted list", [i["name"] for i in second["items"]] == [f"{TEST_PREFIX}clinic middle"] and second["total"] == body["total"])
+
+    check("an unknown specialty -> 400", call("GET", path + "&specialty=cardio-wizard", tp).status_code == 400)
+    check("an impossible latitude -> 400", call("GET", f"{HV}/clinics?latitude=95&longitude=10", tp).status_code == 400)
+    check("a missing place -> 422", call("GET", f"{HV}/clinics", tp).status_code == 422)
+
+    # They can never be asked for a visit: the request flow only knows registered doctors.
+    listed = call("GET", path + "&limit=1", tp).json()["items"][0]["id"]
+    never = call("POST", f"{HV}/requests", tp, hv_body(mode="choose", doctor_id=listed))
+    check("a clinic's id cannot be used to send a request (it is not a doctor) -> 422", never.status_code == 422, f"got {never.status_code}")
+    check("nothing was saved for that attempt", hv_count(patient) == 0)
+    searched = call("POST", f"{HV}/doctors/search", tp, hv_check_body())
+    check("the registered-doctor search never returns a listing", searched.status_code == 200 and f"{TEST_PREFIX}clinic" not in json.dumps(searched.json()))
 
 
 # --------------------------------------------------------------------------- home visits (Module 6)

@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/ui/spinner";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { useMyHomeVisits } from "@/hooks/home-visits/use-my-home-visits";
 import { useStoredSession } from "@/hooks/use-stored-session";
+import { ClinicDirectory } from "./ClinicDirectory";
 import { RequestFlow } from "./RequestFlow";
 import { VisitHistory } from "./VisitHistory";
 import { VisitTracker } from "./VisitTracker";
@@ -69,7 +70,12 @@ function PatientHomeVisits() {
       {visits.active ? (
         <VisitTracker visit={visits.active} onCancel={() => void visits.cancel(visits.active!.id)} busy={visits.busy} error={visits.actionError} />
       ) : (
-        <RequestFlow onCreated={() => void visits.refresh()} />
+        <>
+          <RequestFlow onCreated={() => void visits.refresh()} />
+          {visits.items[0]?.status === "no_doctor_found" ? (
+            <ClinicDirectory intro="No registered doctor could take your last request. You can call one of these clinics directly, or send a new request above." />
+          ) : null}
+        </>
       )}
       <VisitHistory visits={past} legacy={visits.legacy} />
       <p className="mt-6 text-xs leading-5 text-ink-muted">

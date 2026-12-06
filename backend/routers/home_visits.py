@@ -6,7 +6,7 @@ services/home_visits (gate, matching, offers, state machine, workflow). Not for 
 coordinates are shown to nobody but the patient's own device, the matched doctor and, audited, an admin.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -15,6 +15,9 @@ from models import DoctorProfile, EmergencyBooking, HomeVisitRequest, User
 from pagination import Page, PageParams, page_params, paginate
 from rate_limit import HOME_VISIT_LIMIT, limiter
 from services import audit, clock
+from services.clinic_directory import search as clinic_search
+from services.clinic_directory.schemas import ClinicPage
+from services.clinic_directory.specialties import GROUPS as CLINIC_GROUPS
 from services.home_visits import gate, geo, repository, states, views, workflow
 from services.home_visits.geo import InvalidLocation
 from services.home_visits.matching import rank
@@ -101,6 +104,29 @@ def checklist(_: User = Depends(require_patient)):
 
 
 # --- patient --------------------------------------------------------------------------------------------
+
+
+@router.get("/clinics", response_model=ClinicPage)
+@limiter.limit(HOME_VISIT_LIMIT)
+def clinics_near_me(
+    request: Request,
+    latitude: float,
+    longitude: float,
+    specialty: str | None = Query(default=None, max_length=30),
+    page: PageParams = Depends(page_params),
+    _: User = Depends(require_patient),
+    db: Session = Depends(get_db),
+):
+    """Real clinics and doctors near the patient's place, nearest first. Public Google Maps listings that are
+    unverified and not on Nora: read-only, nothing here can be requested, matched or offered a visit. The place is
+    used for this answer only and is not saved."""
+    try:
+        latitude, longitude = geo.validate_coordinates(latitude, longitude)
+    except InvalidLocation as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if specialty is not None and specialty not in CLINIC_GROUPS:
+        raise HTTPException(status_code=400, detail="That specialty is not one of the groups in the list.")
+    return clinic_search.nearby(db, latitude, longitude, specialty, page.limit, page.offset)
 
 
 @router.post("/doctors/search", response_model=Outcome)
