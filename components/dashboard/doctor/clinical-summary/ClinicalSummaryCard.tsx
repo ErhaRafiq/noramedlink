@@ -23,7 +23,7 @@ export function ClinicalSummaryCard({ patientId, patientName }: { patientId: num
   const summary = useClinicalSummary(patientId);
   const current = summary.status?.summary ?? null;
   const shown = summary.viewing ?? current;
-  const busy = summary.phase === "loading" || summary.phase === "updating";
+  const busy = summary.phase === "loading" || summary.phase === "updating" || summary.aiPending;
 
   return (
     <section id="clinical-summary" className="min-w-0 scroll-mt-24 rounded-card border border-line bg-white p-5 shadow-card sm:p-6">
@@ -37,6 +37,7 @@ export function ClinicalSummaryCard({ patientId, patientName }: { patientId: num
           {summary.phase === "current" && <Badge tone="success">Up to date</Badge>}
           {summary.phase === "updating" && current && <Badge tone="info">Out of date, updating…</Badge>}
           {summary.phase === "update-failed" && <Badge tone="warning">Out of date</Badge>}
+          {summary.aiPending && <Badge tone="info">Summary is being written</Badge>}
           <Button
             variant="secondary"
             size="sm"

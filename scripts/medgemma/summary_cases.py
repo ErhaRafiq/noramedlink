@@ -15,10 +15,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
+from services.icse import medgemma_wording  # noqa: E402
 from services.icse.entities import extract_entities  # noqa: E402
 from services.icse.flags import printed_date  # noqa: E402
 from services.icse.summary import build_content  # noqa: E402
-from services.icse.wording import INSTRUCTIONS, facts  # noqa: E402
+from services.icse.wording import INSTRUCTIONS as INSTRUCTIONS_V1  # noqa: E402
+from services.icse.wording import facts  # noqa: E402
 
 TODAY = date(2026, 12, 1)  # fixed, so the facts (and so the benchmark) do not change from day to day
 
@@ -51,7 +53,8 @@ def load_cases() -> list[dict]:
                 "patient": folder.name,
                 "content": content,
                 "facts": text,
-                "instructions": INSTRUCTIONS,
+                "instructions": medgemma_wording.INSTRUCTIONS,  # what the app sends now (v2, with the example)
+                "instructions_v1": INSTRUCTIONS_V1,
                 "prompt": f"Facts:\n{text}",
             }
         )

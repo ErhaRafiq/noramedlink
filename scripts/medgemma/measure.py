@@ -30,11 +30,14 @@ sys.path.insert(0, str(ROOT / "scripts" / "medgemma"))
 
 from summary_cases import load_cases  # noqa: E402
 
+from services.icse import medgemma_wording as wording  # noqa: E402
+from services.medgemma_client import build_messages  # noqa: E402
+
 SERVER = ROOT / "backend" / "models" / "llama.cpp" / "bin" / "llama-server.exe"
 MODEL = ROOT / "backend" / "models" / "medgemma" / "medgemma-1.5-4b-it-Q4_K_M.gguf"
 RESULTS = ROOT / "scripts" / "medgemma" / "results"
 PORT = 8089
-MAX_TOKENS = 200  # the summary paragraph is at most 80 words, about 110 tokens
+MAX_TOKENS = 170  # the same limit and stop as the app (services/medgemma_client.py)
 
 
 def start(threads: int, context: int) -> tuple[subprocess.Popen, float]:
@@ -59,13 +62,11 @@ def start(threads: int, context: int) -> tuple[subprocess.Popen, float]:
 
 def write_summary(case: dict) -> dict:
     body = {
-        "messages": [
-            {"role": "system", "content": case["instructions"]},
-            {"role": "user", "content": case["prompt"]},
-        ],
+        "messages": build_messages(wording.PROMPT_V2.instructions, case["prompt"], wording.PROMPT_V2.examples),
         "temperature": 0,
         "seed": 7,
         "max_tokens": MAX_TOKENS,
+        "stop": ["\n\n"],
     }
     started = time.perf_counter()
     reply = httpx.post(f"http://127.0.0.1:{PORT}/v1/chat/completions", json=body, timeout=900).json()
@@ -87,7 +88,7 @@ def write_summary(case: dict) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--threads", type=int, default=4)
-    parser.add_argument("--context", type=int, default=4096)
+    parser.add_argument("--context", type=int, default=2048)
     parser.add_argument("--cases", default="3", help='"3" (shortest, middle, longest prompt) or "all"')
     args = parser.parse_args()
     if not MODEL.exists():
@@ -134,7 +135,7 @@ def main() -> None:
     totals = [r["total_s"] for r in runs]
     result["total_s_min_mean_max"] = [round(min(totals), 1), round(sum(totals) / len(totals), 1), round(max(totals), 1)]
     RESULTS.mkdir(exist_ok=True)
-    path = RESULTS / f"measure_laptop_t{args.threads}.json"
+    path = RESULTS / f"measure_laptop_t{args.threads}_c{args.context}.json"
     path.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(
         f"\nLoad {result['load_seconds']} s | memory after load {result['memory_after_load_gb']} GB | "

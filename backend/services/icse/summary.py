@@ -21,6 +21,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from services.entity_certainty import is_model_suggestion
 from services.icse.body import body_flags, body_section, missing_lines, text_lines
 from services.icse.flags import build_flags
 
@@ -45,7 +46,7 @@ def _conditions(sources: list[dict]) -> tuple[list[dict], list[dict]]:
     family: dict[str, dict] = {}
     for source in sources:
         for entity in source.get("entities") or []:
-            if entity.get("method") == "biobert":
+            if is_model_suggestion(entity):
                 continue  # a model suggestion is never presented as a finding
             target = None
             if entity.get("type") == "condition" and entity.get("negated") is False:
@@ -226,7 +227,11 @@ def build_content(
 
 def render_text(content: dict[str, Any]) -> str:
     """The summary as plain text, section by section (stored with each version)."""
-    lines = ["Key findings", content["key_findings"]["text"], ""]
+    key = content["key_findings"]
+    lines = ["Key findings", key["text"]]
+    if key.get("source") == "medgemma":
+        lines.append(key.get("ai", {}).get("label") or "AI-generated (MedGemma), not clinically validated")
+    lines.append("")
 
     def section(title: str, items: list[str], empty: str) -> None:
         lines.append(title)

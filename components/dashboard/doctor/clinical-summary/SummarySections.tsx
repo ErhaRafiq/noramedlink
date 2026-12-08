@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertOctagon, AlertTriangle, Info } from "lucide-react";
+import { AlertOctagon, AlertTriangle, Info, Loader2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
@@ -85,17 +85,33 @@ export function SummarySections({ content }: { content: ClinicalSummaryContent }
   const medicines = content.medications;
   const allergies = content.allergies;
   const ai = content.key_findings.source !== "rule_based";
+  const progress = content.key_findings.ai;
+  const writing = progress?.status === "queued" || progress?.status === "writing";
+  const aiLabel = progress?.label ?? "AI-generated (MedGemma), not clinically validated";
 
   return (
     <div className="space-y-6">
       <Section title="Key findings">
         <div className="rounded-control border border-blue-200 bg-blue-50 p-4 text-blue-950">
           <p className="text-sm leading-7">{content.key_findings.text}</p>
+          {writing ? (
+            <p role="status" className="mt-2 flex items-center gap-2 text-xs font-medium">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              Summary is being written. This sentence is built by fixed rules; the AI wording replaces it when it is ready.
+            </p>
+          ) : null}
+          {ai && !writing ? <p className="mt-2 text-xs font-semibold">{aiLabel}.</p> : null}
           <p className="mt-2 text-xs opacity-75">
             {ai
               ? "AI-generated wording of the rule-built findings below. Advisory; verify with a clinician."
               : "Built by fixed rules from the patient's records."}
           </p>
+          {progress?.status === "rejected" || progress?.status === "failed" ? (
+            <p className="mt-1 text-xs opacity-75">
+              {progress.status === "failed" ? "The AI paragraph could not be written: " : "AI wording not used: "}
+              {progress.reason ?? content.key_findings.ai_not_used}. The rule-built sentence is shown.
+            </p>
+          ) : null}
         </div>
       </Section>
 
