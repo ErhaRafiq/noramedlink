@@ -7,6 +7,7 @@
     backend\\venv\\Scripts\\python.exe scripts\\demo_dataset.py seed   --target local --reset      remove the demo rows, then write again
     backend\\venv\\Scripts\\python.exe scripts\\demo_dataset.py status --target local   counts, doctors per city and specialty, sizes
     backend\\venv\\Scripts\\python.exe scripts\\demo_dataset.py remove --target local   delete the demo rows and nothing else
+    backend\\venv\\Scripts\\python.exe scripts\\demo_dataset.py logins --target local   new random passwords for the three demo logins, saved in .env (not printed)
     ... --target neon      the same, on NEON_DATABASE_URL from .env (add --yes for seed --reset and remove)
 
 --target local needs DATABASE_URL in .env to point to localhost. --target neon reads NEON_DATABASE_URL from .env for
@@ -36,7 +37,7 @@ MIN_REVISION = "0024"
 
 def parse() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("seed", "remove", "status", "estimate"))
+    parser.add_argument("command", choices=("seed", "remove", "status", "estimate", "logins"))
     parser.add_argument("--target", choices=("local", "neon"), help="which database (not needed for estimate)")
     parser.add_argument("--reset", action="store_true", help="seed: remove the demo rows first, then write them again")
     parser.add_argument("--yes", action="store_true", help="confirm a destructive command on neon")
@@ -73,7 +74,9 @@ def check_host(target: str, url: str) -> None:
 
 
 def load_generator():
-    spec = importlib.util.spec_from_file_location("icse_generator", ROOT / "scripts" / "icse_bench" / "generate_patients.py")
+    spec = importlib.util.spec_from_file_location(
+        "icse_generator", ROOT / "scripts" / "icse_bench" / "generate_patients.py"
+    )
     generator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(generator)
     return generator
@@ -92,7 +95,9 @@ def revision(conn) -> str:
 
 def require_migrated(conn) -> None:
     if revision(conn) < MIN_REVISION:
-        sys.exit(f"ABORT: the database is at revision {revision(conn) or 'none'}; start the backend once so it reaches {MIN_REVISION}.")
+        sys.exit(
+            f"ABORT: the database is at revision {revision(conn) or 'none'}; start the backend once so it reaches {MIN_REVISION}."
+        )
 
 
 def build(as_of: datetime):
@@ -126,12 +131,46 @@ def new_logins() -> dict[str, str]:
     return {role: secrets.token_urlsafe(18) for role in ("patient", "doctor", "admin")}
 
 
+def logins(args: argparse.Namespace) -> None:
+    """New random passwords for the three demo logins (patient 1, doctor 1, the admin), without reseeding anything: they are
+    hashed into those three accounts and written to the git-ignored .env as DEMO_<TARGET>_<ROLE>_PASSWORD, never printed."""
+    from sqlalchemy import text
+
+    from auth import hash_password
+    from database import engine
+    from services.demo_dataset import names
+
+    if args.target == "neon" and not args.yes:
+        sys.exit("ABORT: changing passwords on neon needs --yes.")
+    new = new_logins()
+    emails = {"patient": names.patient_email(1), "doctor": names.doctor_email(1), "admin": names.ADMIN_EMAIL}
+    with engine.begin() as conn:  # all three or none: a missing account aborts and rolls back
+        require_migrated(conn)
+        for role, email in emails.items():
+            changed = conn.execute(
+                text("update users set hashed_password = :hash where email = :email"),
+                {"hash": hash_password(new[role]), "email": email},
+            ).rowcount
+            if changed != 1:
+                sys.exit(
+                    f"ABORT: expected one {role} demo account ({email}), found {changed}. Seed the dataset first; nothing was changed."
+                )
+    write_logins(args.target, new)
+    print(
+        f"New passwords set for the three demo logins on {args.target}; saved in .env as DEMO_{args.target.upper()}_<ROLE>_PASSWORD (not printed)."
+    )
+
+
 def seed(args: argparse.Namespace) -> None:
     from database import engine
     from services import clock
     from services.demo_dataset import writer
 
-    as_of = datetime.fromisoformat(args.as_of).replace(tzinfo=clock.zone()).astimezone(UTC) if args.as_of else writer.clock_now()
+    as_of = (
+        datetime.fromisoformat(args.as_of).replace(tzinfo=clock.zone()).astimezone(UTC)
+        if args.as_of
+        else writer.clock_now()
+    )
     with engine.connect() as conn:
         require_migrated(conn)
         present = len(writer.demo_user_ids(conn))
@@ -147,14 +186,18 @@ def seed(args: argparse.Namespace) -> None:
     with engine.begin() as conn:
         removed = writer.remove(conn) if present or retired else {}
         if removed.get("users"):
-            print(f"  removed {removed['users']:,} earlier demo users first ({retired} from the retired home-visit seed)")
+            print(
+                f"  removed {removed['users']:,} earlier demo users first ({retired} from the retired home-visit seed)"
+            )
         counts = writer.write(conn, data, logins)
     path = write_logins(args.target, logins)
     print("Rows written:")
     print_counts(counts)
     with engine.connect() as conn:
         print(f"Database size now: {mb(writer.database_size(conn))}")
-    print(f"Demo logins (patient, doctor, admin) were written to {path.name} as DEMO_{args.target.upper()}_*_PASSWORD (git-ignored). The passwords are not shown.")
+    print(
+        f"Demo logins (patient, doctor, admin) were written to {path.name} as DEMO_{args.target.upper()}_*_PASSWORD (git-ignored). The passwords are not shown."
+    )
 
 
 def status(args: argparse.Namespace) -> None:
@@ -173,9 +216,13 @@ def status(args: argparse.Namespace) -> None:
             return
         print("Demo rows per table:")
         print_counts(counts)
-        rows = conn.execute(text(
-            "select dp.city, dp.specialization, dp.home_visits_enabled from doctor_profiles dp join users u on u.id = dp.user_id "
-            "where u.email like :like"), {"like": writer.DEMO_LIKE}).all()
+        rows = conn.execute(
+            text(
+                "select dp.city, dp.specialization, dp.home_visits_enabled from doctor_profiles dp join users u on u.id = dp.user_id "
+                "where u.email like :like"
+            ),
+            {"like": writer.DEMO_LIKE},
+        ).all()
         per_city = Counter(r[0] for r in rows)
         per_specialty = Counter(r[1] for r in rows)
         print("Doctors per city:", ", ".join(f"{c} {n}" for c, n in per_city.most_common()))
@@ -192,7 +239,9 @@ def remove(args: argparse.Namespace) -> None:
         sys.exit("ABORT: remove on neon deletes the demo rows; add --yes to confirm.")
     with engine.begin() as conn:
         done = writer.remove(conn)
-    print(f"Removed {done['users']:,} demo users and {done['audit_logs']:,} audit rows (everything else was left alone).")
+    print(
+        f"Removed {done['users']:,} demo users and {done['audit_logs']:,} audit rows (everything else was left alone)."
+    )
 
 
 def estimate(args: argparse.Namespace) -> None:
@@ -213,7 +262,9 @@ def estimate(args: argparse.Namespace) -> None:
         conn.execute(text(f"CREATE DATABASE {SCRATCH_DB}"))
     try:
         env = {**os.environ, "DATABASE_URL": scratch_url.render_as_string(hide_password=False)}
-        migrate = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, env=env, capture_output=True, text=True)
+        migrate = subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, env=env, capture_output=True, text=True
+        )
         if migrate.returncode:
             sys.exit("ABORT: the scratch database could not be migrated.")
         engine = create_engine(scratch_url)
@@ -238,8 +289,10 @@ def estimate(args: argparse.Namespace) -> None:
     added = after_db - baseline_db
     print(f"  {'TOTAL':28} {total_rows:>8,} {mb(added):>10}")
     print(f"\nA migrated database with no rows is about {mb(baseline_db)}; the dataset adds about {mb(added)}.")
-    print(f"Projected size of the database after seeding: about {mb(baseline_db + added)} of the 512 MB free tier "
-          f"({(baseline_db + added) / (512 * 1_048_576):.0%}).")
+    print(
+        f"Projected size of the database after seeding: about {mb(baseline_db + added)} of the 512 MB free tier "
+        f"({(baseline_db + added) / (512 * 1_048_576):.0%})."
+    )
     print("The scratch database was dropped.")
 
 
@@ -250,7 +303,7 @@ def main() -> int:
     from database import DATABASE_URL
 
     check_host(target, DATABASE_URL)
-    {"seed": seed, "status": status, "remove": remove, "estimate": estimate}[args.command](args)
+    {"seed": seed, "status": status, "remove": remove, "estimate": estimate, "logins": logins}[args.command](args)
     return 0
 
 

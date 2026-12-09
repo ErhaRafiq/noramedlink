@@ -13,9 +13,9 @@ One list, three sections, in this order:
    MedLink" (`/signup?role=doctor`). Never a PMDC badge.
 3. **Demo doctors (test accounts)**: the seeded demo doctors, labelled, at the bottom.
 
-`SHOW_DEMO_DOCTORS` in the environment is **off by default**: demo doctors are hidden from section 3, kept out of automatic
-matching and cannot be chosen (home visits only; the doctor directory and booking are unchanged). Set it to 1 to show them for
-a demonstration. On the
+`SHOW_DEMO_DOCTORS` in the environment is **on by default**, because until real doctors register the demo doctors are the only ones who
+can accept a request. Set it to 0 to hide section 3, keep demo doctors out of automatic matching and refuse them as a choice (home
+visits only; the doctor directory and booking are unchanged). On the
 server: edit `/opt/nora/.env`, then `docker compose --env-file .env --env-file .deploy.env up -d api`.
 
 **Mobile app:** the same three sections on the request screen (`mobile/src/features/visits/components/ClinicList.tsx`). A doctor

@@ -9,7 +9,7 @@ Nothing here has been run on the live server. Every step needs your approval fir
    `| Doctor verification |`. Keep both rows. `.env.example`, `backend/config.py`, `deploy/env.production.example` and `lib/types.ts` were changed by
    both and merge by themselves.
 3. Tried in a throwaway branch (the merged result): backend 1824 tests pass, ruff and the website type-check are clean, one migration head (0026),
-   `SHOW_DEMO_DOCTORS` and `MEDGEMMA_ENABLED` both default to off.
+   `MEDGEMMA_ENABLED` defaults to off and `SHOW_DEMO_DOCTORS` to on.
 4. On the merged `dev`, run once more: backend `pytest`, the acceptance suite (a scratch database, `DISABLE_PAID_SERVICES=1`), the browser tests for
    home visits, the clinic list, the doctor summary and the privacy page. Only then consider pushing or deploying.
 
@@ -34,7 +34,7 @@ ssh root@77.216.194.65 "bash /opt/nora/src/deploy/manual-deploy.sh"
 ```
 The API applies migration 0026 (additive, one new table) when it starts. Check:
 `https://api.77.216.194.65.sslip.io/health` shows `"models":"ready"`, `/health/database` is connected, the website loads.
-The model container is **not** started by this (it needs the profile, step 4). `SHOW_DEMO_DOCTORS` defaults to off: demo doctors disappear from home visits.
+The model container is **not** started by this (it needs the profile, step 4). `SHOW_DEMO_DOCTORS` defaults to on: demo doctors stay in the home-visit choice (section 3) and can accept requests; set it to 0 in `/opt/nora/.env` to hide them later.
 
 ## 3. Load the clinic listings into Neon (run by you; the CSV never goes to git or the server)
 ```

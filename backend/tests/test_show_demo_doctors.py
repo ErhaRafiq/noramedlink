@@ -1,4 +1,4 @@
-"""SHOW_DEMO_DOCTORS: home visits only. Off hides the seeded demo doctors from the list and from automatic matching,
+"""SHOW_DEMO_DOCTORS (on by default): home visits only. Off hides the seeded demo doctors from the list and from automatic matching,
 because both read the same query (services/home_visits/repository.doctor_rows). In-memory tables, no project database."""
 
 from dataclasses import replace
@@ -12,16 +12,17 @@ from models import DoctorProfile, User
 from services.home_visits import repository
 
 
-def test_the_setting_is_off_by_default_and_reads_the_usual_on_and_off_words(monkeypatch):
-    assert Settings().show_demo_doctors is False  # the dataclass default: demo doctors are hidden unless asked for
+def test_the_setting_is_on_by_default_and_reads_the_usual_on_and_off_words(monkeypatch):
+    # On by default: until real doctors register, the demo doctors are the only ones who can accept a home-visit request.
+    assert Settings().show_demo_doctors is True
     monkeypatch.delenv("SHOW_DEMO_DOCTORS", raising=False)
-    assert env_bool("SHOW_DEMO_DOCTORS", Settings.show_demo_doctors) is False
-    for on in ("1", "true", "yes", "on"):
-        monkeypatch.setenv("SHOW_DEMO_DOCTORS", on)
-        assert env_bool("SHOW_DEMO_DOCTORS", Settings.show_demo_doctors) is True
+    assert env_bool("SHOW_DEMO_DOCTORS", Settings.show_demo_doctors) is True
     for off in ("0", "false", "no", "off"):
         monkeypatch.setenv("SHOW_DEMO_DOCTORS", off)
         assert env_bool("SHOW_DEMO_DOCTORS", Settings.show_demo_doctors) is False
+    for on in ("1", "true", "yes", "on"):
+        monkeypatch.setenv("SHOW_DEMO_DOCTORS", on)
+        assert env_bool("SHOW_DEMO_DOCTORS", Settings.show_demo_doctors) is True
 
 
 @pytest.fixture

@@ -95,8 +95,9 @@ class Settings:
     # PMDC register lookup (admin doctor verification). The same free public search the PMDC website uses.
     # Only the registration number is sent. Off in test runs (DISABLE_PAID_SERVICES) like every outside call.
     pmdc_lookup_enabled: bool = True
-    # Home visits only: off by default, seeded demo doctors are not listed and never offered a request. SHOW_DEMO_DOCTORS=1 shows them.
-    show_demo_doctors: bool = False
+    # Home visits only: on by default, because until real doctors register the seeded demo doctors are the only ones who can accept a
+    # request. SHOW_DEMO_DOCTORS=0 hides them from the list and from automatic matching.
+    show_demo_doctors: bool = True
     pmdc_lookup_url: str = "https://hospitals-inspections.pmdc.pk/api/DRC/GetData"
     pmdc_lookup_timeout: float = 10.0  # seconds
 
