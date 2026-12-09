@@ -11,7 +11,10 @@ cd /opt/nora
 
 [ -f .env ] || { echo "Missing /opt/nora/.env (see docs/deployment.md)."; exit 1; }
 
-compose() { docker compose --env-file .env --env-file .deploy.env -f docker-compose.yml "$@"; }
+# The model container (docs/medgemma.md) is part of the stack only when MEDGEMMA_ENABLED=1 is set in .env.
+PROFILES=""
+grep -q '^MEDGEMMA_ENABLED=1' .env && PROFILES="--profile medgemma"
+compose() { docker compose $PROFILES --env-file .env --env-file .deploy.env -f docker-compose.yml "$@"; }
 
 if [ -n "${GHCR_TOKEN:-}" ]; then
   echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GHCR_USER:-github}" --password-stdin >/dev/null

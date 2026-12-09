@@ -170,7 +170,6 @@ def _without_paid_services(loaded: Settings) -> Settings:
         pmdc_lookup_enabled=False,
         resend_api_key="",
         push_enabled=False,
-        medgemma_enabled=False,  # a test run never starts the model
     )
 
 

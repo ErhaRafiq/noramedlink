@@ -8,7 +8,10 @@ cd /opt/nora
 [ -f .env ] || { echo "Missing /opt/nora/.env (copy deploy/env.production.example and edit it)."; exit 1; }
 cp src/deploy/docker-compose.yml src/deploy/docker-compose.build.yml src/deploy/Caddyfile src/deploy/backup.sh .
 printf 'IMAGE_PREFIX=local\nIMAGE_TAG=manual\n' > .deploy.env
-compose() { docker compose --env-file .env --env-file .deploy.env -f docker-compose.yml -f docker-compose.build.yml "$@"; }
+# The model container (docs/medgemma.md) is part of the stack only when MEDGEMMA_ENABLED=1 is set in .env.
+PROFILES=""
+grep -q '^MEDGEMMA_ENABLED=1' .env && PROFILES="--profile medgemma"
+compose() { docker compose $PROFILES --env-file .env --env-file .deploy.env -f docker-compose.yml -f docker-compose.build.yml "$@"; }
 
 compose build
 compose up -d --remove-orphans

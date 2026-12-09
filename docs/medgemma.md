@@ -25,7 +25,7 @@ stored in the version's own JSON (`key_findings.ai`), so there is no migration.
 ## Settings
 | Setting | Default | Meaning |
 |---|---|---|
-| `MEDGEMMA_ENABLED` | `0` | `1` makes the summary use MedGemma (a test run with `DISABLE_PAID_SERVICES=1` ignores it) |
+| `MEDGEMMA_ENABLED` | `0` | `1` makes the summary use MedGemma. The model is local, not a paid service, so it works with `DISABLE_PAID_SERVICES=1` (all paid services off) |
 | `MEDGEMMA_URL` | `http://127.0.0.1:8080` | the llama.cpp server; refused unless it is this machine, a private address or a one-word container name |
 | `HF_TOKEN` | empty | read only by `scripts/medgemma/download_model.py`, to fetch the gated weights; never printed, logged or committed |
 
@@ -51,11 +51,63 @@ stored in the version's own JSON (`key_findings.ai`), so there is no migration.
 The Contabo server (4 vCPU, 8 GB) is **not measured**: expect similar speed and the same memory, with about 1 GB already used by the
 API and website. The compose profile limits the model container to 5.5 GB and 3 CPUs.
 
-## Benchmark
-`scripts/icse_bench/MEDGEMMA_SUMMARY_RESULTS.md` (table), `docs/figures/medgemma_summary_benchmark.png` (chart) and the CSV and JSON
-in `scripts/medgemma/results/`. Reproduce: `benchmark_summary.py run --version v1`, `... v2`, then `... report`. 12 synthetic patients;
-old instructions 5/12 paragraphs passed, new instructions 6/12; no invented number and no banned word ever reached the doctor.
-This is a small synthetic set: it shows how the pipeline behaves, not how the model performs on real reports.
+## Benchmark (for the report)
+
+![MedGemma summary benchmark: pass and fallback with the first reason, invented numbers and banned words, speed and memory](figures/medgemma_summary_benchmark.png)
+
+### Method
+- **What is tested:** the wording of the physician summary's Key findings paragraph, the only thing MedGemma writes. Entity extraction
+  and flags are rule-based and are not part of this test.
+- **Data:** 12 synthetic patients (42 generated reports, `icse_samples/`). Each case is built with the app's own code: the rule-based
+  extractor reads the reports, the summary builder makes the facts, and `services/icse/wording.facts()` lists what the model may reword.
+  No real patient and no identity is involved.
+- **Model and machine:** `google/medgemma-1.5-4b-it`, Q4_K_M, llama.cpp b13077, CPU only, temperature 0, context 2048, 4 threads, on a
+  laptop (Intel i5-8350U, 4 cores, 15.8 GB RAM, no GPU).
+- **Two instruction sets, one validator:** v1 is the earlier wording's instructions; v2 is the improved set (rules, a style example given
+  as an earlier exchange, "write only the paragraph"). Both run through the same checks and the same request settings (stops at the first
+  blank line, at most 170 tokens), so only the instructions differ. A paragraph that fails any check is replaced by the rule sentence, as in the app.
+- **Measures:** pass and fallback rate with every reason; invented numbers and banned words in the raw paragraph and in what reaches
+  the doctor; coverage of serious findings (HIGH_RISK and CAUTION facts whose first value appears in the key findings the doctor sees);
+  seconds per summary (the server's own timing) and the server's peak memory.
+- **Reproduce:** `benchmark_summary.py run --version v1`, `run --version v2`, then `report` (table, CSVs and chart). Raw paragraphs are in
+  `scripts/icse_bench/MEDGEMMA_SUMMARY_RESULTS.md`; data in `scripts/medgemma/results/`.
+
+### Results
+| | Rules only (no model) | MedGemma, old instructions (v1) | MedGemma, new instructions (v2) |
+|---|---|---|---|
+| AI paragraph reached the doctor | not applicable | 5 of 12 (42%) | 6 of 12 (50%) |
+| Fallback to the rule sentence | 12 of 12 | 7 of 12 (58%) | 6 of 12 (50%) |
+| Why paragraphs were rejected (a paragraph can fail several checks) | | copied the facts 5, cut off 4, list or formatting 2, changed severity 1 | copied the facts 2, cut off 2, changed severity 2, unlisted test or condition 2, invented number 1 |
+| Invented numbers in the raw paragraph / reaching the doctor | 0 / 0 | 0 / 0 | 4 (in 1 paragraph) / 0 |
+| Banned words (normal, safe, advice) in the raw paragraph / reaching the doctor | 0 / 0 | 0 / 0 | 0 / 0 |
+| HIGH_RISK facts with their value in the key findings | 0 of 5 | 1 of 5 | 1 of 5 |
+| CAUTION facts with their value in the key findings | 0 of 52 | 7 of 52 | 14 of 52 |
+| Seconds per summary (mean, fastest to slowest) | 0 | 39.0 (16.1 to 63.3) | 39.3 (19.3 to 54.3) |
+| Server peak memory | none | 4.52 GB | 4.71 GB |
+
+### Reading
+- **Nothing unsafe reached the doctor.** In both runs every invented number, invented name and changed severity was caught by a check and
+  replaced by the rule sentence. The checks are what make the model usable; the model alone is not.
+- **The new instructions helped a little, not decisively.** One more paragraph out of 12 passed (6 against 5). The problems the instructions
+  targeted fell: copying the facts line by line (5 to 2), text cut off (4 to 2), lists and formatting (2 to 0). Serious findings with their
+  value in the paragraph rose from 8 to 15 of 57.
+- **New problems appeared and one old one remains.** Two paragraphs named a finding that belongs to the style example, not to the patient
+  (for example a potassium result the patient does not have), and one used the example's numbers. These are caught, but they show a 4B model
+  leaking its example. Two paragraphs made a finding sound more serious than the rules rated it.
+- **Half of the summaries still fall back to the rule sentence**, so in practice a doctor gets an AI paragraph about every second time, after
+  about 40 seconds, and the rule sentence otherwise. The rule sentence only counts and names conditions; it never gives values.
+- **Cost:** about 4.5 to 4.7 GB of memory and about 40 seconds per summary on this laptop, in the background.
+
+### Limits
+- **Small and synthetic.** 12 patients from one generator written by the same authors as the extractor. A difference of one or two
+  paragraphs is not a significant result, and the rates say how the pipeline behaves, not how the model performs on real reports.
+- **The checks cannot judge quality.** They stop invented numbers, invented names, changed severity, copying and formatting problems. A paragraph
+  that passes can still be a poor summary, which is why every paragraph carries "AI-generated (MedGemma), not clinically validated" and a
+  clinician must read it.
+- **No further instruction tuning on these 12 cases.** More rounds would risk fitting the wording to this set; any further change should be
+  judged on new cases.
+- **4-bit against full precision** was not compared (the full-precision model does not fit in this laptop's free memory).
+- **Speed and memory are the laptop's.** The Contabo server (4 vCPU, 8 GB) is not measured.
 
 ## Rolling it out to the live server (only when approved)
 1. New Neon backup branch and a Contabo snapshot first. No migration is needed.
