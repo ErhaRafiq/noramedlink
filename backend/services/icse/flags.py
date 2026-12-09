@@ -21,7 +21,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-from services.icse.entities import SUGGESTION
+from services.entity_certainty import is_model_suggestion
 from services.lab_rules import CHECK_ORIGINAL, RULES, SEVERITY_RANK, Assessment, assess, show
 
 # The same reader and the same judgement as the per-report rules (lab_rules.assess): a value is
@@ -68,7 +68,7 @@ class Reading:
 
 
 def _is_rule_entity(entity: dict[str, Any]) -> bool:
-    return entity.get("method") != "biobert" and entity.get("certainty") != SUGGESTION
+    return not is_model_suggestion(entity)
 
 
 def _check(report: dict, assessment: Assessment) -> dict[str, Any]:

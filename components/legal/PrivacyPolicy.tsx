@@ -1,6 +1,6 @@
 import { PageContainer } from "@/components/layout/PageHeader";
 
-type Section = { title: string; text?: string[]; items?: string[] };
+type Section = { title: string; text?: string[]; items?: string[]; links?: { label: string; href: string }[] };
 
 /**
  * The privacy policy for the website and the phone app. It describes what the code does today; when a feature changes, this
@@ -49,6 +49,18 @@ export const POLICY: Section[] = [
     ],
   },
   {
+    title: "AI-written summaries (MedGemma)",
+    text: [
+      "When it is switched on, the wording of the Key findings paragraph in a doctor's clinical summary is written by MedGemma, a model made by Google, that runs on our own server. Nothing about you is sent to Google or to any outside service for this: names, CNIC numbers, phone numbers and addresses are removed first, and the model never leaves our machine.",
+      "The paragraph is labelled \"AI-generated (MedGemma), not clinically validated\". It only rewords facts that fixed rules have already found, and it never decides a flag or how serious a finding is. A paragraph that fails our checks (for example it has a number that is not in the facts) is not shown, and the rule-built sentence stays. It is advisory for a doctor to read, not a diagnosis, and Nora MedLink is not a medical device.",
+      "MedGemma is used under Google's Health AI Developer Foundations terms of use and prohibited use policy, which also apply to this use of it:",
+    ],
+    links: [
+      { label: "Health AI Developer Foundations terms of use", href: "https://developers.google.com/health-ai-developer-foundations/terms" },
+      { label: "Health AI Developer Foundations prohibited use policy", href: "https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" },
+    ],
+  },
+  {
     title: "On your phone",
     items: [
       "Sign-in tokens are kept in the phone's secure storage, on that device only.",
@@ -83,6 +95,11 @@ export const POLICY: Section[] = [
   },
 ];
 
+/** A valid element id from a section title: an id with spaces would be read by aria-labelledby as several ids. */
+function slug(title: string) {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
 export function PrivacyPolicy() {
   return (
     <PageContainer narrow className="py-12 lg:py-16">
@@ -92,8 +109,8 @@ export function PrivacyPolicy() {
 
       <div className="mt-10 space-y-10">
         {POLICY.map((section) => (
-          <section key={section.title} aria-labelledby={`policy-${section.title}`}>
-            <h2 id={`policy-${section.title}`} className="text-xl font-semibold text-ink">
+          <section key={section.title} aria-labelledby={`policy-${slug(section.title)}`}>
+            <h2 id={`policy-${slug(section.title)}`} className="text-xl font-semibold text-ink">
               {section.title}
             </h2>
             {section.text?.map((paragraph) => (
@@ -105,6 +122,17 @@ export function PrivacyPolicy() {
               <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-7 text-slate-600">
                 {section.items.map((item) => (
                   <li key={item}>{item}</li>
+                ))}
+              </ul>
+            ) : null}
+            {section.links ? (
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-7">
+                {section.links.map((link) => (
+                  <li key={link.href}>
+                    <a href={link.href} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-blue hover:underline">
+                      {link.label}
+                    </a>
+                  </li>
                 ))}
               </ul>
             ) : null}

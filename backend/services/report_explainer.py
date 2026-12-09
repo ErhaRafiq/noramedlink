@@ -25,6 +25,7 @@ from typing import Any
 from services import symptom_checker
 from services.ai_client import AiResult, generate_text
 from services.ai_guard import numbers_not_in_source
+from services.entity_certainty import is_model_suggestion
 from services.knowledge.tables import records
 from services.lab_rules import RULES, assess
 from services.plain_language import glossary, plain_name, rewrite, short_forms, term_info
@@ -80,7 +81,7 @@ def _gauge(name: str, value: float) -> dict[str, float | None] | None:
 
 
 def _item(entity: dict[str, Any]) -> dict[str, Any] | None:
-    if entity.get("type") not in ("test_result", "vital") or entity.get("method") == "biobert":
+    if entity.get("type") not in ("test_result", "vital") or is_model_suggestion(entity):
         return None
     if entity.get("certainty") == "model suggestion":
         return None
@@ -217,7 +218,7 @@ def _attention(validation: dict[str, Any]) -> list[dict[str, Any]]:
 def _conditions(entities: list[dict]) -> list[dict[str, Any]]:
     seen, out = set(), []
     for entity in entities:
-        if entity.get("type") != "condition" or entity.get("method") == "biobert" or entity.get("negated") is not False:
+        if entity.get("type") != "condition" or is_model_suggestion(entity) or entity.get("negated") is not False:
             continue
         if entity["name"] in seen:
             continue
@@ -237,7 +238,7 @@ def _conditions(entities: list[dict]) -> list[dict[str, Any]]:
 def _medicines(entities: list[dict]) -> list[dict[str, Any]]:
     seen, out = set(), []
     for entity in entities:
-        if entity.get("type") != "medication" or entity.get("method") == "biobert" or entity.get("negated"):
+        if entity.get("type") != "medication" or is_model_suggestion(entity) or entity.get("negated"):
             continue
         key = (entity["name"], entity.get("status"))
         if key in seen:

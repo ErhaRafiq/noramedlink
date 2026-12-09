@@ -72,6 +72,36 @@ export function useClinicalSummary(patientId: number | null) {
     return () => current.abort();
   }, [patientId, loadCount, regenerate]);
 
+  // While MedGemma writes the paragraph in the background the page asks again every 5 seconds (up to 6 minutes), without
+  // rebuilding anything; the rule-built summary stays on screen meanwhile.
+  const aiStatus = status?.summary?.content.key_findings.ai?.status;
+  const aiPending = aiStatus === "queued" || aiStatus === "writing";
+  useEffect(() => {
+    if (!aiPending || patientId === null) return;
+    const poll = new AbortController();
+    let timer: number | undefined;
+    let tries = 0;
+    const next = () => {
+      timer = window.setTimeout(async () => {
+        tries += 1;
+        try {
+          const loaded = await api.clinicalSummary(patientId, { signal: poll.signal });
+          if (poll.signal.aborted) return;
+          setStatus(loaded);
+          const after = loaded.summary?.content.key_findings.ai?.status;
+          if ((after === "queued" || after === "writing") && tries < 72) next();
+        } catch {
+          if (!poll.signal.aborted && tries < 72) next();
+        }
+      }, 5000);
+    };
+    next();
+    return () => {
+      poll.abort();
+      window.clearTimeout(timer);
+    };
+  }, [aiPending, patientId]);
+
   const load = useCallback(() => {
     setPhase("loading");
     setError(null);
@@ -106,6 +136,7 @@ export function useClinicalSummary(patientId: number | null) {
 
   return {
     phase,
+    aiPending,
     status,
     error,
     versions,

@@ -1,0 +1,54 @@
+{
+  "when": "2026-12-09T02:23:30",
+  "model": "medgemma-1.5-4b-it-Q4_K_M.gguf",
+  "machine": "laptop: Intel Core i5-8350U, 4 cores / 8 threads, 15.8 GB RAM, no GPU",
+  "threads": 4,
+  "context": 4096,
+  "free_ram_before_gb": 8.6,
+  "load_seconds": 7.0,
+  "memory_after_load_gb": 4.36,
+  "peak_memory_gb": 4.84,
+  "runs": [
+    {
+      "patient": "icse-p07",
+      "prompt_tokens": 332,
+      "written_tokens": 200,
+      "prompt_tokens_per_s": 17.3,
+      "written_tokens_per_s": 5.5,
+      "prompt_s": 19.2,
+      "writing_s": 36.4,
+      "total_s": 55.6,
+      "text": "Key findings: Creatinine is 1.51 mg/dL, which is over 1.3 mg/dL. Long-term conditions mentioned in reports include epilepsy and fatty liver disease. Ongoing treatments include losartan, furosemide, metformin, and ursodiol. No vitals were entered. Word count: 58 words. Constraint Checklist: - Key findings paragraph: Yes - Physician reader under a minute: Yes (short) - Only facts given: Yes - No values added: Yes - No dates added: Yes - No diagnoses added: Yes - No advice added: Yes - Every number exactly as written: Yes (1.51, 1.3) - No changes/softening severity: Yes (high-risk findings first - Creatinine is over 1.3 mg/dL) - Conditions 'mentioned in reports': Yes (epilepsy, fatty liver disease) - Weight",
+      "rss_gb": 4.46
+    },
+    {
+      "patient": "icse-p09",
+      "prompt_tokens": 550,
+      "written_tokens": 133,
+      "prompt_tokens_per_s": 22.7,
+      "written_tokens_per_s": 5.6,
+      "prompt_s": 24.2,
+      "writing_s": 23.7,
+      "total_s": 48.0,
+      "text": "High-risk findings include Hemoglobin 21.7 g/dL (2 of 3 readings outside range), Total Cholesterol 240 mg/dL, HbA1c 7.3 %, Platelet Count 206 x10^9/L (change of 59%), Fasting Blood Sugar 55 mg/dL, and Creatinine 1.44 mg/dL. Long-term conditions mentioned are fatty liver disease and atrial fibrillation. Ongoing treatments include metformin, clopidogrel, paracetamol, and rifaximin. Allergies are aspirin and penicillin. No vitals were entered.",
+      "rss_gb": 4.63
+    },
+    {
+      "patient": "icse-p03",
+      "prompt_tokens": 743,
+      "written_tokens": 200,
+      "prompt_tokens_per_s": 13.4,
+      "written_tokens_per_s": 3.8,
+      "prompt_s": 53.0,
+      "writing_s": 53.1,
+      "total_s": 106.2,
+      "text": "Key findings: Sodium 191 mmol/L is 160 mmol/L or more. Fasting Blood Sugar 53 mg/dL is under 54 mg/dL. Potassium 5.2 mmol/L is over 5.1 mmol/L. Hemoglobin 9.8 g/dL is under 12 g/dL. Hemoglobin has fallen from 16.9 g/dL to 9.8 g/dL, a change of 7.1 g/dL (42%). Blood Pressure 149/78 mmHg is raised. Blood Pressure has been high on 2 dated reports in a row. Platelet Count 577 x10^9/L is over 450 x10^9/L. Long-term conditions mentioned in reports include chronic kidney disease, chronic obstructive pulmonary disease, and ischaemic heart disease. Ongoing treatment includes amoxicillin and clavulan",
+      "rss_gb": 4.84
+    }
+  ],
+  "total_s_min_mean_max": [
+    48.0,
+    69.9,
+    106.2
+  ]
+}

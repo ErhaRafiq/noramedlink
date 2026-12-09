@@ -44,6 +44,7 @@ from routers import (
 )
 from services import email_outbox, push
 from services.home_visits import worker as home_visit_worker
+from services.icse import ai_jobs
 
 configure_logging()
 log = logging.getLogger("nora.startup")
@@ -78,6 +79,9 @@ async def lifespan(app: FastAPI):
     worker = asyncio.create_task(email_outbox.run_worker(stop))  # sends the queued appointment emails and reminders
     pushes = asyncio.create_task(push.run_worker(stop))  # taps the phone app on the shoulder for new notifications
     visits = asyncio.create_task(home_visit_worker.run(stop))  # ends home visit offers nobody answered in time
+    summaries = asyncio.create_task(
+        ai_jobs.run_worker(stop)
+    )  # writes the AI paragraph of a summary (only with MEDGEMMA_ENABLED=1)
     warm = asyncio.create_task(asyncio.to_thread(_warm_up_models))  # local models: not a paid or outside service
     try:
         yield
@@ -86,6 +90,7 @@ async def lifespan(app: FastAPI):
         worker.cancel()
         visits.cancel()
         pushes.cancel()
+        summaries.cancel()
         if warm:
             warm.cancel()
 

@@ -753,10 +753,25 @@ export type ClinicalBody = {
   pregnancy: { status: "pregnant" | "not_pregnant" | "not_recorded"; set_on: string | null; set_by_role: string | null; expired: boolean; max_months: number };
 };
 
+/** queued/writing: still being written; ready: the paragraph passed every check; rejected/failed: the rule wording stays. */
+export type ClinicalSummaryAi = {
+  status: "queued" | "writing" | "ready" | "rejected" | "failed";
+  label?: string;
+  reason?: string | null;
+  reason_codes?: string[];
+};
+
 /** The sections of a clinical summary (backend/services/icse/summary.py). */
 export type ClinicalSummaryContent = {
   section_limit?: number;
-  key_findings: { text: string; source: string; rule_text?: string; ai_not_used?: string | null };
+  key_findings: {
+    text: string;
+    source: string;
+    rule_text?: string;
+    ai_not_used?: string | null;
+    /** The AI paragraph's progress (MedGemma, written in the background); absent when the model is off. */
+    ai?: ClinicalSummaryAi;
+  };
   abnormal_results: ClinicalFlag[];
   conditions: ClinicalCondition[];
   family_history: ClinicalCondition[];

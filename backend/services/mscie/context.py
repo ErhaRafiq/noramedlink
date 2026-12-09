@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from models import MedicineHistory, Prescription, User
 from services import body_measurements, body_record, clock, health_record, knowledge, pregnancy
+from services.entity_certainty import is_model_suggestion
 from services.icse.versions import gather
 from services.lab_rules import assess
 from services.mscie.engine import Med, PatientContext, resolve
@@ -43,7 +44,7 @@ def build_context(db: Session, patient: User, today: date | None = None) -> Pati
     for source in reversed(sources):
         listed = [
             e for e in source["entities"]
-            if e.get("type") == "medication" and e.get("method") != "biobert" and not e.get("negated")
+            if e.get("type") == "medication" and not is_model_suggestion(e) and not e.get("negated")
         ]  # fmt: skip
         if listed:
             for entity in listed:
@@ -96,7 +97,7 @@ def build_context(db: Session, patient: User, today: date | None = None) -> Pati
     for source in sources:
         for entity in source["entities"]:
             kind = entity.get("type")
-            if entity.get("method") == "biobert":
+            if is_model_suggestion(entity):
                 continue
             if kind == "condition" and entity.get("negated") is False:
                 if all(c["name"] != entity["name"] for c in context.conditions):

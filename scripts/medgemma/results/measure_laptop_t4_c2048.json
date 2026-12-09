@@ -1,0 +1,54 @@
+{
+  "when": "2026-12-09T02:52:47",
+  "model": "medgemma-1.5-4b-it-Q4_K_M.gguf",
+  "machine": "laptop: Intel Core i5-8350U, 4 cores / 8 threads, 15.8 GB RAM, no GPU",
+  "threads": 4,
+  "context": 2048,
+  "free_ram_before_gb": 5.5,
+  "load_seconds": 6.6,
+  "memory_after_load_gb": 4.31,
+  "peak_memory_gb": 4.96,
+  "runs": [
+    {
+      "patient": "icse-p07",
+      "prompt_tokens": 605,
+      "written_tokens": 55,
+      "prompt_tokens_per_s": 25.0,
+      "written_tokens_per_s": 6.2,
+      "prompt_s": 24.2,
+      "writing_s": 8.8,
+      "total_s": 33.0,
+      "text": "Creatinine is elevated at 1.51 mg/dL. Long-term conditions mentioned in reports include epilepsy and fatty liver disease. The patient is currently treated with losartan, furosemide, metformin, and ursodiol. No vital signs were entered.",
+      "rss_gb": 4.5
+    },
+    {
+      "patient": "icse-p09",
+      "prompt_tokens": 823,
+      "written_tokens": 86,
+      "prompt_tokens_per_s": 20.9,
+      "written_tokens_per_s": 5.9,
+      "prompt_s": 20.7,
+      "writing_s": 14.5,
+      "total_s": 35.2,
+      "text": "High potassium is the most serious finding. Hemoglobin is low, total cholesterol is high, HbA1c is high, platelet count is low, fasting blood sugar is low, and creatinine is high. Long-term conditions include fatty liver disease and atrial fibrillation. Ongoing treatments are metformin, clopidogrel, paracetamol, and rifaximin. Aspirin and penicillin are allergies. No vitals were entered.",
+      "rss_gb": 4.59
+    },
+    {
+      "patient": "icse-p03",
+      "prompt_tokens": 1016,
+      "written_tokens": 156,
+      "prompt_tokens_per_s": 22.1,
+      "written_tokens_per_s": 5.9,
+      "prompt_s": 28.4,
+      "writing_s": 26.3,
+      "total_s": 54.7,
+      "text": "High sodium is 191 mmol/L, and fasting blood sugar is low at 53 mg/dL. Potassium is high at 5.2 mmol/L. Hemoglobin is low at 9.8 g/dL, and platelet count is high at 577 x10^9/L. Blood pressure is raised at 149/78 mmHg. Chronic kidney disease, chronic obstructive pulmonary disease, and ischaemic heart disease are long-term conditions mentioned in reports. Ongoing treatments include amoxicillin and clavulanic acid, salbutamol, amlodipine, and ivabradine. Levothyroxine is marked stopped. Sulfa drugs are listed as allergies. No vitals were entered in the app.",
+      "rss_gb": 4.96
+    }
+  ],
+  "total_s_min_mean_max": [
+    33.0,
+    41.0,
+    54.7
+  ]
+}
