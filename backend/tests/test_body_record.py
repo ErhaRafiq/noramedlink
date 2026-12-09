@@ -8,7 +8,7 @@ import pytest
 from fastapi import HTTPException
 
 from schemas import BodyMeasurementIn, BodyMeasurementUpdate
-from services import body_record
+from services import body_record, clock
 
 
 @pytest.fixture(autouse=True)
@@ -108,7 +108,7 @@ def test_null_clears_one_value_and_unsent_fields_stay():
 
 def test_a_future_date_on_a_change_is_refused_by_the_model():
     with pytest.raises(ValueError):
-        BodyMeasurementUpdate(measured_on=date.today() + timedelta(days=1))
+        BodyMeasurementUpdate(measured_on=clock.today() + timedelta(days=1))
 
 
 def test_the_payload_models_agree_on_defaults():
