@@ -79,21 +79,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Prepare SSH
+        id: ssh
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
-          test -n "$VPS_HOST" && test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS" || { echo "Set the VPS_HOST, VPS_SSH_KEY and VPS_KNOWN_HOSTS secrets (docs/deployment.md)."; exit 1; }
+          # No secrets means this repository is deployed by hand (docs/deploy-clinics-and-medgemma.md): skip, do not fail.
+          if [ -z "$VPS_HOST" ] || [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Server deploy skipped::VPS_HOST, VPS_SSH_KEY or VPS_KNOWN_HOSTS is not set, so nothing was sent to the server. The images were built and pushed. Add the secrets (docs/deployment.md) to deploy from here."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Copy the stack files
+        if: steps.ssh.outputs.ready == 'true'
         run: |
           scp -i ~/.ssh/deploy_key -P "$VPS_PORT" \
             deploy/docker-compose.yml deploy/Caddyfile deploy/remote-deploy.sh deploy/backup.sh \
             "$VPS_USER@$VPS_HOST:/opt/nora/"
       - name: Pull and restart
+        if: steps.ssh.outputs.ready == 'true'
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -101,6 +110,7 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" \
             "chmod +x /opt/nora/remote-deploy.sh /opt/nora/backup.sh && GHCR_USER='${{ github.actor }}' GHCR_TOKEN=\"\$(cat)\" /opt/nora/remote-deploy.sh '${{ needs.images.outputs.prefix }}' '${{ needs.images.outputs.tag }}'"
       - name: Check the public addresses
+        if: steps.ssh.outputs.ready == 'true'
         env:
           WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
           API_DOMAIN: ${{ vars.API_DOMAIN }}
