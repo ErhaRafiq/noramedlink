@@ -43,7 +43,7 @@ MAX_TOKENS = 170  # the same limit and stop as the app (services/medgemma_client
 def start(threads: int, context: int) -> tuple[subprocess.Popen, float]:
     command = [
         str(SERVER), "-m", str(MODEL), "--host", "127.0.0.1", "--port", str(PORT),
-        "-c", str(context), "-t", str(threads), "--parallel", "1",
+        "-c", str(context), "-t", str(threads), "--parallel", "1", "--cache-ram", "0",
     ]  # fmt: skip
     started = time.perf_counter()
     process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

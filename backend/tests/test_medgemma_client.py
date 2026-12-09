@@ -122,3 +122,16 @@ async def test_a_cut_off_answer_is_reported_as_cut_off():
         transport=transport(lambda r: httpx.Response(200, json=answer("Half a sen", finish="length"))),
     )
     assert result.finish_reason == "length"
+
+
+@pytest.mark.anyio
+async def test_the_servers_own_timing_is_kept_apart_from_the_wall_clock():
+    reply = {**answer("A paragraph that is long enough."), "timings": {"prompt_ms": 20000.0, "predicted_ms": 15500.0}}
+    result = await client.chat("i", "p", base_url=LOCAL, transport=transport(lambda r: httpx.Response(200, json=reply)))
+    assert (
+        result.server_seconds == 35.5 and result.seconds < 5
+    )  # a machine that sleeps mid-call stretches only `seconds`
+    plain = await client.chat(
+        "i", "p", base_url=LOCAL, transport=transport(lambda r: httpx.Response(200, json=answer()))
+    )
+    assert plain.server_seconds == 0.0

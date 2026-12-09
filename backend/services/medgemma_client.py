@@ -37,7 +37,8 @@ class ChatResult:
     finish_reason: str  # "stop" when the model ended by itself, "length" when it was cut off at MAX_TOKENS
     prompt_tokens: int
     completion_tokens: int
-    seconds: float
+    seconds: float  # wall-clock time of the call
+    server_seconds: float = 0.0  # the server's own time (prompt plus writing); unaffected by the machine sleeping
 
 
 def address_is_local(url: str) -> bool:
@@ -98,6 +99,11 @@ async def chat(
             prompt_tokens=int(data.get("usage", {}).get("prompt_tokens", 0)),
             completion_tokens=int(data.get("usage", {}).get("completion_tokens", 0)),
             seconds=time.perf_counter() - started,
+            server_seconds=(
+                float(data.get("timings", {}).get("prompt_ms", 0))
+                + float(data.get("timings", {}).get("predicted_ms", 0))
+            )
+            / 1000,
         )
     except httpx.TimeoutException as exc:
         raise MedGemmaUnavailable("The AI summary service took too long to answer.") from exc

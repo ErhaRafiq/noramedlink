@@ -43,9 +43,39 @@ services:
       # DATABASE_URL comes from .env: the Neon direct connection string, or the local container (profile "localdb").
       FRONTEND_ORIGIN: https://${WEB_DOMAIN}
       BIOBERT_ENABLED: "0"
+      MEDGEMMA_URL: ${MEDGEMMA_URL:-http://llm:8080} # only used when MEDGEMMA_ENABLED=1 in .env
     volumes:
       - uploads:/app/backend/uploads # patients' uploaded reports: back this up
       - models:/app/backend/models # OCR models, downloaded once on first start
+
+  # The model that writes the physician summary's paragraph (docs/medgemma.md). Only started with `--profile medgemma`, and only
+  # called when MEDGEMMA_ENABLED=1 in .env (default 0), so the live stack is unchanged until both are done on purpose.
+  # No published port: only the api container reaches it. The model file is copied to /opt/nora/models by hand (never in git or
+  # an image). The image is the rolling "server" tag pinned by digest (2026-12-09); the benchmark ran on llama.cpp b13077, so
+  # check `llama-server --version` in the container matches in behaviour before relying on it.
+  llm:
+    profiles: [medgemma]
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:fd349ea1bebb5b2eb1e31987260d955261d6c9f2d72bf7768d7922e76f0dcb1a
+    restart: unless-stopped
+    command:
+      - "-m"
+      - "/models/medgemma-1.5-4b-it-Q4_K_M.gguf"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+      - "-c"
+      - "2048" # prompts are under 1,100 tokens; a larger context only costs memory
+      - "-t"
+      - "3" # three of the four vCPUs; the API keeps one
+      - "--parallel"
+      - "1" # one summary at a time
+      - "--cache-ram"
+      - "0" # without this the server keeps every past prompt in RAM (measured: +0.17 GB per summary, 4.5 to 6.1 GB in 12)
+    volumes:
+      - ./models:/models:ro
+    mem_limit: 5500m # measured peak 4.7 GB on the laptop (docs/medgemma.md), plus about 20 % margin
+    cpus: 3
 
   # Only started with `--profile localdb` (a database on this server). With Neon this service is not used.
   db:

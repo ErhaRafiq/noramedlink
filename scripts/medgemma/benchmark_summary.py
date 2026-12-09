@@ -59,7 +59,8 @@ def serious_facts(facts: str) -> list[tuple[str, str]]:
     for line in facts.splitlines():
         match = re.match(r"- \[(\w+)\]", line)
         if match and match.group(1) in SERIOUS:
-            numbers = NUMBER.findall(line[match.end() :])
+            # The first value that is not a small whole number (those are counts and list numbers, as in services/ai_guard.py).
+            numbers = [n for n in NUMBER.findall(line[match.end() :]) if "." in n or float(n) > 10]
             if numbers:
                 found.append((match.group(1), numbers[0]))
     return found
@@ -130,7 +131,9 @@ async def run_model(version: str, threads: int, context: int) -> dict:
                 prompt=wording.PROMPTS[version],
                 base_url=f"http://127.0.0.1:{PORT}",
             )
-            seconds = time.perf_counter() - started
+            seconds = written.result.server_seconds or (
+                time.perf_counter() - started
+            )  # not wall-clock: a laptop can sleep mid-run
             text = wording.clean(written.raw)
             row = judge(
                 case,
@@ -206,11 +209,19 @@ def aggregate(result: dict) -> dict:
 
 
 def load_results() -> list[dict]:
+    """The rules-only baseline and each saved model run, with coverage recomputed from the stored paragraphs."""
+    cases = {c["patient"]: c for c in load_cases()}
     results = [run_rules()]
     for version in ("v1", "v2"):
         path = RESULTS / f"summary_bench_{version}.json"
         if path.exists():
-            results.append(json.loads(path.read_text(encoding="utf-8")))
+            result = json.loads(path.read_text(encoding="utf-8"))
+            for row in result["rows"]:
+                case = cases[row["patient"]]
+                delivered = case["content"]["key_findings"]["text"] if row["reasons"] else row["raw"]
+                row["coverage_raw"] = coverage(row["raw"], case["facts"])
+                row["coverage_delivered"] = coverage(delivered, case["facts"])
+            results.append(result)
     return results
 
 
@@ -394,12 +405,13 @@ def draw_chart(stats: list[dict]) -> None:
         "format": "#a78bfa",
         "copies_facts": "#38bdf8",
         "invented_numbers": "#ef4444",
-        "severity_changed": "#fb7185", "unlisted_names": "#0ea5e9",
+        "severity_changed": "#fb7185",
+        "unlisted_names": "#0ea5e9",
         "banned_words": "#f97316",
         "too_long": "#84cc16",
         "too_short": "#14b8a6",
     }
-    fig, axes = plt.subplots(1, 3, figsize=(15, 5.2), gridspec_kw={"width_ratios": [1.5, 1, 1]})
+    fig, axes = plt.subplots(1, 3, figsize=(15, 6.2), gridspec_kw={"width_ratios": [1.5, 1, 1]})
     names = ["Old instructions (v1)" if s["config"] == "v1" else "New instructions (v2)" for s in model]
 
     ax = axes[0]
@@ -424,9 +436,7 @@ def draw_chart(stats: list[dict]) -> None:
     ax.set_ylim(0, model[0]["cases"] + 1)
     ax.set_ylabel(f"Summaries (of {model[0]['cases']})")
     ax.set_title("Passed or fallback, and the first reason")
-    ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(1.0, 1.0)) if False else ax.legend(
-        fontsize=7, loc="lower center", ncol=2
-    )
+    ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False)
 
     ax = axes[1]
     width = 0.35
@@ -474,6 +484,14 @@ def draw_chart(stats: list[dict]) -> None:
     fig.savefig(CHART, dpi=150)
 
 
+def keep_awake(on: bool) -> None:
+    """Windows: ask the system not to sleep while a run is going (ES_CONTINUOUS, plus ES_SYSTEM_REQUIRED while on)."""
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001 if on else 0x80000000)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("run", "report"))
@@ -486,7 +504,11 @@ def main() -> None:
         return
     if not args.version:
         parser.error("run needs --version v1 or v2")
-    result = asyncio.run(run_model(args.version, args.threads, args.context))
+    keep_awake(True)  # a laptop that sleeps mid-run would count the sleep as writing time
+    try:
+        result = asyncio.run(run_model(args.version, args.threads, args.context))
+    finally:
+        keep_awake(False)
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / f"summary_bench_{args.version}.json"
     path.write_text(json.dumps(result, indent=2), encoding="utf-8")
