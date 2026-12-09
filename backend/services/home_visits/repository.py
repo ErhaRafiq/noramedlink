@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from config import settings
 from models import DoctorProfile, HomeVisitOffer, HomeVisitRequest, User
 from services import scheduling
 from services.home_visits import states
@@ -18,7 +19,8 @@ ACTIVE_VISIT_STATES = (states.ACCEPTED, states.EN_ROUTE, states.ARRIVED)
 
 
 def doctor_rows(db: Session, ids: list[int] | None = None):
-    """(User, DoctorProfile) of approved, active doctors who switched home visits on."""
+    """(User, DoctorProfile) of approved, active doctors who switched home visits on. With SHOW_DEMO_DOCTORS off, seeded
+    demo doctors are left out here, so they are neither listed nor offered a request in any mode."""
     query = (
         db.query(User, DoctorProfile)
         .join(DoctorProfile, DoctorProfile.user_id == User.id)
@@ -29,6 +31,8 @@ def doctor_rows(db: Session, ids: list[int] | None = None):
             DoctorProfile.home_visits_enabled.is_(True),
         )
     )
+    if not settings.show_demo_doctors:
+        query = query.filter(DoctorProfile.is_demo.is_(False))
     if ids is not None:
         query = query.filter(User.id.in_(ids))
     return query.all()

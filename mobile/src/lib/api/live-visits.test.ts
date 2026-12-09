@@ -167,4 +167,39 @@ run("symptoms and home visits against the real backend", () => {
   it("lists nothing from before home visits for a new patient", async () => {
     expect(await visitsApi.legacy(patient)).toEqual([]);
   });
+  it("lists real clinics near the patient, nearest first, with no PMDC, verified or request field", async () => {
+    const first = await visitsApi.clinics(patient, PLACE, { offset: 0 });
+    expect(first.source).toBe("Google Maps listing (unverified)");
+    expect(first.notice.toLowerCase()).toContain("call them directly");
+    // The list may be empty on a database that has not been imported; the rules below hold either way.
+    const distances = first.items.map((c) => c.distance_km);
+    expect(distances).toEqual([...distances].sort((a, b) => a - b));
+    const keys = new Set([...Object.keys(first), ...first.items.flatMap((c) => Object.keys(c))]);
+    expect([...keys].filter((k) => /pmdc|verified|doctor_id|request|offer|fee|book|appointment/.test(k))).toEqual([]);
+    if (first.total > 0 && first.specialties.length > 0) {
+      const group = first.specialties[0].key;
+      const filtered = await visitsApi.clinics(patient, PLACE, { offset: 0, specialty: group });
+      expect(filtered.items.every((c) => c.specialty === group)).toBe(true);
+    }
+    expect((await failure(visitsApi.clinics(patient, PLACE, { offset: 0, specialty: "not-a-group" }))).status).toBe(
+      400,
+    );
+  });
+
+  it("refuses a clinic id as a request target (it is not a doctor) and saves nothing", async () => {
+    const list = await visitsApi.clinics(patient, PLACE, { offset: 0 });
+    const id = list.items[0]?.id ?? 999999;
+    const refused = await failure(
+      visitsApi.create(patient, {
+        reason: "mild fever and a cold for two days",
+        checklist: answers,
+        location: PLACE,
+        mode: "choose",
+        doctor_id: id,
+        phone: "0300 1234567",
+        address_text: "House 12, Street 4, F-10/2, Islamabad",
+      }),
+    );
+    expect(refused.status).toBe(422);
+  });
 });

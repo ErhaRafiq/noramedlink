@@ -2,7 +2,7 @@ import type { ExtraRoutes } from "@/features/health/test-backend";
 import { aDoctor } from "@/features/care/test-backend";
 import type { Answer } from "@/test-utils";
 import type { SymptomCheck } from "@/features/symptoms/types";
-import type { Checklist, DoctorChoice, LegacyRequest, PatientVisit } from "./types";
+import type { Checklist, ClinicListing, DoctorChoice, LegacyRequest, PatientVisit } from "./types";
 
 export function aVisit(over: Partial<PatientVisit> = {}): PatientVisit {
   return {
@@ -48,6 +48,31 @@ export function aChoice(over: Partial<DoctorChoice> = {}): DoctorChoice {
   };
 }
 
+export function aClinic(over: Partial<ClinicListing> = {}): ClinicListing {
+  return {
+    id: 1,
+    name: "Aayan Health Clinic",
+    category: "Medical clinic",
+    specialty: "clinic",
+    specialty_label: "Clinics and medical centres",
+    address: "G-7 Markaz, Islamabad",
+    phone: "+92 51 2606816",
+    google_rating: 4.6,
+    google_review_count: 24,
+    latitude: 33.705375,
+    longitude: 73.068264,
+    distance_km: 1.2,
+    distance: "straight-line distance, about 1.2 km",
+    ...over,
+  };
+}
+
+export const CLINIC_LABELS: Record<string, string> = {
+  clinic: "Clinics and medical centres",
+  dental: "Dental",
+  skin: "Skin and hair",
+};
+
 export const CHECKLIST: Checklist = {
   notice: "Call 1122 or go to the nearest emergency department.",
   questions: [
@@ -60,6 +85,7 @@ export type VisitData = {
   visits: PatientVisit[];
   legacy: LegacyRequest[];
   choices: DoctorChoice[];
+  clinics: ClinicListing[];
   symptom: SymptomCheck | ((text: string) => SymptomCheck);
   failing: string[];
   limited: string[];
@@ -70,6 +96,29 @@ export function emptyVisits(): VisitData {
     visits: [],
     legacy: [],
     choices: [aChoice()],
+    clinics: [
+      aClinic({ id: 1, name: "Nearest Clinic", distance_km: 0.8, distance: "straight-line distance, about 0.8 km" }),
+      aClinic({
+        id: 2,
+        name: "Dental Point",
+        specialty: "dental",
+        specialty_label: "Dental",
+        phone: null,
+        google_rating: null,
+        google_review_count: 0,
+        distance_km: 2.4,
+        distance: "straight-line distance, about 2.4 km",
+      }),
+      aClinic({
+        id: 3,
+        name: "Skin Centre",
+        specialty: "skin",
+        specialty_label: "Skin and hair",
+        phone: "+92 300 1112233",
+        distance_km: 5.1,
+        distance: "straight-line distance, about 5.1 km",
+      }),
+    ],
     symptom: {
       emergency: false,
       emergency_notice: null,
@@ -87,8 +136,9 @@ export function visitRoutes(data: VisitData) {
   const created: Record<string, unknown>[] = [];
   const searched: Record<string, unknown>[] = [];
   const cancelled: number[] = [];
+  const clinicQueries: URLSearchParams[] = [];
 
-  const extra: ExtraRoutes = (method, path, body) => {
+  const extra: ExtraRoutes = (method, path, body, query) => {
     if (!path.startsWith("/home-visits") && !path.startsWith("/symptoms")) return null;
     if (data.failing.includes(path)) return { status: 500, body: { detail: "boom" } } as Answer;
     if (data.limited.includes(path))
@@ -100,6 +150,27 @@ export function visitRoutes(data: VisitData) {
       return ok(typeof data.symptom === "function" ? data.symptom(String(b.text)) : data.symptom);
     if (path === "/home-visits/checklist") return ok(CHECKLIST);
     if (path === "/home-visits/legacy") return ok(data.legacy);
+    if (path === "/home-visits/clinics" && method === "GET") {
+      clinicQueries.push(query);
+      const group = query.get("specialty");
+      const limit = Number(query.get("limit") ?? 20);
+      const offset = Number(query.get("offset") ?? 0);
+      const sorted = [...data.clinics].sort((x, y) => x.distance_km - y.distance_km);
+      const chosen = sorted.filter((c) => !group || c.specialty === group);
+      const counts = new Map<string, number>();
+      for (const c of sorted) counts.set(c.specialty, (counts.get(c.specialty) ?? 0) + 1);
+      return ok({
+        items: chosen.slice(offset, offset + limit),
+        total: chosen.length,
+        limit,
+        offset,
+        specialties: [...counts].map(([key, count]) => ({ key, label: CLINIC_LABELS[key] ?? key, count })),
+        source: "Google Maps listing (unverified)",
+        collected_on: "2026-12-06",
+        notice:
+          "Real clinics and doctors near you (unverified, not on Nora, call them directly). These are public Google Maps listings.",
+      });
+    }
 
     const gate = (): Answer | null => {
       const yes = Object.values(b.checklist ?? {}).some((v) => v === true);
@@ -169,5 +240,5 @@ export function visitRoutes(data: VisitData) {
     }
     return null;
   };
-  return { extra, created, searched, cancelled, doctor: aDoctor };
+  return { extra, created, searched, cancelled, clinicQueries, doctor: aDoctor };
 }

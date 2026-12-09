@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useApi } from "@/session/session";
 import { visitsApi } from "./api";
@@ -50,4 +50,19 @@ export function useLegacy() {
 export function useRefreshVisits() {
   const client = useQueryClient();
   return () => client.invalidateQueries({ queryKey: ["visits"] });
+}
+
+/** The "real clinics near you" list for a place and an optional specialty group, 20 at a time, nearest first. Read-only. */
+export function useClinics(place: { latitude: number; longitude: number } | null, specialty?: string) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: ["visits", "clinics", place?.latitude ?? null, place?.longitude ?? null, specialty ?? ""] as const,
+    queryFn: ({ pageParam, signal }) => visitsApi.clinics(api, place!, { specialty, offset: pageParam }, signal),
+    initialPageParam: 0,
+    getNextPageParam: (last) =>
+      last.offset + last.items.length < last.total ? last.offset + last.items.length : undefined,
+    enabled: place !== null,
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60_000,
+  });
 }

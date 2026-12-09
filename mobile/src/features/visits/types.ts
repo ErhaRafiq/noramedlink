@@ -73,3 +73,34 @@ export type Outcome = {
 };
 
 export type LegacyRequest = { id: number; created_at: string; symptoms: string; address: string; note: string };
+
+/**
+ * A real clinic or doctor from the "near you" list: a public Google Maps listing that Nora has not checked, with no
+ * account here. It has no PMDC, verified, fee or request field on purpose: it can never be sent a request.
+ */
+export type ClinicListing = {
+  id: number;
+  name: string;
+  category: string | null;
+  specialty: string;
+  specialty_label: string;
+  address: string | null;
+  /** null: the listing has no phone number. */
+  phone: string | null;
+  /** Google's rating, not Nora's. */
+  google_rating: number | null;
+  google_review_count: number;
+  latitude: number;
+  longitude: number;
+  distance_km: number;
+  distance: string;
+};
+
+export type ClinicSpecialty = { key: string; label: string; count: number };
+
+export type ClinicPage = Page<ClinicListing> & {
+  specialties: ClinicSpecialty[];
+  source: string;
+  collected_on: string | null;
+  notice: string;
+};

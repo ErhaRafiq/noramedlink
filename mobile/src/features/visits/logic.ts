@@ -56,3 +56,36 @@ export function validLongitude(v: string): boolean {
   const n = Number(v);
   return v.trim() !== "" && Number.isFinite(n) && n >= -180 && n <= 180;
 }
+
+/** Opens Google Maps at a listing's coordinates. A fixed address: nothing from the listing's own text is used. */
+export function clinicMapsUrl(clinic: { latitude: number; longitude: number }): string {
+  return `https://www.google.com/maps/search/?api=1&query=${clinic.latitude},${clinic.longitude}`;
+}
+
+/** "Google rating 4.6 (24 reviews)": Google's rating, labelled as such, or "No Google rating". */
+export function googleRatingLabel(clinic: { google_rating: number | null; google_review_count: number }): string {
+  if (clinic.google_rating === null) return "No Google rating";
+  const n = clinic.google_review_count;
+  return `Google rating ${clinic.google_rating.toFixed(1)} (${n.toLocaleString("en-PK")} ${n === 1 ? "review" : "reviews"})`;
+}
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** "2026-12-06" -> "6 December 2026" (no locale data needed). */
+export function collectedLabel(iso: string | null): string {
+  const match = iso ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null;
+  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}` : "";
+}
