@@ -15,6 +15,7 @@ tests that would call those paid services can skip themselves.
 from __future__ import annotations
 
 import json
+import os
 import time
 import secrets
 import sys
@@ -30,7 +31,7 @@ from sqlalchemy import text
 from auth import hash_password
 from config import settings
 
-PASSWORD = f"E2e-{secrets.token_hex(8)}"
+PASSWORD = os.environ.get("E2E_PASSWORD") or f"E2e-{secrets.token_hex(8)}"  # E2E_PASSWORD: a known password, to sign in by hand
 RUN = base.run_id
 
 

@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from config import settings
 from schemas import BodyMeasurementIn
 from services import body_measurements as bm
+from services import clock
 from services.body_measurements import Reading
 
 TODAY = date(2026, 11, 20)
@@ -83,7 +84,7 @@ def test_the_request_model_refuses_zero_negative_and_nonsense():
         with pytest.raises(ValidationError):
             BodyMeasurementIn(**bad)
     with pytest.raises(ValidationError):
-        BodyMeasurementIn(weight=70, measured_on=date.today() + timedelta(days=1))
+        BodyMeasurementIn(weight=70, measured_on=clock.today() + timedelta(days=1))
     assert BodyMeasurementIn(weight=150, weight_unit="lb").weight_unit == "lb"
 
 

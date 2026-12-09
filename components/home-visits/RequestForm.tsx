@@ -79,7 +79,9 @@ export function RequestForm({
   }
 
   if (request.choices) {
-    return <DoctorChoices choices={request.choices} sending={request.pending === "send"} disabled={busy} onChoose={choose} onBack={request.clearChoices} />;
+    // After the safety questions have passed. The doctor choice has three sections; the real clinics in it are
+    // unverified, not on Nora, and can never be sent a request.
+    return <DoctorChoices choices={request.choices} place={picker.place} sending={request.pending === "send"} disabled={busy} onChoose={choose} onBack={request.clearChoices} />;
   }
 
   return (

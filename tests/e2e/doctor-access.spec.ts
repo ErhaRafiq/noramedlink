@@ -94,6 +94,78 @@ test.describe("clinical summary for the doctor", () => {
     await expect(page.locator("#clinical-summary").getByText("Abnormal results")).toBeVisible({ timeout: 30_000 });
     await expectNoHorizontalScroll(page);
   });
+
+  // MedGemma writes the paragraph in the background. The model is off in these runs, so the server's answers are changed on
+  // the way to the page to show each state the doctor can see.
+  const AI_LABEL = "AI-generated (MedGemma), not clinically validated";
+  const PARAGRAPH = "Creatinine is above range and is the finding to review first; diabetes is mentioned in the reports as a long-term condition.";
+
+  async function showAiProgress(page: import("@playwright/test").Page, ai: (call: number) => Record<string, unknown>) {
+    let calls = 0;
+    const change = (summary: { content: { key_findings: Record<string, unknown> } } | null, call: number) => {
+      if (!summary) return;
+      const key = summary.content.key_findings;
+      const state = ai(call);
+      key.ai = state;
+      if (state.status === "ready") {
+        key.text = PARAGRAPH;
+        key.source = "medgemma";
+      }
+    };
+    await page.route(/\/clinical-summary$/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      calls += 1;
+      change(body.summary, calls);
+      await route.fulfill({ response, json: body });
+    });
+    await page.route(/\/clinical-summary\/regenerate$/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      change(body.summary, 1);
+      await route.fulfill({ response, json: body });
+    });
+  }
+
+  async function openSummary(page: import("@playwright/test").Page) {
+    const { users } = fixtures();
+    await signInAs(page, users.doctorWithAccess);
+    await page.goto("/dashboard/doctor");
+    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    return page.locator("#clinical-summary");
+  }
+
+  test("while the AI paragraph is being written the doctor sees that, with the rule sentence, then the labelled paragraph", async ({ page }) => {
+    test.skip(fixtures().aiKeySet, "regenerating asks the AI to word the key findings (paid service)");
+    // The model "finishes" only when the test says so, not after a fixed time: a slow page load must not miss the writing state.
+    let finished = false;
+    await showAiProgress(page, () => (finished ? { status: "ready", label: AI_LABEL } : { status: "writing", label: AI_LABEL }));
+    const card = await openSummary(page);
+    const banner = card.getByRole("status").filter({ hasText: "Summary is being written" });
+    await expect(banner).toBeVisible({ timeout: 30_000 });
+    await expect(card.getByText("Summary is being written", { exact: true })).toBeVisible(); // the header badge
+    await expect(card.getByRole("button", { name: "Regenerate" })).toBeDisabled();
+    await expect(card.getByText(/result\(s\) outside the rules|medicine\(s\) listed|long-term conditions mentioned/).first()).toBeVisible(); // the rule sentence stays meanwhile
+    await expect(card.getByText(PARAGRAPH)).toHaveCount(0);
+
+    // Now the model finishes: the page asks again by itself (every 5 seconds) and swaps the paragraph in, with its label.
+    finished = true;
+    await expect(card.getByText(PARAGRAPH)).toBeVisible({ timeout: 20_000 });
+    await expect(card.getByText(`${AI_LABEL}.`)).toBeVisible();
+    await expect(banner).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "Regenerate" })).toBeEnabled();
+  });
+
+  test("a paragraph that failed a check is not shown: the rule sentence stays and the reason is given", async ({ page }) => {
+    test.skip(fixtures().aiKeySet, "regenerating asks the AI to word the key findings (paid service)");
+    const reason = "The AI wording copied the facts line by line instead of writing a paragraph, so it was not used";
+    await showAiProgress(page, () => ({ status: "rejected", label: AI_LABEL, reason, reason_codes: ["copies_facts"] }));
+    const card = await openSummary(page);
+    await expect(card.getByText(`AI wording not used: ${reason}.`)).toBeVisible({ timeout: 30_000 });
+    await expect(card.getByText(PARAGRAPH)).toHaveCount(0);
+    await expect(card.getByText("Summary is being written")).toHaveCount(0);
+    await expect(card.getByText(`${AI_LABEL}.`)).toHaveCount(0);
+  });
 });
 
 test.describe("prescribing with the medication-safety check", () => {

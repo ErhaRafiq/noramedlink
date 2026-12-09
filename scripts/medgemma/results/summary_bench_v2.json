@@ -1,0 +1,457 @@
+{
+  "config": "v2",
+  "when": "2026-12-09T13:09:04",
+  "threads": 4,
+  "context": 2048,
+  "load_seconds": 6.5,
+  "peak_memory_gb": 4.71,
+  "rows": [
+    {
+      "patient": "icse-p01",
+      "raw": "High potassium is present at 6.1 mmol/L, which is over 5.1 mmol/L. Creatinine is also elevated at 1.72 mg/dL, over 1.3 mg/dL. WBC count is high at 13.3 x10^9/L, over 11 x10^9/L. Hypertension and epilepsy are mentioned as long-term conditions. Ongoing treatments include levothyroxine, amoxicillin and clavulanic acid, metronidazole, losartan, salbutamol, and ivabradine. Atorvastatin is marked stopped. No vitals were entered.",
+      "reasons": [
+        "copies_facts"
+      ],
+      "primary_reason": "copies_facts",
+      "passed": false,
+      "delivered_source": "rules",
+      "words": 61,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          3,
+          4
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          0,
+          4
+        ]
+      },
+      "seconds": 54.3,
+      "tokens": 135,
+      "rss_gb": 4.55
+    },
+    {
+      "patient": "icse-p02",
+      "raw": "The WBC count is elevated at 11.4 x10^9/L. Blood pressure is raised at 119/97 mmHg, and has been high on two recent reports. HbA1c is over 6.4 %. Insulin is on the high-alert medicine list. Chronic hepatitis C and diabetes mellitus are long-term conditions mentioned in reports. Ongoing treatments include metformin, amlodipine, insulin, clopidogrel, and rifaximin. Levothyroxine is marked stopped. Sulfa drugs are listed as allergies. No vitals were entered in the app.",
+      "reasons": [],
+      "primary_reason": "",
+      "passed": true,
+      "delivered_source": "medgemma",
+      "words": 73,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          2,
+          4
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          2,
+          4
+        ]
+      },
+      "seconds": 44.3,
+      "tokens": 125,
+      "rss_gb": 4.61
+    },
+    {
+      "patient": "icse-p03",
+      "raw": "High sodium is 191 mmol/L, and fasting blood sugar is low at 53 mg/dL. Potassium is high at 5.2 mmol/L. Hemoglobin is low at 9.8 g/dL, with a significant drop from 16.9 g/dL. Blood pressure is raised at 149/78 mmHg, with recent high readings. Platelet count is high at 577 x10^9/L. Chronic kidney disease, chronic obstructive pulmonary disease, and ischaemic heart disease are long-term conditions mentioned in reports. Ongoing treatments include amoxicillin and clavulanic acid, salbutamol, amlodipine, and ivabradine. Levothyroxine is marked stopped. Sulfa drugs are an allergy. No vitals were entered.",
+      "reasons": [
+        "cut_off"
+      ],
+      "primary_reason": "cut_off",
+      "passed": false,
+      "delivered_source": "rules",
+      "words": 92,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          2,
+          2
+        ],
+        "CAUTION": [
+          5,
+          6
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          2
+        ],
+        "CAUTION": [
+          1,
+          6
+        ]
+      },
+      "seconds": 52.0,
+      "tokens": 170,
+      "rss_gb": 4.71
+    },
+    {
+      "patient": "icse-p04",
+      "raw": "High sodium is under 120 mmol/L. Hemoglobin is over 17.5 g/dL (2 of 2 readings are outside the range). WBC count is over 11 x10^9/L. Blood pressure is raised (systolic 140 or diastolic 90 mmHg, or more). Asthma, fatty liver disease, and hypertension are long-term conditions mentioned in reports. Ongoing treatment includes metformin, levothyroxine, amlodipine, omeprazole, and ursodiol. Aspirin and sulfa drugs are allergies. No vitals were entered in the app.",
+      "reasons": [
+        "copies_facts"
+      ],
+      "primary_reason": "copies_facts",
+      "passed": false,
+      "delivered_source": "rules",
+      "words": 71,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          1
+        ],
+        "CAUTION": [
+          1,
+          4
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          1
+        ],
+        "CAUTION": [
+          0,
+          4
+        ]
+      },
+      "seconds": 39.5,
+      "tokens": 129,
+      "rss_gb": 4.63
+    },
+    {
+      "patient": "icse-p05",
+      "raw": "High hemoglobin at 19.7 g/dL is the most serious finding to review first. Blood pressure is raised at 153/75 mmHg. Sodium is low at 130 mmol/L. Long-term conditions mentioned in reports include diabetes mellitus and chronic hepatitis C. Ongoing treatment includes paracetamol, clopidogrel, amoxicillin and clavulanic acid, bisoprolol, and ivabradine. Metformin is marked stopped. Allergies include nsaids. No vitals were entered in the app.",
+      "reasons": [
+        "severity_changed"
+      ],
+      "primary_reason": "severity_changed",
+      "passed": false,
+      "delivered_source": "rules",
+      "words": 64,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          3,
+          3
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          0,
+          3
+        ]
+      },
+      "seconds": 31.8,
+      "tokens": 115,
+      "rss_gb": 4.62
+    },
+    {
+      "patient": "icse-p06",
+      "raw": "High-alert medicines warfarin and insulin are on the high-alert medicine list. Potassium is high at 6.1 mmol/L and is the finding to review first. Hemoglobin has fallen from 13.8 to 11.2 g/dL (19%). Urea is high at 53 mg/dL and is the finding to review first. Blood Pressure is raised at 144/92 mmHg. Creatinine is high at 1.7 mg/dL and is the finding to review first. Total Cholesterol is high at 226 mg/dL and is the finding to review first. LDL Cholesterol is high at 163 mg/dL and is the finding to review first. Potassium is low at 2.6 mmol/L and is the finding to review first. Chronic",
+      "reasons": [
+        "cut_off",
+        "invented_numbers",
+        "unlisted_names"
+      ],
+      "primary_reason": "cut_off",
+      "passed": false,
+      "delivered_source": "rules",
+      "words": 108,
+      "invented_numbers_raw": 4,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          6,
+          7
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          0,
+          7
+        ]
+      },
+      "seconds": 50.0,
+      "tokens": 170,
+      "rss_gb": 4.64
+    },
+    {
+      "patient": "icse-p07",
+      "raw": "Creatinine is elevated at 1.51 mg/dL compared to 1.3 mg/dL. Long-term conditions mentioned in reports include epilepsy and fatty liver disease. Ongoing treatment includes losartan, furosemide, metformin, and ursodiol. No vitals were entered.",
+      "reasons": [],
+      "primary_reason": "",
+      "passed": true,
+      "delivered_source": "medgemma",
+      "words": 33,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          1,
+          1
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          1,
+          1
+        ]
+      },
+      "seconds": 19.3,
+      "tokens": 61,
+      "rss_gb": 4.6
+    },
+    {
+      "patient": "icse-p08",
+      "raw": "High-alert medicine insulin is listed. Fasting blood sugar is low at 68 mg/dL. Creatinine is high at 1.66 mg/dL and has risen significantly. Total cholesterol is high at 215 mg/dL. LDL cholesterol is high at 169 mg/dL. Long-term conditions mentioned are hypertension and epilepsy. Ongoing treatments include losartan, amlodipine, insulin, and rifaximin. Nsaids are listed as an allergy. No vitals were entered.",
+      "reasons": [],
+      "primary_reason": "",
+      "passed": true,
+      "delivered_source": "medgemma",
+      "words": 62,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          4,
+          5
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          4,
+          5
+        ]
+      },
+      "seconds": 33.0,
+      "tokens": 109,
+      "rss_gb": 4.63
+    },
+    {
+      "patient": "icse-p09",
+      "raw": "High potassium is the most serious finding. Hemoglobin is low, total cholesterol is high, HbA1c is high, platelet count is low, fasting blood sugar is low, and creatinine is high. Long-term conditions include fatty liver disease and atrial fibrillation. Ongoing treatments are metformin, clopidogrel, paracetamol, and rifaximin. Aspirin and penicillin are allergies. No vitals were entered.",
+      "reasons": [
+        "unlisted_names",
+        "severity_changed"
+      ],
+      "primary_reason": "unlisted_names",
+      "passed": false,
+      "delivered_source": "rules",
+      "words": 56,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          0,
+          6
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          0,
+          6
+        ]
+      },
+      "seconds": 30.8,
+      "tokens": 86,
+      "rss_gb": 4.63
+    },
+    {
+      "patient": "icse-p10",
+      "raw": "Creatinine is elevated at 1.5 mg/dL compared to 1.3 mg/dL. TSH is also elevated at 5.21 mIU/L compared to 4 mIU/L. ALT is elevated at 63 U/L compared to 56 U/L. Long-term conditions mentioned in reports include hypertension, diabetes mellitus, and ischaemic heart disease. Ongoing treatments include omeprazole, metformin, atorvastatin, and rifaximin. No vitals were entered.",
+      "reasons": [],
+      "primary_reason": "",
+      "passed": true,
+      "delivered_source": "medgemma",
+      "words": 56,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          3,
+          3
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          3,
+          3
+        ]
+      },
+      "seconds": 29.3,
+      "tokens": 108,
+      "rss_gb": 4.61
+    },
+    {
+      "patient": "icse-p11",
+      "raw": "High sodium is 177 mmol/L, which is 160 mmol/L or more. High sodium has been high on two consecutive reports. WBC count is over 11 x10^9/L. Fasting blood sugar is over 125 mg/dL. Hemoglobin is over 17.5 g/dL. Blood pressure is raised. Insulin is on the high-alert medicine list. Long-term conditions mentioned include diabetes mellitus, chronic kidney disease, and asthma. Ongoing treatments include insulin, ibuprofen, furosemide, clopidogrel, metformin, and rifaximin. Metronidazole is marked stopped. Nsaids are listed as allergies. No vitals were entered in the app.",
+      "reasons": [],
+      "primary_reason": "",
+      "passed": true,
+      "delivered_source": "medgemma",
+      "words": 86,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          1,
+          2
+        ],
+        "CAUTION": [
+          0,
+          4
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          1,
+          2
+        ],
+        "CAUTION": [
+          0,
+          4
+        ]
+      },
+      "seconds": 45.0,
+      "tokens": 154,
+      "rss_gb": 4.69
+    },
+    {
+      "patient": "icse-p12",
+      "raw": "TSH is low at 0.31 mIU/L. Blood pressure is raised at 141/91 mmHg, and has been high on two recent reports. HbA1c is over 6.4% at 6.8%. LDL cholesterol is over 130 mg/dL at 168 mg/dL. Long-term conditions mentioned in reports include ischaemic heart disease, chronic hepatitis C, and hypothyroidism. Ongoing treatments include levothyroxine, ibuprofen, amoxicillin and clavulanic acid, atorvastatin, and rifaximin. Aspirin and nsaids are listed as allergies. No vitals were entered in the app.",
+      "reasons": [],
+      "primary_reason": "",
+      "passed": true,
+      "delivered_source": "medgemma",
+      "words": 76,
+      "invented_numbers_raw": 0,
+      "invented_numbers_delivered": 0,
+      "banned_words_raw": 0,
+      "banned_words_delivered": 0,
+      "coverage_raw": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          4,
+          5
+        ]
+      },
+      "coverage_delivered": {
+        "HIGH_RISK": [
+          0,
+          0
+        ],
+        "CAUTION": [
+          4,
+          5
+        ]
+      },
+      "seconds": 42.4,
+      "tokens": 142,
+      "rss_gb": 4.63
+    }
+  ]
+}

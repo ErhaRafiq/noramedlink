@@ -1,14 +1,14 @@
 """Structured health record entries and the audit log: validation, how the medication check reads the
 entries, and the audit rules. No database, no network."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
 
 from schemas import HealthEntryIn, HealthEntryUpdate
-from services import audit, health_record
+from services import audit, clock, health_record
 from services.mscie import context as mscie_context
 from services.mscie.engine import PatientContext
 
@@ -29,7 +29,7 @@ def test_a_name_is_trimmed_and_needs_two_characters():
 
 
 def test_a_date_cannot_be_in_the_future():
-    tomorrow = date.today() + timedelta(days=1)
+    tomorrow = clock.today() + timedelta(days=1)
     with pytest.raises(ValidationError):
         HealthEntryIn(kind="diagnosis", name="asthma", since=tomorrow)
     with pytest.raises(ValidationError):

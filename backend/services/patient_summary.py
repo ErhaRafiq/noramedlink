@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from services.entity_certainty import is_model_suggestion
 from services.plain_language import GLOSSARY_HEADING, glossary, named, plain_name, rewrite, rewrite_sections
 
 CLOSING = "Please consult your doctor for proper diagnosis and treatment."
@@ -26,7 +27,7 @@ def _cap(text: str) -> str:
 
 
 def _rule(entity: dict[str, Any]) -> bool:
-    return entity.get("method") != "biobert" and entity.get("certainty") != "model suggestion"
+    return not is_model_suggestion(entity)
 
 
 def _results(entities: list[dict]) -> list[str]:

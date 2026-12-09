@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from models import MedicalAiAnalysis, MedicalDepartment, PatientReport
 from schemas import PatientReportOut
+from services.entity_certainty import is_model_suggestion
 from services.file_access import file_access_url
 from services.ocr_layout import uncertain_values
 from services.plain_language import patient_message, plain_name, rewrite_sections
@@ -129,7 +130,7 @@ def conditions_mentioned(entities: Any) -> list[dict[str, Any]]:
             isinstance(entity, dict)
             and entity.get("type") == "condition"
             and entity.get("negated") is False
-            and entity.get("method") != "biobert"
+            and not is_model_suggestion(entity)
         ):
             found.setdefault(
                 entity["name"],

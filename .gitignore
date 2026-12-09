@@ -83,3 +83,6 @@ backend/models/
 # DDInter downloads (see scripts/ddinter_import/build.py; CC BY-NC-SA 4.0)
 /scripts/ddinter_import/raw/
 .neon
+
+# Collected listings (Google Maps CSV for the clinic directory): never committed; imported with scripts/import_clinic_directory.py
+data/

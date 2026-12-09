@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from schemas import AccountUpdate, DoctorProfileUpdate, PatientProfileUpdate
+from services import clock
 from services.profiles import age_on, mask_cnic, split_list
 
 DOCTOR = {
@@ -36,7 +37,7 @@ def test_patient_details_are_checked_and_tidied():
 @pytest.mark.parametrize(
     "fields",
     [
-        {"date_of_birth": date.today() + timedelta(days=1)},
+        {"date_of_birth": clock.today() + timedelta(days=1)},
         {"date_of_birth": date(1850, 1, 1)},
         {"gender": "robot"},
         {"blood_group": "Z+"},

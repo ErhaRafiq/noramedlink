@@ -1,0 +1,103 @@
+# Nora MedLink on one VPS: Caddy (HTTPS) -> web (Next.js) -> api (FastAPI) -> database (Neon, or the optional local db container).
+# Lives in /opt/nora on the server. The deploy workflow copies this file there and runs deploy/remote-deploy.sh.
+# Settings and secrets: /opt/nora/.env (created by hand once, see docs/deployment.md). Never in git.
+# The image names and tag come from /opt/nora/.deploy.env, written by the deploy script.
+
+name: nora
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:?set WEB_DOMAIN in .env}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # the certificates: keep this volume
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
+  web:
+    image: ${IMAGE_PREFIX:?}/nora-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      SERVER_API_URL: http://api:8000
+      # Same secret as the API: the website proves who it is to the API with it (backend/services/proxy_trust.py).
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY in .env}
+    depends_on:
+      - api
+
+  api:
+    image: ${IMAGE_PREFIX:?}/nora-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # DATABASE_URL comes from .env: the Neon direct connection string, or the local container (profile "localdb").
+      FRONTEND_ORIGIN: https://${WEB_DOMAIN}
+      BIOBERT_ENABLED: "0"
+      MEDGEMMA_URL: ${MEDGEMMA_URL:-http://llm:8080} # only used when MEDGEMMA_ENABLED=1 in .env
+    volumes:
+      - uploads:/app/backend/uploads # patients' uploaded reports: back this up
+      - models:/app/backend/models # OCR models, downloaded once on first start
+
+  # The model that writes the physician summary's paragraph (docs/medgemma.md). Only started with `--profile medgemma`, and only
+  # called when MEDGEMMA_ENABLED=1 in .env (default 0), so the live stack is unchanged until both are done on purpose.
+  # No published port: only the api container reaches it. The model file is copied to /opt/nora/models by hand (never in git or
+  # an image). The image is the rolling "server" tag pinned by digest (2026-12-09); the benchmark ran on llama.cpp b13077, so
+  # check `llama-server --version` in the container matches in behaviour before relying on it.
+  llm:
+    profiles: [medgemma]
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:fd349ea1bebb5b2eb1e31987260d955261d6c9f2d72bf7768d7922e76f0dcb1a
+    restart: unless-stopped
+    command:
+      - "-m"
+      - "/models/medgemma-1.5-4b-it-Q4_K_M.gguf"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+      - "-c"
+      - "2048" # prompts are under 1,100 tokens; a larger context only costs memory
+      - "-t"
+      - "3" # three of the four vCPUs; the API keeps one
+      - "--parallel"
+      - "1" # one summary at a time
+      - "--cache-ram"
+      - "0" # without this the server keeps every past prompt in RAM (measured: +0.17 GB per summary, 4.5 to 6.1 GB in 12)
+    volumes:
+      - ./models:/models:ro
+    mem_limit: 5500m # measured peak 4.7 GB on the laptop (docs/medgemma.md), plus about 20 % margin
+    cpus: 3
+
+  # Only started with `--profile localdb` (a database on this server). With Neon this service is not used.
+  db:
+    profiles: [localdb]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unused}
+      POSTGRES_DB: noramedlink
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nora -d noramedlink"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # No published port: only the api container can reach the database.
+
+volumes:
+  pgdata:
+  uploads:
+  models:
+  caddy_data:
+  caddy_config:

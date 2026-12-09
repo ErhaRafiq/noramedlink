@@ -1,0 +1,7 @@
+# Manual deploy: build the two images on the server from the source in /opt/nora/src instead of pulling them from ghcr.io.
+# Used with docker-compose.yml by deploy/manual-deploy.sh.
+services:
+  api:
+    build: ./src/backend
+  web:
+    build: ./src

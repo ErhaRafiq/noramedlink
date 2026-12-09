@@ -67,3 +67,20 @@ and `production`, the privacy policy page (website `/privacy`), and the store te
   medical-app disclosure. The answers are written in `docs/mobile-store-listing.md`; check them against the final build.
 - **Real Stripe keys are not used.** Payments are in test mode; say so in the listing or switch it off for a public release.
 - Rotate or remove the demo admin password after the evaluation (`docs/claude-code-brief.md`, item 16).
+
+## Evaluation APK against the live server (no store, no Firebase)
+
+The `preview` profile in `mobile/eas.json` already points at the hosted API (`https://api.77.216.194.65.sslip.io`), so
+nothing has to be set for the address. From the `mobile` folder:
+
+```
+npx eas-cli login                 # type your Expo account's login yourself
+npx eas-cli init                  # links irhaakhawajas-team/nora-medlink, prints the project id
+$env:EAS_PROJECT_ID = "<the id it printed>"      # PowerShell, this window only
+npx eas-cli env:create --name EAS_PROJECT_ID --value <the id> --environment preview --visibility plaintext
+npx eas-cli build --platform android --profile preview
+```
+
+Say yes when it offers to create an Android keystore. The build runs on Expo's servers (usually 10 to 30 minutes); it
+ends with a link and a QR code for the `.apk`. Open the link on the phone, download the file and allow "install unknown
+apps" for the browser. Push notifications stay off (no Firebase), everything else works.

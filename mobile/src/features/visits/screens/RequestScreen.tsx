@@ -11,6 +11,7 @@ import { errorText } from "@/lib/errors-text";
 import { useApi } from "@/session/session";
 import { formatMoney } from "@/features/care/logic";
 import { visitsApi } from "../api";
+import { ClinicList } from "../components/ClinicList";
 import { validLatitude, validLongitude } from "../logic";
 import { useDeviceLocation } from "../location-context";
 import { useChecklist, useRefreshVisits } from "../queries";
@@ -26,7 +27,6 @@ type YesNo = "yes" | "no";
 export function RequestScreen() {
   const router = useRouter();
   const api = useApi();
-  const colors = useTheme();
   const device = useDeviceLocation();
   const refresh = useRefreshVisits();
   const checklist = useChecklist();
@@ -78,6 +78,8 @@ export function RequestScreen() {
         : null,
   };
   const invalid = Object.values(problems).some(Boolean);
+  const registered = (doctors ?? []).filter((d) => !d.is_demo);
+  const demo = (doctors ?? []).filter((d) => d.is_demo);
 
   async function locate() {
     setLocating(true);
@@ -295,43 +297,50 @@ export function RequestScreen() {
             {search.isError ? (
               <Alert tone="error">{errorText(search.error, "Doctors could not be found.")}</Alert>
             ) : null}
-            {doctors && doctors.length === 0 ? (
-              <Text tone="textMuted">
-                No doctor near you takes home visits right now. Try automatic matching later.
-              </Text>
-            ) : null}
-            {(doctors ?? []).map((d) => {
-              const selected = choice === d.doctor_id;
-              return (
-                <Pressable
-                  key={d.doctor_id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={`${d.name}, ${d.specialty}, ${d.distance}`}
-                  onPress={() => setChoice(d.doctor_id)}
-                  style={[
-                    styles.doctor,
-                    { borderColor: selected ? colors.primary : colors.border, backgroundColor: colors.surface },
-                  ]}
-                >
-                  <Text variant="bodyMedium">{d.name}</Text>
-                  <Text
-                    variant="small"
-                    tone="textMuted"
-                  >{`${d.specialty}${d.hospital ? ` · ${d.hospital}` : ""}`}</Text>
-                  <Text variant="small">{`${d.distance} · ${d.availability === "now" ? "available now" : "available soon"}`}</Text>
-                  <Text variant="small">
-                    {d.home_visit_fee ? `Home visit fee ${formatMoney(d.home_visit_fee)}` : "Home visit fee not set"}
+            {doctors ? (
+              <>
+                <View style={styles.group}>
+                  <Text variant="title" accessibilityRole="header">
+                    Available on Nora MedLink
                   </Text>
-                  {d.pmdc_verified ? (
-                    <View style={styles.badges}>
-                      <Badge label="PMDC verified" tone="success" />
-                      {d.is_demo ? <Badge label="demo" tone="neutral" /> : null}
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
+                  {registered.length === 0 ? (
+                    <Text tone="textMuted">
+                      No doctor near you takes home visits right now. Try automatic matching later.
+                    </Text>
+                  ) : (
+                    registered.map((d) => (
+                      <DoctorOption
+                        key={d.doctor_id}
+                        doctor={d}
+                        selected={choice === d.doctor_id}
+                        onPress={() => setChoice(d.doctor_id)}
+                      />
+                    ))
+                  )}
+                </View>
+                {/* After the safety questions have passed. Real listings: unverified, not on Nora, never sent a request. */}
+                {where ? <ClinicList place={where} variant="section" /> : null}
+                {demo.length > 0 ? (
+                  <View style={styles.group}>
+                    <Text variant="title" accessibilityRole="header">
+                      Demo doctors (test accounts)
+                    </Text>
+                    <Text tone="textMuted">
+                      Made-up doctors used to demonstrate Nora MedLink. They are not real people, and a request sent to
+                      one is a test.
+                    </Text>
+                    {demo.map((d) => (
+                      <DoctorOption
+                        key={d.doctor_id}
+                        doctor={d}
+                        selected={choice === d.doctor_id}
+                        onPress={() => setChoice(d.doctor_id)}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+              </>
+            ) : null}
             {showErrors && problems.doctor ? (
               <Text tone="danger" variant="small">
                 {problems.doctor}
@@ -350,6 +359,43 @@ export function RequestScreen() {
         the doctor arrives.
       </Text>
     </Screen>
+  );
+}
+
+function DoctorOption({
+  doctor: d,
+  selected,
+  onPress,
+}: {
+  doctor: DoctorChoice;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const colors = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${d.name}, ${d.specialty}, ${d.distance}`}
+      onPress={onPress}
+      style={[
+        styles.doctor,
+        { borderColor: selected ? colors.primary : colors.border, backgroundColor: colors.surface },
+      ]}
+    >
+      <Text variant="bodyMedium">{d.name}</Text>
+      <Text variant="small" tone="textMuted">{`${d.specialty}${d.hospital ? ` · ${d.hospital}` : ""}`}</Text>
+      <Text variant="small">{`${d.distance} · ${d.availability === "now" ? "available now" : "available soon"}`}</Text>
+      <Text variant="small">
+        {d.home_visit_fee ? `Home visit fee ${formatMoney(d.home_visit_fee)}` : "Home visit fee not set"}
+      </Text>
+      {d.pmdc_verified ? (
+        <View style={styles.badges}>
+          <Badge label="PMDC verified" tone="success" />
+          {d.is_demo ? <Badge label="demo" tone="neutral" /> : null}
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 

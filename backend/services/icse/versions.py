@@ -21,8 +21,10 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from config import settings
 from models import ClinicalSummary, Medication, MedicineHistory, PatientReport, PatientVital, User, Vitals
 from services import body_measurements, body_record, clock, pregnancy
+from services.icse import ai_jobs
 from services.icse.entities import ENTITIES_VERSION, extract_entities
 from services.icse.flags import printed_date
 from services.icse.summary import SUMMARY_VERSION, build_content, render_text
@@ -236,15 +238,24 @@ async def regenerate(
     inputs = gather(db, patient)
     existing = current_version(db, patient.id)
     if existing and existing.input_fingerprint == inputs["fingerprint"]:
+        ai_jobs.retry_failed(
+            db, existing
+        )  # an AI paragraph that failed (the model was down) is tried again; nothing else changes
         return existing, False
     content = build_content(
         inputs["sources"], inputs["medications"], inputs["unreadable"], today or clock.today(), inputs["body"]
     )
     previous = (existing.content_json or {}).get("inputs", {}).get("manifest") if existing else None
-    ai_text, provider, ai_note = await reword_key_findings(content, patient_identity_patterns(patient))
+    if settings.medgemma_enabled:
+        # MedGemma writes the paragraph in the background (services/icse/ai_jobs.py): the summary is stored now, with the
+        # rule-built sentence, and never waits for the model.
+        ai_text = provider = ai_note = None
+        ai_jobs.mark_queued(content)
+    else:
+        ai_text, provider, ai_note = await reword_key_findings(content, patient_identity_patterns(patient))
     if ai_text:
         content["key_findings"] = {"text": ai_text, "source": provider, "rule_text": content["key_findings"]["text"]}
-    else:
+    elif not settings.medgemma_enabled:
         content["key_findings"]["ai_not_used"] = ai_note
     content["inputs"] = {
         "manifest": inputs["manifest"],
@@ -275,4 +286,6 @@ async def regenerate(
         db.rollback()
         return current_version(db, patient.id), False
     db.refresh(summary)
+    if settings.medgemma_enabled:
+        ai_jobs.enqueue(summary.id)
     return summary, True

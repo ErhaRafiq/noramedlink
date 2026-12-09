@@ -95,6 +95,9 @@ class Settings:
     # PMDC register lookup (admin doctor verification). The same free public search the PMDC website uses.
     # Only the registration number is sent. Off in test runs (DISABLE_PAID_SERVICES) like every outside call.
     pmdc_lookup_enabled: bool = True
+    # Home visits only: on by default, because until real doctors register the seeded demo doctors are the only ones who can accept a
+    # request. SHOW_DEMO_DOCTORS=0 hides them from the list and from automatic matching.
+    show_demo_doctors: bool = True
     pmdc_lookup_url: str = "https://hospitals-inspections.pmdc.pk/api/DRC/GetData"
     pmdc_lookup_timeout: float = 10.0  # seconds
 
@@ -108,6 +111,12 @@ class Settings:
     # Push notifications to the phone app through Expo's push service (services/push.py). Off unless PUSH_ENABLED is set:
     # nothing is sent in development or tests. The optional access token only tightens who may send to the project.
     push_enabled: bool = False
+    # MedGemma (services/medgemma_client.py): the physician summary's wording, written in the background by a model that
+    # runs on this server (llama.cpp). Off by default; with it off nothing here is called and the summary is unchanged.
+    medgemma_enabled: bool = False
+    medgemma_url: str = "http://127.0.0.1:8080"  # the llama.cpp server; refused unless it is on this machine or network
+    medgemma_timeout_seconds: int = 300
+    medgemma_label: str = "AI-generated (MedGemma), not clinically validated"
     expo_push_url: str = "https://exp.host/--/api/v2/push/send"
     expo_access_token: str = ""
 
@@ -142,11 +151,14 @@ def load_settings() -> Settings:
         stripe_secret_key=env_str("STRIPE_SECRET_KEY", strip_quotes=True),
         stripe_webhook_secret=env_str("STRIPE_WEBHOOK_SECRET", strip_quotes=True),
         pmdc_lookup_enabled=env_bool("PMDC_LOOKUP_ENABLED", True),
+        show_demo_doctors=env_bool("SHOW_DEMO_DOCTORS", Settings.show_demo_doctors),
         pmdc_lookup_url=env_str("PMDC_LOOKUP_URL", Settings.pmdc_lookup_url),
         resend_api_key=env_str("RESEND_API_KEY", strip_quotes=True),
         email_from=env_str("EMAIL_FROM", Settings.email_from),
         email_reply_to=env_str("EMAIL_REPLY_TO"),
         push_enabled=env_bool("PUSH_ENABLED", False),
+        medgemma_enabled=env_bool("MEDGEMMA_ENABLED", False),
+        medgemma_url=env_str("MEDGEMMA_URL", Settings.medgemma_url),
         expo_access_token=env_str("EXPO_ACCESS_TOKEN", strip_quotes=True),
         app_timezone=env_str("APP_TIMEZONE", Settings.app_timezone),
     )
@@ -156,7 +168,12 @@ def _without_paid_services(loaded: Settings) -> Settings:
     if not loaded.paid_services_disabled:
         return loaded
     return replace(
-        loaded, ai_api_key="", stripe_secret_key="", pmdc_lookup_enabled=False, resend_api_key="", push_enabled=False
+        loaded,
+        ai_api_key="",
+        stripe_secret_key="",
+        pmdc_lookup_enabled=False,
+        resend_api_key="",
+        push_enabled=False,
     )
 
 

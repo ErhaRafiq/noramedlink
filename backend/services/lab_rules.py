@@ -19,6 +19,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from services.entity_certainty import is_model_suggestion
+
 DEMO = "app rule (demo), not a clinical standard"
 LAB_RULES_VERSION = 1  # bump when a range, unit or threshold changes: stored summaries go out of date
 SEVERITY_RANK = {"INFO": 0, "CAUTION": 1, "HIGH_RISK": 2}
@@ -312,7 +314,7 @@ class Assessment:
 def assess(entity: dict) -> Assessment | None:
     """A rule-read test result or blood pressure, judged against the shared rules. None for any
     other entity, a test these rules do not cover, or a model suggestion (never judged)."""
-    if entity.get("method") == "biobert" or entity.get("certainty") == "model suggestion":
+    if is_model_suggestion(entity):
         return None
     printed = " ".join(str(p) for p in (entity.get("value") or "[?]", entity.get("unit") or "") if p).strip()
     if entity.get("type") == "vital" and entity.get("name") == "Blood Pressure":

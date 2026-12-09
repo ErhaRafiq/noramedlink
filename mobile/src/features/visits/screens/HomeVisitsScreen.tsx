@@ -9,6 +9,7 @@ import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { errorText } from "@/lib/errors-text";
 import { useApi } from "@/session/session";
 import { visitsApi } from "../api";
+import { ClinicList } from "../components/ClinicList";
 import { VisitTracker } from "../components/VisitTracker";
 import { isLive } from "../logic";
 import { useLegacy, useRefreshVisits, useVisits } from "../queries";
@@ -72,7 +73,12 @@ export function HomeVisitsScreen() {
               ) : null}
             </View>
           ) : (
-            <Button title="Ask for a home visit" onPress={() => router.push("/doctors/home-visits/request")} />
+            <>
+              <Button title="Ask for a home visit" onPress={() => router.push("/doctors/home-visits/request")} />
+              {items[0]?.status === "no_doctor_found" ? (
+                <ClinicList intro="No registered doctor could take your last request. You can call one of these clinics directly, or send a new request." />
+              ) : null}
+            </>
           )}
 
           {past.length > 0 ? (

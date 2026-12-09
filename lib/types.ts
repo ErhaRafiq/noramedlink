@@ -753,10 +753,25 @@ export type ClinicalBody = {
   pregnancy: { status: "pregnant" | "not_pregnant" | "not_recorded"; set_on: string | null; set_by_role: string | null; expired: boolean; max_months: number };
 };
 
+/** queued/writing: still being written; ready: the paragraph passed every check; rejected/failed: the rule wording stays. */
+export type ClinicalSummaryAi = {
+  status: "queued" | "writing" | "ready" | "rejected" | "failed";
+  label?: string;
+  reason?: string | null;
+  reason_codes?: string[];
+};
+
 /** The sections of a clinical summary (backend/services/icse/summary.py). */
 export type ClinicalSummaryContent = {
   section_limit?: number;
-  key_findings: { text: string; source: string; rule_text?: string; ai_not_used?: string | null };
+  key_findings: {
+    text: string;
+    source: string;
+    rule_text?: string;
+    ai_not_used?: string | null;
+    /** The AI paragraph's progress (MedGemma, written in the background); absent when the model is off. */
+    ai?: ClinicalSummaryAi;
+  };
   abnormal_results: ClinicalFlag[];
   conditions: ClinicalCondition[];
   family_history: ClinicalCondition[];
@@ -1249,3 +1264,34 @@ export const HOME_VISIT_CANCEL_REASONS = {
   other: "Another reason",
 } as const;
 export type HomeVisitCancelReason = keyof typeof HOME_VISIT_CANCEL_REASONS;
+
+/**
+ * One real clinic or doctor from the "near you" list: a public Google Maps listing that Nora has not checked, with no
+ * account here. It has no PMDC, verified, fee or request field on purpose: it can never be sent a request.
+ */
+export type ClinicListing = {
+  id: number;
+  name: string;
+  category: string | null;
+  specialty: string;
+  specialty_label: string;
+  address: string | null;
+  /** null: the listing has no phone number. */
+  phone: string | null;
+  /** Google's rating, not Nora's. */
+  google_rating: number | null;
+  google_review_count: number;
+  latitude: number;
+  longitude: number;
+  distance_km: number;
+  distance: string;
+};
+
+export type ClinicSpecialty = { key: string; label: string; count: number };
+
+export type ClinicPage = Page<ClinicListing> & {
+  specialties: ClinicSpecialty[];
+  source: string;
+  collected_on: string | null;
+  notice: string;
+};

@@ -1,5 +1,14 @@
 import type { ApiClient } from "@/lib/api/client";
-import type { Checklist, HomeVisitCreate, LegacyRequest, Outcome, Page, PatientVisit, RequestCheck } from "./types";
+import type {
+  Checklist,
+  ClinicPage,
+  HomeVisitCreate,
+  LegacyRequest,
+  Outcome,
+  Page,
+  PatientVisit,
+  RequestCheck,
+} from "./types";
 
 export const PAGE_SIZE = 20;
 
@@ -12,4 +21,21 @@ export const visitsApi = {
   one: (api: ApiClient, id: number, signal?: AbortSignal) => api.get<PatientVisit>(`/home-visits/${id}`, { signal }),
   cancel: (api: ApiClient, id: number) => api.post<PatientVisit>(`/home-visits/${id}/cancel`, {}),
   legacy: (api: ApiClient, signal?: AbortSignal) => api.get<LegacyRequest[]>("/home-visits/legacy", { signal }),
+  /** Real clinics near a place (public Google Maps listings, unverified, not on Nora). Read-only. */
+  clinics: (
+    api: ApiClient,
+    place: { latitude: number; longitude: number },
+    options: { specialty?: string; offset: number },
+    signal?: AbortSignal,
+  ) =>
+    api.get<ClinicPage>("/home-visits/clinics", {
+      signal,
+      query: {
+        latitude: place.latitude,
+        longitude: place.longitude,
+        limit: PAGE_SIZE,
+        offset: options.offset,
+        ...(options.specialty ? { specialty: options.specialty } : {}),
+      },
+    }),
 };

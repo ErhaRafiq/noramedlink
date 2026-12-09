@@ -68,6 +68,7 @@ import type {
   HomeVisitRef,
   HomeVisitSettings,
   HomeVisitSettingsInput,
+  ClinicPage,
   HomeVisitSummary,
   PatientProfileInput,
   Availability,
@@ -431,6 +432,18 @@ export const api = {
   },
   requestHomeVisit(payload: HomeVisitCreate) {
     return apiRequest<HomeVisitOutcome>("/home-visits/requests", { method: "POST", body: JSON.stringify(payload) });
+  },
+  /** Real clinics and doctors near a place (public Google Maps listings, unverified, not on Nora). Read-only. */
+  clinicsNear(place: { latitude: number; longitude: number }, query: PageQuery & { specialty?: string } = {}) {
+    return apiRequest<ClinicPage>(
+      withQuery("/home-visits/clinics", {
+        latitude: place.latitude,
+        longitude: place.longitude,
+        specialty: query.specialty,
+        limit: query.limit,
+        offset: query.offset,
+      }),
+    );
   },
   myHomeVisits(page: PageQuery = {}) {
     return apiRequest<Page<PatientHomeVisit>>(withPage("/home-visits", page));

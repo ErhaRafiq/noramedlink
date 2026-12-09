@@ -1181,3 +1181,33 @@ class LoginFailure(Base):
     window_started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class ClinicListing(Base):
+    """A real clinic or doctor's public listing, collected from Google Maps for the home-visit screen's
+    "clinics near you" list (services/clinic_directory). Unverified and not on Nora: it has no link to any account,
+    so it can never be offered a request, never be matched, and never carries a PMDC badge. Filled by
+    scripts/import_clinic_directory.py; nothing in the app writes to it."""
+
+    __tablename__ = "clinic_directory"
+    __table_args__ = (
+        CheckConstraint("latitude >= -90 AND latitude <= 90", name="clinic_directory_latitude_range"),
+        CheckConstraint("longitude >= -180 AND longitude <= 180", name="clinic_directory_longitude_range"),
+        Index("clinic_directory_specialty_idx", "specialty"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # A fingerprint of the name and the place, so importing the same listing again updates it instead of adding it.
+    listing_key: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(250), nullable=False)
+    category: Mapped[str | None] = mapped_column(String(120), nullable=True)  # Google's own category word
+    specialty: Mapped[str] = mapped_column(String(30), nullable=False)  # the group used by the filter
+    address: Mapped[str | None] = mapped_column(String(600), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    rating: Mapped[float | None] = mapped_column(Float, nullable=True)  # Google's star rating, not ours
+    review_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    latitude: Mapped[float] = mapped_column(Float, nullable=False)
+    longitude: Mapped[float] = mapped_column(Float, nullable=False)
+    source: Mapped[str] = mapped_column(String(80), nullable=False)
+    collected_on: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
