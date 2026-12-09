@@ -40,7 +40,9 @@ def db():
     engine = create_engine("sqlite://")
     for table in (User.__table__, PatientProfile.__table__, ClinicalSummary.__table__):
         table.create(engine)
-    with Session(engine) as session:
+    # Like the app's SessionLocal: objects are kept after a commit. With the default (reload after commit) a save of an object
+    # that was changed in place looks fine in a test and is silently lost in the app.
+    with Session(engine, expire_on_commit=False) as session:
         yield session
 
 
@@ -107,6 +109,7 @@ async def test_a_good_paragraph_is_stored_with_its_label_and_the_rule_sentence_i
     key = summary.content_json["key_findings"]
     assert key["text"] == GOOD and key["source"] == "medgemma" and key["rule_text"] == rule_text
     assert key["ai"]["status"] == "ready" and key["ai"]["label"] == "AI-generated (MedGemma), not clinically validated"
+    assert key["ai"]["model"] == "google/medgemma-1.5-4b-it (Q4_K_M)"
     assert summary.source == "medgemma"
     assert GOOD in summary.summary_text and "AI-generated (MedGemma), not clinically validated" in summary.summary_text
 

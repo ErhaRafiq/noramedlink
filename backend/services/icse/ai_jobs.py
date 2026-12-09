@@ -24,6 +24,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from config import settings
 from database import SessionLocal
@@ -36,6 +37,9 @@ from services.privacy import patient_identity_patterns
 logger = logging.getLogger("nora.icse")
 
 PENDING = ("queued", "writing")
+MODEL_NAME = (
+    "google/medgemma-1.5-4b-it (Q4_K_M)"  # stored with each paragraph, so a later model change can be told apart
+)
 _queue: asyncio.Queue[int] = asyncio.Queue()
 
 
@@ -57,7 +61,10 @@ def status_of(content: dict[str, Any]) -> str | None:
 
 
 def _save(db: Session, summary: ClinicalSummary, content: dict[str, Any]) -> None:
-    summary.content_json = content  # a new object: the JSON column does not see changes made inside the old one
+    # A fresh copy, flagged as changed. The app's session keeps objects after a commit, so assigning the very object that is
+    # already stored (and was then changed in place) writes nothing: the first smoke test lost the paragraph that way.
+    summary.content_json = copy.deepcopy(content)
+    flag_modified(summary, "content_json")
     summary.summary_text = render_text(content)
     db.commit()
 
@@ -121,7 +128,7 @@ async def process(
                     "ai": ai,
                 }
                 summary.source = "medgemma"
-                ai.update(status="ready", finished_at=_now(), model=settings.medgemma_label)
+                ai.update(status="ready", finished_at=_now(), model=MODEL_NAME)
                 if written.result:
                     ai.update(seconds=round(written.result.seconds, 1), tokens=written.result.completion_tokens)
             elif written is not None:
