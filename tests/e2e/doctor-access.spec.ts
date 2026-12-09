@@ -137,7 +137,9 @@ test.describe("clinical summary for the doctor", () => {
 
   test("while the AI paragraph is being written the doctor sees that, with the rule sentence, then the labelled paragraph", async ({ page }) => {
     test.skip(fixtures().aiKeySet, "regenerating asks the AI to word the key findings (paid service)");
-    await showAiProgress(page, (call) => (call < 2 ? { status: "writing", label: AI_LABEL } : { status: "ready", label: AI_LABEL }));
+    // The model "finishes" only when the test says so, not after a fixed time: a slow page load must not miss the writing state.
+    let finished = false;
+    await showAiProgress(page, () => (finished ? { status: "ready", label: AI_LABEL } : { status: "writing", label: AI_LABEL }));
     const card = await openSummary(page);
     const banner = card.getByRole("status").filter({ hasText: "Summary is being written" });
     await expect(banner).toBeVisible({ timeout: 30_000 });
@@ -146,7 +148,8 @@ test.describe("clinical summary for the doctor", () => {
     await expect(card.getByText(/result\(s\) outside the rules|medicine\(s\) listed|long-term conditions mentioned/).first()).toBeVisible(); // the rule sentence stays meanwhile
     await expect(card.getByText(PARAGRAPH)).toHaveCount(0);
 
-    // The page asks again by itself (every 5 seconds) and swaps the paragraph in, with its label.
+    // Now the model finishes: the page asks again by itself (every 5 seconds) and swaps the paragraph in, with its label.
+    finished = true;
     await expect(card.getByText(PARAGRAPH)).toBeVisible({ timeout: 20_000 });
     await expect(card.getByText(`${AI_LABEL}.`)).toBeVisible();
     await expect(banner).toHaveCount(0);
