@@ -46,6 +46,7 @@ Expect 423 listings. This reads `NEON_DATABASE_URL` from your own `.env`; I neve
 Check on the live site: sign in as a patient, `/emergency`, fill the form, "I will choose a doctor": the three sections show, with the real listings in the middle.
 
 ## 4. Turn MedGemma on (separate step, only after steps 2 and 3 are checked)
+**Step 4 paused on 9 Dec 2026: the VPS hard-rebooted twice during the model upload; MedGemma runs locally only until the cause is found.**
 1. Check the privacy page `https://77.216.194.65.sslip.io/privacy`: the section "AI-written summaries (MedGemma)" and its two Google links are there
    (they are part of the code deployed in step 2). Real users should not see MedGemma output before this page is live.
 2. Copy the model (2.49 GB) and compare checksums:
