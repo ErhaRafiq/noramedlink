@@ -7,6 +7,9 @@ Name, FatherName, Status}], message}`. It matches the number exactly in the form
 itself (October 2026): the suffix is one of P, N, S, B, D, F or AJK (for example 1815-AJK, 12345-P, 100000-P), and
 the digits run from 1 to 6 on the numbers found (up to 7 are accepted). Other letters ("1815-K", "1815-A") and a
 number of 7 digits found nothing. The suffix list is the one place to extend if PMDC adds a region.
+A second, live-confirmed form (December 2026) has a sub-number before the ending, `digits-digits-SUFFIX`
+(for example 905733-01-M, confirmed ACTIVE on the register); the sub-number's own leading zero matters to the
+register's exact match, so it is kept as typed rather than normalized like the leading number.
 Status values seen: `ACTIVE` and `In Active`.
 
 Rules (the register is public data, but we are a guest on it):
@@ -37,11 +40,12 @@ from services import audit, notifications
 log = logging.getLogger("nora.pmdc")
 
 EXAMPLE = "12345-P"
-# The endings the register has numbers under: P Punjab, N, S Sindh, B Balochistan, D dental, F, and AJK.
-SUFFIXES = ("AJK", "B", "D", "F", "N", "P", "S")
+# The endings the register has numbers under: P Punjab, N, S Sindh, B Balochistan, D dental, F, M, and AJK.
+SUFFIXES = ("AJK", "B", "D", "F", "M", "N", "P", "S")
 FORMAT_HELP = (
     "Enter the registration number as it is printed on your PMDC certificate: digits, a dash and the ending "
-    f"({', '.join(SUFFIXES)}), for example {EXAMPLE} or 1815-AJK."
+    f"({', '.join(SUFFIXES)}), for example {EXAMPLE} or 1815-AJK. Some certificates add a second number before "
+    "the ending, for example 905733-01-M; enter that exactly as printed too."
 )
 # Numbers from 9,900,000 up (7 digits, none of which the register has) are reserved for the demo accounts that
 # scripts/demo_dataset.py creates; no real signup may use one, and the register is never asked about one.
@@ -54,26 +58,30 @@ REGISTER_URL = "https://pmdc.pk/"  # the human page: "Search for Any Doctor ... 
 
 # Words people put in front of the number.
 _PREFIX = re.compile(r"^(?:(?:PM\s*&\s*DC|PM\s*AND\s*DC|PMDC|PMC|REGISTRATION|REGD?|NUMBER|NO|NUM|ID)\b[\s.:#/\-]*)+")
-_NUMBER = re.compile(r"^([0-9]{1,7})\s*[-/\s]?\s*([A-Z]{1,3})$")  # ASCII digits only
+# Main number, an optional sub-number (905733-01-M), then the letter ending. ASCII digits only.
+_NUMBER = re.compile(r"^([0-9]{1,7})(?:[-/\s]([0-9]{1,3}))?\s*[-/\s]?\s*([A-Z]{1,3})$")
 _DASHES = str.maketrans({"‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "−": "-"})
 
 
 def normalize_registration(raw: str | None) -> str | None:
-    """The number in the form the register searches on ("12345-P", "1815-AJK"), or None when it does not fit.
+    """The number in the form the register searches on ("12345-P", "1815-AJK", "905733-01-M"), or None when it
+    does not fit.
 
     Accepts the usual ways of writing it: any case, spaces, "12345P", "12345/P", "12345 - p", a leading
-    "PMDC", "PM&DC", "PMC", "Reg No." and the like. Leading zeros are dropped, as the register has none.
+    "PMDC", "PM&DC", "PMC", "Reg No." and the like. The leading number's own leading zeros are dropped, as the
+    register has none there; a sub-number before the ending (905733-01-M) is kept exactly as typed, because its
+    own leading zero is part of the register's exact match.
     """
     text = " ".join((raw or "").translate(_DASHES).upper().split())
     text = _PREFIX.sub("", text).strip(" .:#")
     match = _NUMBER.match(text)
     if not match:
         return None
-    suffix = match.group(2)
-    number = int(match.group(1))  # the register has no leading zeros
+    sub_number, suffix = match.group(2), match.group(3)
+    number = int(match.group(1))  # the register has no leading zeros on the leading number
     if suffix not in SUFFIXES or number < 1 or number > 9_999_999:  # checked after the zeros go: idempotent
         return None
-    return f"{number}-{suffix}"
+    return f"{number}-{sub_number}-{suffix}" if sub_number else f"{number}-{suffix}"
 
 
 def is_reserved_for_demo(raw: str | None) -> bool:

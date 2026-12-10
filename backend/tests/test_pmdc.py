@@ -56,10 +56,21 @@ def lookup_on(monkeypatch):
         ("100000-P", "100000-P"),
         ("2000-B", "2000-B"),
         ("2000-F", "2000-F"),
+        ("905733-01-M", "905733-01-M"),  # a sub-number before the ending, confirmed ACTIVE on the live register
+        ("905733-01-m", "905733-01-M"),
+        ("905733/01/M", "905733-01-M"),
+        ("PMDC 905733-01-M", "905733-01-M"),
+        ("0905733-01-M", "905733-01-M"),  # leading zero on the main number is dropped, as usual
     ],
 )
 def test_the_usual_ways_of_writing_a_number_become_the_form_the_register_searches(raw, canonical):
     assert pmdc.normalize_registration(raw) == canonical
+
+
+def test_the_sub_numbers_own_leading_zero_is_kept_not_dropped():
+    """Unlike the main number, "01" is part of the register's exact match and must not become "1"."""
+    assert pmdc.normalize_registration("905733-1-M") == "905733-1-M"
+    assert pmdc.normalize_registration("905733-01-M") == "905733-01-M"
 
 
 @pytest.mark.parametrize(
@@ -83,6 +94,8 @@ def test_the_usual_ways_of_writing_a_number_become_the_form_the_register_searche
         "12345678-P",  # too long
         "abcde-P",
         "12345-P-1",
+        "905733-1234-M",  # sub-number too long
+        "905733-01-MM",  # not a known ending
         "12.345-P",
         "12345 PQ",
         "١٢٣٤٥-P",  # Arabic-Indic digits
@@ -95,7 +108,17 @@ def test_a_number_that_does_not_fit_is_refused(raw):
 
 
 @pytest.mark.parametrize(
-    "raw", ["12345-P", "012345-p", "pmdc no. 0012345 - n", "PM&DC 1234-D", "123/S", "1815-AJK", "00001-ajk"]
+    "raw",
+    [
+        "12345-P",
+        "012345-p",
+        "pmdc no. 0012345 - n",
+        "PM&DC 1234-D",
+        "123/S",
+        "1815-AJK",
+        "00001-ajk",
+        "905733-01-M",
+    ],
 )
 def test_the_standard_form_normalises_to_itself(raw):
     once = pmdc.normalize_registration(raw)
