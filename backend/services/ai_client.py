@@ -100,26 +100,32 @@ def _check(response: httpx.Response, name: str) -> None:
 
 
 # A Gemini model name that Google has retired is replaced by the newest available "flash" model,
-# found once through the ListModels endpoint and remembered for this process.
+# found once through the ListModels endpoint and remembered for this process. The same ranked list
+# also gives a fallback model to try, for this request only, when the current one is overloaded (503).
 _gemini_model_override: dict[str, str] = {}
+_gemini_flash_models: list[str] | None = None  # newest first; filled in once per process
 
 
-async def _newest_gemini_flash(client: httpx.AsyncClient) -> str | None:
+async def _ranked_gemini_flash_models(client: httpx.AsyncClient) -> list[str]:
+    global _gemini_flash_models
+    if _gemini_flash_models is not None:
+        return _gemini_flash_models
     response = await client.get(
         f"{GEMINI_URL}/models", params={"pageSize": 200}, headers={"x-goog-api-key": settings.ai_api_key}
     )
-    if response.status_code != 200:
-        return None
     versions = []
-    for item in response.json().get("models", []):
-        name = str(item.get("name", "")).removeprefix("models/")
-        match = re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash", name)
-        if match and "generateContent" in item.get("supportedGenerationMethods", []):
-            versions.append((float(match.group(1)), name))
-    return max(versions)[1] if versions else None
+    if response.status_code == 200:
+        for item in response.json().get("models", []):
+            name = str(item.get("name", "")).removeprefix("models/")
+            match = re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash", name)
+            if match and "generateContent" in item.get("supportedGenerationMethods", []):
+                versions.append((float(match.group(1)), name))
+    versions.sort(reverse=True)
+    _gemini_flash_models = [name for _, name in versions]
+    return _gemini_flash_models
 
 
-async def _gemini(instructions: str, prompt: str, model: str | None = None) -> str:
+async def _gemini(instructions: str, prompt: str, model: str | None = None, tried: frozenset[str] = frozenset()) -> str:
     model = _gemini_model_override.get(model or MODELS["gemini"], model or MODELS["gemini"])
     async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
         response = await client.post(
@@ -131,12 +137,17 @@ async def _gemini(instructions: str, prompt: str, model: str | None = None) -> s
                 "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8192},
             },
         )
-        if response.status_code == 404 and model not in _gemini_model_override.values():
-            replacement = await _newest_gemini_flash(client)
-            if replacement and replacement != model:
-                logger.warning("Gemini model %s is not available; using %s instead.", model, replacement)
-                _gemini_model_override[model] = replacement
-                return await _gemini(instructions, prompt, replacement)
+        if response.status_code in {404, 503} and model not in tried:
+            ranked = await _ranked_gemini_flash_models(client)
+            remaining = [name for name in ranked if name not in tried | {model}]
+            if remaining:
+                replacement = remaining[0]
+                reason = "is retired" if response.status_code == 404 else "is overloaded (503)"
+                logger.warning("Gemini model %s %s; trying %s instead.", model, reason, replacement)
+                if response.status_code == 404:
+                    # Permanent: a retired model never comes back, so remember it for next time too.
+                    _gemini_model_override[model] = replacement
+                return await _gemini(instructions, prompt, replacement, tried | {model})
     _check(response, "Gemini")
     candidates = response.json().get("candidates") or []
     if not candidates:

@@ -102,6 +102,40 @@ async def test_a_rejected_key_gives_a_plain_error_without_the_key(provider_api):
     assert not result.ok and "authentication failed" in result.error and "sk-ant-test-key" not in result.error
 
 
+@pytest.mark.anyio
+async def test_an_overloaded_gemini_model_falls_back_to_the_next_newest_flash_model(provider_api, monkeypatch):
+    monkeypatch.setattr(ai_client, "_gemini_flash_models", None)
+    monkeypatch.setattr(ai_client, "_gemini_model_override", {})
+    state, calls, use = provider_api
+    use("AIzaSyTestKey")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if not path.endswith(":generateContent"):
+            return httpx.Response(
+                200,
+                json={
+                    "models": [
+                        {"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]},
+                        {"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]},
+                    ]
+                },
+            )
+        if "gemini-2.5-flash" in path:
+            return httpx.Response(503, json={"error": {"message": "overloaded"}})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "A blood test."}]}}]})
+
+    state["handler"] = handler
+    result = await generate_text("i", "p")
+    assert result.ok and result.provider == "gemini" and result.text == "A blood test."
+    generate_content_calls = [c for c in calls if c.url.path.endswith(":generateContent")]
+    assert len(generate_content_calls) == 2
+    assert "gemini-2.5-flash" in generate_content_calls[0].url.path
+    assert "gemini-3.8-flash" in generate_content_calls[1].url.path
+    # 503 is transient: the override is not remembered for the next request.
+    assert ai_client._gemini_model_override == {}
+
+
 @pytest.mark.parametrize(
     "text",
     ['{"status": "ok"}', '```json\n{"status": "ok"}\n```', 'Here you go: {"status": "ok"} thanks'],
