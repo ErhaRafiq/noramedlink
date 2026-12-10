@@ -24,6 +24,7 @@ jobs:
   images:
     name: Build and push images
     needs: checks
+    if: github.ref == 'refs/heads/main' # a manual run from dev builds nothing and deploys nothing
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -69,6 +70,7 @@ jobs:
   deploy:
     name: Deploy to the VPS
     needs: images
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production # add a required reviewer in the repo settings if you want a manual approval step
