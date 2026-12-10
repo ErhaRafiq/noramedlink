@@ -1,7 +1,7 @@
 """One AI key for the whole app: Gemini, OpenAI or Claude, picked from the key itself.
 
-AI_API_KEY holds any one key; its prefix says which provider it is (AIza... Gemini, sk-ant-...
-Claude, sk-... OpenAI). Without a key the app uses its fixed rules. Every prompt leaves the server,
+AI_API_KEY holds any one key; its prefix says which provider it is (AIza... or AQ.... Gemini,
+sk-ant-... Claude, sk-... OpenAI). Without a key the app uses its fixed rules. Every prompt leaves the server,
 so patient identifiers are removed first (services/privacy.py). Plain HTTPS calls, no vendor SDK.
 """
 
@@ -47,7 +47,7 @@ class AiError(Exception):
 def provider_for(key: str) -> str | None:
     if key.startswith("sk-ant-"):
         return "anthropic"
-    if key.startswith("AIza"):
+    if key.startswith("AIza") or key.startswith("AQ."):
         return "gemini"
     if key.startswith("sk-"):
         return "openai"

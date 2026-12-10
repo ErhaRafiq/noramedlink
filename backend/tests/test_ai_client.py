@@ -31,6 +31,7 @@ def test_fallback_notice():
     ("key", "provider"),
     [
         ("AIzaSyExample", "gemini"),
+        ("AQ.Ab8Example", "gemini"),
         ("sk-ant-api03-example", "anthropic"),
         ("sk-proj-example", "openai"),
         ("nonsense", None),
