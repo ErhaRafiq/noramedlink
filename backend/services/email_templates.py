@@ -228,6 +228,79 @@ def _password_changed(c: dict) -> Rendered:
     )
 
 
+def _email_change(c: dict) -> Rendered:
+    """Goes to the NEW address: the link makes it the sign-in email."""
+    name, link, hours = c["name"], c["link"], c.get("hours", 24)
+    body = (
+        _h1("Confirm your new email address")
+        + _p(
+            f"Hi {escape(name)}, you asked to use this address to sign in to Nora MedLink. Confirm it to finish the change:"
+        )
+        + _button("Confirm this email", link)
+        + _p(
+            f"This link works for {hours} hours and only once. Until you use it, your old address keeps working. If the button does not open, copy this address into your browser:",
+            muted=True,
+        )
+        + _p(escape(link), muted=True)
+        + _p("If you did not ask for this, ignore this email: nothing changes.", muted=True)
+    )
+    return Rendered(
+        "Confirm your new email for Nora MedLink",
+        _layout(
+            title="Confirm your new email",
+            preheader="One tap to finish changing your sign-in email.",
+            body=body,
+            footer_note="You received this because someone asked to use this address for a Nora MedLink account.",
+        ),
+        _text(
+            "Confirm your new email address",
+            [
+                f"Hi {name}, you asked to use this address to sign in to Nora MedLink. Confirm it to finish the change:",
+                link,
+                f"The link works for {hours} hours and only once. Until then your old address keeps working.",
+                "If you did not ask for this, ignore this email: nothing changes.",
+            ],
+            "You received this because someone asked to use this address for a Nora MedLink account.",
+        ),
+    )
+
+
+def _email_change_notice(c: dict) -> Rendered:
+    """Goes to the OLD address when a change is asked for, and again when it is done."""
+    name, masked, done = c["name"], c["masked"], bool(c.get("done"))
+    url = app_url("/forgot-password")
+    if done:
+        title, line = (
+            "Your sign-in email was changed",
+            f"your sign-in email was changed to {masked}, and you were signed out everywhere.",
+        )
+    else:
+        title, line = (
+            "A change of sign-in email was asked for",
+            f"someone asked to change your sign-in email to {masked}. Nothing changes until the new address is confirmed.",
+        )
+    body = (
+        _h1(title)
+        + _p(f"Hi {escape(name)}, {escape(line)}")
+        + _p("If this was you, there is nothing more to do. If it was not, reset your password now:")
+        + _button("Reset my password", url)
+    )
+    return Rendered(
+        f"Nora MedLink: {title.lower()}",
+        _layout(
+            title=title,
+            preheader="If this was not you, reset your password now.",
+            body=body,
+            footer_note="This is a security notice about your Nora MedLink account.",
+        ),
+        _text(
+            title,
+            [f"Hi {name}, {line}", f"If this was not you, reset your password now: {url}"],
+            "This is a security notice about your Nora MedLink account.",
+        ),
+    )
+
+
 def _appointment_rows(c: dict) -> list[tuple[str, str]]:
     patient = c["audience"] == "patient"
     rows = [("When", c["when_text"] + " (Pakistan time)")]
@@ -330,6 +403,8 @@ KINDS = {
     "verify_email": _verify_email,
     "reset_code": _reset_code,
     "password_changed": _password_changed,
+    "email_change": _email_change,
+    "email_change_notice": _email_change_notice,
 }
 APPOINTMENT_KINDS = ("appointment_booked", "appointment_moved", "appointment_cancelled", "appointment_reminder")
 

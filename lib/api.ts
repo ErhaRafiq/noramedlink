@@ -529,6 +529,26 @@ export const api = {
   verifyEmail(token: string) {
     return apiRequest<{ message: string }>("/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) });
   },
+  /** Signed in: change the password (the current one is asked for again). Ends every session. */
+  changePassword(payload: { current_password: string; new_password: string; confirm_password: string }) {
+    return apiRequest<{ message: string }>("/account/change-password", { method: "POST", body: JSON.stringify(payload) });
+  },
+  /** Signed in: ask to change the sign-in email. A link goes to the new address; the old one works until it is used. */
+  changeEmail(payload: { current_password: string; new_email: string }) {
+    return apiRequest<{ message: string }>("/account/change-email", { method: "POST", body: JSON.stringify(payload) });
+  },
+  /** The link in the email sent to the new address. */
+  confirmEmailChange(token: string) {
+    return apiRequest<{ message: string }>("/auth/confirm-email-change", { method: "POST", body: JSON.stringify({ token }) });
+  },
+  /** Switch the account off; signing in again within 30 days brings it back. */
+  deactivateAccount(password: string) {
+    return apiRequest<{ message: string }>("/account/deactivate", { method: "POST", body: JSON.stringify({ password }) });
+  },
+  /** Delete the account: the identity and everything the person owns go. */
+  deleteAccount(payload: { password: string; confirm: string }) {
+    return apiRequest<{ message: string }>("/account/delete", { method: "POST", body: JSON.stringify(payload) });
+  },
   resendVerification() {
     return apiRequest<{ message: string }>("/auth/resend-verification", { method: "POST" });
   },

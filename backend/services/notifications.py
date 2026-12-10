@@ -288,6 +288,11 @@ def password_changed(db: Session, user_id: int) -> None:
         "You were signed out everywhere. If this was not you, reset your password now.", link="/forgot-password")  # fmt: skip
 
 
+def email_changed(db: Session, user_id: int) -> None:
+    add(db, user_id, "account_email", "Your sign-in email was changed",
+        "You use the new address from now on, and you were signed out everywhere.", link="/profile")  # fmt: skip
+
+
 # --- doctors and administrators ------------------------------------------------------------------------
 
 

@@ -11,7 +11,15 @@ import { TextField } from "@/components/ui/field";
 import { api } from "@/lib/api";
 import { dashboardPathForRole, safeNextPath, saveSession } from "@/lib/auth";
 
-export function LoginForm({ next, expired = false }: { next?: string; expired?: boolean }) {
+/** What the sign-in page says after an account action sent the person here (?notice=...). Anything else says nothing. */
+const NOTICES: Record<string, string> = {
+  "password-changed": "Your password was changed. Sign in with the new one.",
+  "email-changed": "Your sign-in email was changed. Sign in with the new address.",
+  deactivated: "Your account is deactivated. Sign in within 30 days to bring it back.",
+  deleted: "Your account was deleted.",
+};
+
+export function LoginForm({ next, expired = false, notice }: { next?: string; expired?: boolean; notice?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -67,6 +75,7 @@ export function LoginForm({ next, expired = false }: { next?: string; expired?: 
         </Link>
       </p>
       {expired && !error ? <Alert tone="info">Your session ended. Please sign in again.</Alert> : null}
+      {notice && NOTICES[notice] && !expired && !error ? <Alert tone="success">{NOTICES[notice]}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Button type="submit" size="lg" loading={isSubmitting} icon={<LogIn className="h-4 w-4" />} className="w-full">
         {isSubmitting ? "Signing in..." : "Sign in"}

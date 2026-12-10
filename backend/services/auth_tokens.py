@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from auth import get_jwt_secret
 from models import AuthToken, User
 
-VERIFY_EMAIL, RESET_PASSWORD = "verify_email", "reset_password"
+VERIFY_EMAIL, RESET_PASSWORD, CHANGE_EMAIL = "verify_email", "reset_password", "change_email"
 RESET_MINUTES = 10
 VERIFY_HOURS = 24
 MAX_ATTEMPTS = 5
