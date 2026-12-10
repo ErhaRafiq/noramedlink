@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
+import { PasswordInput } from "@/components/ui/password-input";
 
 type FieldShellProps = {
   label: ReactNode;
@@ -44,15 +45,21 @@ const invalidClass = "border-rose-300 focus:border-rose-500";
 export function TextField({ label, hint, error, wrapperClassName, className, ...props }: SharedProps & ComponentProps<"input">) {
   return (
     <FieldShell label={label} hint={hint} error={error} className={wrapperClassName}>
-      {({ inputId, describedBy, invalid }) => (
-        <input
-          id={inputId}
-          aria-describedby={describedBy}
-          aria-invalid={invalid || undefined}
-          className={cn("form-field", invalid && invalidClass, className)}
-          {...props}
-        />
-      )}
+      {({ inputId, describedBy, invalid }) => {
+        const shared = {
+          id: inputId,
+          "aria-describedby": describedBy,
+          "aria-invalid": invalid || undefined,
+          className: cn("form-field", invalid && invalidClass, className),
+        };
+        // Every password box gets an eye button that shows or hides the typed text.
+        if (props.type === "password") {
+          const { type, ...rest } = props;
+          void type;
+          return <PasswordInput {...shared} {...rest} />;
+        }
+        return <input {...shared} {...props} />;
+      }}
     </FieldShell>
   );
 }

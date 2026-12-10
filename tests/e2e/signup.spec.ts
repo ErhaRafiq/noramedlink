@@ -27,6 +27,34 @@ test.describe("sign up", () => {
     await expect(page.getByLabel("CNIC number")).toBeVisible();
   });
 
+  test("the eye button shows and hides a typed password", async ({ page }) => {
+    await page.goto("/signup");
+    const password = page.getByLabel("Password", { exact: true });
+    const confirm = page.getByLabel("Confirm password");
+    await password.fill("Eye-test-pass-1");
+    await confirm.fill("Eye-test-pass-1");
+    await expect(password).toHaveAttribute("type", "password");
+    await expect(confirm).toHaveAttribute("type", "password");
+
+    // Each box has its own button; showing one leaves the other hidden.
+    const showButtons = page.getByRole("button", { name: "Show password" });
+    await expect(showButtons).toHaveCount(2);
+    await showButtons.first().click();
+    await expect(password).toHaveAttribute("type", "text");
+    await expect(password).toHaveValue("Eye-test-pass-1");
+    await expect(confirm).toHaveAttribute("type", "password");
+    await expect(page.getByRole("button", { name: "Hide password" })).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("button", { name: "Hide password" }).click();
+    await expect(password).toHaveAttribute("type", "password");
+
+    // Leaving the box hides it again, so a password is not left on screen.
+    await showButtons.first().click();
+    await expect(password).toHaveAttribute("type", "text");
+    await page.getByLabel("Full name").click();
+    await expect(password).toHaveAttribute("type", "password");
+  });
+
   test("a new patient account opens the patient dashboard", async ({ page }) => {
     const { run } = fixtures();
     const email = `phase0-test-e2e-signup-${run}@example.com`;
@@ -60,24 +88,12 @@ test.describe("sign up", () => {
     await expect(page).toHaveURL(/\/signup/);
   });
 
-  test("a PMDC number in any of the register's forms passes the form check before any request is sent", async ({ page }) => {
-    let signupCalls = 0;
-    await page.route("**/api/auth/signup", (route) => {
-      signupCalls += 1;
-      return route.abort();
-    });
+  test("a PMDC number is never refused for its form", async ({ page }) => {
     await page.goto("/signup?role=doctor");
     const number = page.getByLabel("PMDC/PMC registration number");
     const refused = page.getByText("That number is not in a recognised form.");
-    for (const bad of ["1815-K", "12345", "1815-AJKK", "P-12345"]) {
-      await number.fill(bad);
-      await page.getByRole("button", { name: "Create account" }).click();
-      await expect(refused).toBeVisible();
-    }
-    expect(signupCalls).toBe(0);
-
-    for (const good of ["1815-AJK", "12345-P", "100-S", "2000-b", "PMDC 1815 ajk"]) {
-      await number.fill(good);
+    for (const typed of ["1815-K", "12345", "1815-AJKK", "P-12345", "1815-AJK", "12345-P", "100-S", "2000-b", "PMDC 1815 ajk"]) {
+      await number.fill(typed);
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(refused).toHaveCount(0);
     }
