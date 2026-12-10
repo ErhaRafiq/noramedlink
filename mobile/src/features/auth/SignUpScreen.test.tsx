@@ -123,7 +123,7 @@ describe("SignUpScreen", () => {
     expect(signups(backend)[0].body).not.toHaveProperty("cnic");
   });
 
-  it("refuses a PMDC number that is not in a recognised form before any request", async () => {
+  it("does not refuse a PMDC number for its form: any text is sent and the server decides", async () => {
     const { backend, user } = await setup(() => ({ status: 500 }));
     await user.press(screen.getByRole("radio", { name: "Doctor" }));
     await fillCommon(user, "doc@example.com");
@@ -131,8 +131,8 @@ describe("SignUpScreen", () => {
     await user.type(screen.getByLabelText("Specialization"), "Cardiology");
     await user.type(screen.getByLabelText("Hospital or clinic"), "City Hospital");
     await user.press(screen.getByRole("button", { name: "Create account" }));
-    expect(screen.getByText(/not in a recognised form/)).toBeTruthy();
-    expect(signups(backend)).toHaveLength(0);
+    expect(screen.queryByText(/not in a recognised form/)).toBeNull();
+    expect(signups(backend)).toHaveLength(1);
   });
 
   it("refuses an e-mail that is already registered, in the server's words, and lets the person fix it", async () => {

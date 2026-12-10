@@ -4,19 +4,16 @@ import { fixtures } from "./support/fixtures-file";
 import { expectNoHorizontalScroll, signInAs } from "./support/session";
 
 test.describe("PMDC number at signup", () => {
-  test("a number that is not in the PMDC form is explained before anything is sent", async ({ page }) => {
+  test("a number in any form is not refused for its form", async ({ page }) => {
     await page.goto("/signup?role=doctor");
     const number = page.getByLabel("PMDC/PMC registration number");
     await expect(number).toHaveAttribute("placeholder", "12345-P");
 
-    await number.fill("PMC-00000");
-    await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByText(/That number is not in a recognised form\. Enter the number as printed on your PMDC certificate/)).toBeVisible();
-
-    await number.fill("pmdc 12345 p"); // an accepted way of writing it: the error goes away
-    await expect(page.getByText(/That number is not in a recognised form/)).toHaveCount(0);
-    await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByText(/That number is not in a recognised form/)).toHaveCount(0); // other fields are still empty
+    for (const typed of ["PMC-00000", "pmdc 12345 p", "12345"]) {
+      await number.fill(typed);
+      await page.getByRole("button", { name: "Create account" }).click();
+      await expect(page.getByText(/not in a recognised form/)).toHaveCount(0); // other fields are still empty
+    }
   });
 
   test("a number in the range reserved for demo accounts is refused before anything is sent", async ({ page }) => {

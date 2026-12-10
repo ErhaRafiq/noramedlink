@@ -64,10 +64,15 @@ def test_doctor_needs_registration_specialty_and_hospital():
 
 
 @pytest.mark.parametrize("number", ["PMC-12345", "12345", "HACKED", "12-X", "12345-PP", "P-12345"])
-def test_a_doctor_number_that_is_not_in_a_recognised_form_is_refused_with_an_example(number):
+def test_a_doctor_number_in_any_form_is_accepted_at_signup(number):
     complete = {"specialization": "Cardiology", "hospital_name": "City Hospital"}
-    error = rejected(payload(role="doctor", pmdc_number=number, **complete))
-    assert error.status_code == 422 and "12345-P" in error.detail
+    validate_role_specific_fields(payload(role="doctor", pmdc_number=number, **complete))
+
+
+def test_a_number_in_the_demo_range_is_still_refused_at_signup():
+    complete = {"specialization": "Cardiology", "hospital_name": "City Hospital"}
+    error = rejected(payload(role="doctor", pmdc_number="9900001-P", **complete))
+    assert error.status_code == 422
 
 
 def test_the_number_is_checked_for_duplicates_in_its_standard_form():

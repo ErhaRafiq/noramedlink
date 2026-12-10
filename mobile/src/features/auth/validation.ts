@@ -1,4 +1,4 @@
-import { isReservedPmdc, normalizePmdc, PMDC_DEMO_RESERVED_HELP, PMDC_FORMAT_HELP } from "./pmdc";
+import { isReservedPmdc, normalizePmdc, PMDC_DEMO_RESERVED_HELP } from "./pmdc";
 
 /** The same rules as the website (lib/signup.ts) and the backend (SignupRequest, validate_role_specific_fields). */
 
@@ -70,8 +70,6 @@ export function validateSignup(values: SignupValues, today = new Date()): Errors
     if (!values.gender) errors.gender = "Select an option.";
   } else {
     if (!values.pmdc_number.trim()) errors.pmdc_number = "Enter your PMDC registration number.";
-    else if (normalizePmdc(values.pmdc_number) === null)
-      errors.pmdc_number = `That number is not in a recognised form. ${PMDC_FORMAT_HELP}`;
     else if (isReservedPmdc(values.pmdc_number)) errors.pmdc_number = PMDC_DEMO_RESERVED_HELP;
     if (!values.specialization.trim()) errors.specialization = "Enter your specialization.";
     if (!values.hospital_name.trim()) errors.hospital_name = "Enter your hospital or clinic.";

@@ -1748,11 +1748,12 @@ def run_tests() -> None:
             "password": "Pmdc-test-pass-1", "confirm_password": "Pmdc-test-pass-1", "phone": f"0312 {secrets.randbelow(10**7):07d}",
             "pmdc_number": number, "specialization": "Cardiology", "hospital_name": "Test Hospital"}, timeout=60)
 
-    response = doctor_signup("bad", "PMC-12345")
-    check("doctor signup with a number that is not in a recognised form -> 422 with an example",
-          response.status_code == 422 and "12345-P" in str(response.json().get("detail")), f"got {response.status_code}")
-    check("no account was created by a refused signup",
-          scalar("select count(*) from users where email like :e", e=f"{TEST_PREFIX}pmdc-bad-%") == 0)
+    response = doctor_signup("free", "PMC-12345")
+    check("doctor signup with a number in no particular form is accepted (no format check)",
+          response.status_code in (200, 201), f"got {response.status_code}")
+    check("and the number is stored as typed",
+          scalar("select pmdc_number from doctor_profiles dp join users u on u.id = dp.user_id where u.email = :e",
+                 e=f"{TEST_PREFIX}pmdc-free-{run_id}@example.com") == "PMC-12345")
     response = doctor_signup("ok", f" pmdc  {pm_digits} p ")
     check("a number written with a prefix, spaces and lower case is accepted", response.status_code in (200, 201), f"got {response.status_code}")
     check("and stored in the standard form the register searches on",
