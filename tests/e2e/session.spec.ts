@@ -48,7 +48,7 @@ test.describe("signed-in and signed-out visitors", () => {
     await page.goto("/profile");
     await expect(page).toHaveURL(/\/login\?next=%2Fprofile/);
     await page.getByLabel("Email").fill(users.patient.email);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/profile$/);
   });
@@ -57,7 +57,7 @@ test.describe("signed-in and signed-out visitors", () => {
     const { users, password } = fixtures();
     await page.goto("/login?next=//evil.example.com");
     await page.getByLabel("Email").fill(users.patient.email);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/dashboard\/patient/);
   });
