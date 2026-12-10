@@ -18,8 +18,8 @@ from database import get_db
 from dependencies import get_current_user
 from models import User
 from rate_limit import EMAIL_LIMIT, enforce_account_limit, ip_key, limiter
-from schemas import ForgotPasswordIn, MessageOut, ResetPasswordIn, VerifyEmailIn
-from services import auth_tokens, notifications, sessions
+from schemas import ConfirmEmailChangeIn, ForgotPasswordIn, MessageOut, ResetPasswordIn, VerifyEmailIn
+from services import account_changes, account_closure, auth_tokens, notifications, sessions
 from services.account_email import send_account_email, verification_link
 from services.signup_service import normalize_email
 
@@ -45,7 +45,7 @@ def forgot_password(
     email = normalize_email(str(payload.email))
     enforce_account_limit("forgot", email, "5/hour")  # counted for every address, so it reveals nothing
     user = db.query(User).filter(User.email == email).first()
-    if user is not None and user.is_active:
+    if user is not None and (user.is_active or account_closure.can_reactivate(user)):
         try:
             code = auth_tokens.issue(db, user, auth_tokens.RESET_PASSWORD)
             db.commit()
@@ -67,7 +67,7 @@ def reset_password(
     user = db.query(User).filter(User.email == email).first()
     if (
         user is None
-        or not user.is_active
+        or not (user.is_active or account_closure.can_reactivate(user))
         or not auth_tokens.verify_code(db, user, auth_tokens.RESET_PASSWORD, payload.code)
     ):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=BAD_CODE)
@@ -93,6 +93,23 @@ def verify_email(request: Request, payload: VerifyEmailIn, db: Session = Depends
         user.is_email_verified = True
         db.commit()
     return {"message": "Your email address is confirmed."}
+
+
+@router.post("/confirm-email-change", response_model=MessageOut)
+@limiter.limit("20/minute", key_func=ip_key)
+def confirm_email_change(
+    request: Request, payload: ConfirmEmailChangeIn, background: BackgroundTasks, db: Session = Depends(get_db)
+):
+    """The link in the email sent to the new address: it becomes the sign-in email, and everyone signs in again."""
+    user, old_address = account_changes.confirm_email_change(db, payload.token)
+    background.add_task(
+        send_account_email,
+        user.id,
+        "email_change_notice",
+        {"masked": account_changes.mask_email(user.email), "done": True},
+        old_address,
+    )
+    return {"message": "Your sign-in email was changed. Sign in with the new address."}
 
 
 @router.post("/resend-verification", response_model=MessageOut)

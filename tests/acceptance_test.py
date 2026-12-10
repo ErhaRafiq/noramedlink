@@ -2411,7 +2411,146 @@ def run_tests() -> None:
     home_visit_checks()
     clinic_directory_checks()
     demo_doctor_setting_checks()
+    account_management_checks()
 
+
+
+# --------------------------------------------------------------------------- account management
+
+
+def account_management_checks() -> None:
+    """Change password and sign-in email, deactivate and delete: who may, what is kept and what is removed."""
+    from services import auth_tokens as _tokens
+
+    print("\n== account management ==")
+    old_pw, new_pw = "Acct-old-pass-1", "Acct-new-pass-2"
+    made: list[int] = []
+
+    def account(label: str, role: str = "PATIENT") -> tuple[int, str, str]:
+        user_id = create_user(label, role)
+        made.append(user_id)
+        email = f"{TEST_PREFIX}{label}-{run_id}@example.com"  # .test is refused by the email validator on sign-in and change
+        with engine.begin() as conn:
+            conn.execute(text("update users set hashed_password = :h, email = :e where id = :i"), {"h": bcrypt_hash(old_pw), "e": email, "i": user_id})
+        return user_id, email, token_for(user_id)
+
+    def login(email: str, password: str) -> httpx.Response:
+        return httpx.post(f"{BASE_URL}/api/auth/login", json={"email": email, "password": password}, timeout=60)  # not the shared client: it would keep the session cookies
+
+    try:
+        pat, pat_email, tok = account("acct-patient")
+        other, _, other_tok = account("acct-other")
+        adm, _, adm_tok = account("acct-admin", "ADMIN")
+
+        # -- every route needs a sign-in
+        for path in ("change-password", "change-email", "deactivate", "delete"):
+            check(f"/account/{path} needs a token -> 401", call("POST", f"/api/backend/account/{path}", None, {}).status_code == 401)
+
+        # -- change password
+        wrong = call("POST", "/api/backend/account/change-password", tok,
+                     {"current_password": "not-it", "new_password": new_pw, "confirm_password": new_pw})
+        check("a wrong current password is 400, never 401 (that would sign the browser out)", wrong.status_code == 400, f"got {wrong.status_code}")
+        check("a weak new password -> 422", call("POST", "/api/backend/account/change-password", tok,
+              {"current_password": old_pw, "new_password": "short", "confirm_password": "short"}).status_code == 422)
+        check("a mismatched confirmation -> 422", call("POST", "/api/backend/account/change-password", tok,
+              {"current_password": old_pw, "new_password": new_pw, "confirm_password": new_pw + "x"}).status_code == 422)
+        check("the same password again -> 400", call("POST", "/api/backend/account/change-password", tok,
+              {"current_password": old_pw, "new_password": old_pw, "confirm_password": old_pw}).status_code == 400)
+        session = login(pat_email, old_pw)
+        check("sign-in works before the change", session.status_code == 200, f"got {session.status_code}")
+        changed = call("POST", "/api/backend/account/change-password", tok,
+                       {"current_password": old_pw, "new_password": new_pw, "confirm_password": new_pw})
+        check("the password changes", changed.status_code == 200, f"got {changed.status_code} {changed.text[:80]}")
+        check("every session was ended", scalar("select count(*) from refresh_tokens where user_id = :i and revoked_at is null", i=pat) == 0)
+        check("the old password no longer signs in", login(pat_email, old_pw).status_code == 401)
+        check("the new password does", login(pat_email, new_pw).status_code == 200)
+        check("the change is in the audit log", scalar("select count(*) from audit_logs where actor_id = :i and action = 'account.password_change'", i=pat) == 1)
+
+        # -- change email
+        check("an address another account uses is refused the same way as any other refusal -> 400",
+              call("POST", "/api/backend/account/change-email", tok, {"current_password": new_pw, "new_email": f"{TEST_PREFIX}acct-other-{run_id}@example.com"}).status_code == 400)
+        check("a wrong password for an email change -> 400", call("POST", "/api/backend/account/change-email", tok,
+              {"current_password": "nope", "new_email": f"{TEST_PREFIX}acct-new-{run_id}@example.com"}).status_code == 400)
+        new_email = f"{TEST_PREFIX}acct-new-{run_id}@example.com"
+        asked = call("POST", "/api/backend/account/change-email", tok, {"current_password": new_pw, "new_email": new_email})
+        check("an email change is accepted (202)", asked.status_code == 202, f"got {asked.status_code} {asked.text[:80]}")
+        check("the new address waits as pending; the old one is still the sign-in email",
+              scalar("select pending_email from users where id = :i", i=pat) == new_email and scalar("select email from users where id = :i", i=pat) == pat_email)
+        check("the old address still signs in while the link is unused", login(pat_email, new_pw).status_code == 200)
+        check("a made-up confirmation link -> 400", call("POST", "/api/backend/auth/confirm-email-change", None, {"token": "z" * 43}).status_code == 400)
+        link = "C" * 43
+        with engine.begin() as conn:  # a link token the test knows (the real one is only ever in the email)
+            conn.execute(text("update auth_tokens set used_at = now() where user_id = :u and purpose = 'change_email'"), {"u": pat})
+            conn.execute(text("insert into auth_tokens (user_id, purpose, token_hash, expires_at) values (:u, 'change_email', :h, now() + interval '1 day')"),
+                         {"u": pat, "h": _tokens.fingerprint("change_email", link)})
+        done = call("POST", "/api/backend/auth/confirm-email-change", None, {"token": link})
+        check("the link makes the new address the sign-in email", done.status_code == 200 and scalar("select email from users where id = :i", i=pat) == new_email, f"got {done.status_code}")
+        check("the new address is marked confirmed and nothing is pending", scalar("select is_email_verified and pending_email is null from users where id = :i", i=pat) is True)
+        check("the link works once", call("POST", "/api/backend/auth/confirm-email-change", None, {"token": link}).status_code == 400)
+        check("the old address no longer signs in", login(pat_email, new_pw).status_code == 401)
+        check("the new one does", login(new_email, new_pw).status_code == 200)
+        pat_email = new_email
+
+        # -- deactivate: who may not, then who may
+        check("an administrator cannot close their account (409)", call("POST", "/api/backend/account/deactivate", adm_tok, {"password": old_pw}).status_code == 409)
+        check("deactivate with a wrong password -> 400", call("POST", "/api/backend/account/deactivate", tok, {"password": "nope"}).status_code == 400)
+        doctor = create_user("acct-doctor", "DOCTOR")
+        made.append(doctor)
+        with engine.begin() as conn:
+            appointment = conn.execute(text(
+                "insert into appointments (doctor_name, user_id, doctor_id, date, status, payment_status, reason) "
+                "values ('acct doctor', :p, :d, now() + interval '2 days', 'BOOKED', 'PENDING', 'private reason') returning id"), {"p": pat, "d": doctor}).scalar_one()
+        blocked = call("POST", "/api/backend/account/deactivate", tok, {"password": new_pw})
+        check("an upcoming appointment blocks deactivating (409, says why)", blocked.status_code == 409 and "appointment" in blocked.text, f"got {blocked.status_code}")
+        check("and blocks deleting too", call("POST", "/api/backend/account/delete", tok, {"password": new_pw, "confirm": "DELETE"}).status_code == 409)
+        with engine.begin() as conn:
+            conn.execute(text("update appointments set status = 'CANCELLED' where id = :a"), {"a": appointment})
+        record = create_record(pat, f"{TEST_PREFIX}acct report")
+        off = call("POST", "/api/backend/account/deactivate", tok, {"password": new_pw})
+        check("deactivate works once nothing is open", off.status_code == 200, f"got {off.status_code} {off.text[:80]}")
+        check("the account is off and nothing was deleted", scalar("select is_active from users where id = :i", i=pat) is False
+              and scalar("select count(*) from patient_reports where id = :r", r=record) == 1)
+        check("the old token is refused while it is off (403)", call("GET", "/api/backend/profile", tok).status_code == 403)
+        back = login(pat_email, new_pw)
+        check("signing in again within 30 days brings it back", back.status_code == 200 and scalar("select is_active from users where id = :i", i=pat) is True, f"got {back.status_code}")
+        check("deactivation and return are in the audit log", scalar("select count(*) from audit_logs where actor_id = :i and action in ('account.deactivate','account.reactivate')", i=pat) == 2)
+        with engine.begin() as conn:
+            conn.execute(text("update users set is_active = false, deactivated_at = now() - interval '40 days' where id = :i"), {"i": pat})
+        check("after 30 days signing in no longer brings it back (401)", login(pat_email, new_pw).status_code == 401)
+        with engine.begin() as conn:
+            conn.execute(text("update users set is_active = false, deactivated_at = null where id = :i"), {"i": pat})
+        check("an account an administrator blocked stays blocked even with the right password (401)", login(pat_email, new_pw).status_code == 401)
+        with engine.begin() as conn:
+            conn.execute(text("update users set is_active = true where id = :i"), {"i": pat})
+
+        # -- delete
+        other_record = create_record(other, f"{TEST_PREFIX}acct other report")
+        check("delete needs the word DELETE (400)", call("POST", "/api/backend/account/delete", tok, {"password": new_pw, "confirm": "yes"}).status_code == 400)
+        check("delete with a wrong password -> 400", call("POST", "/api/backend/account/delete", tok, {"password": "nope", "confirm": "DELETE"}).status_code == 400)
+        check("nothing was deleted by the refused attempts", scalar("select count(*) from patient_reports where id = :r", r=record) == 1)
+        gone = call("POST", "/api/backend/account/delete", tok, {"password": new_pw, "confirm": "DELETE"})
+        check("delete works", gone.status_code == 200, f"got {gone.status_code} {gone.text[:80]}")
+        check("the person is gone from the user row", scalar("select full_name = 'Deleted user' and phone = '' and deleted_at is not null and not is_active "
+              "and email = 'deleted-' || id || '@deleted.invalid' from users where id = :i", i=pat) is True)
+        check("their report is gone", scalar("select count(*) from patient_reports where id = :r", r=record) == 0)
+        check("their profile details are scrubbed", scalar("select cnic = 'deleted' and city is null from patient_profiles where user_id = :i", i=pat) is True)
+        check("the appointment stays but its private reason is blank", scalar("select reason is null from appointments where id = :a", a=appointment) is True)
+        check("the old email and password cannot sign in", login(pat_email, new_pw).status_code == 401)
+        check("a deleted account cannot come back by signing in either", scalar("select is_active from users where id = :i", i=pat) is False)
+        check("the old token is refused (403)", call("GET", "/api/backend/profile", tok).status_code == 403)
+        check("someone else's report is untouched", scalar("select count(*) from patient_reports where id = :r", r=other_record) == 1)
+        check("and their account is untouched", scalar("select is_active from users where id = :i", i=other) is True and call("GET", "/api/backend/profile", other_tok).status_code == 200)
+        check("the audit row for the deletion stays", scalar("select count(*) from audit_logs where actor_id = :i and action = 'account.delete'", i=pat) == 1)
+    finally:
+        with engine.begin() as conn:  # a deleted account no longer carries the test marker, so cleanup_test_users would miss it
+            for table, column in USER_OWNED_ROWS:
+                if conn.execute(text("select to_regclass(:t)"), {"t": f"public.{table}"}).scalar():
+                    conn.execute(text(f"delete from {table} where {column} = any(:ids)"), {"ids": made})
+            conn.execute(text("delete from users where id = any(:ids)"), {"ids": made})
+        for user_id in made:
+            folder = get_upload_root_path() / str(user_id)
+            if folder.is_dir() and folder.parent == get_upload_root_path():
+                shutil.rmtree(folder)
 
 
 # --------------------------------------------------------------------------- clinic directory (real listings)

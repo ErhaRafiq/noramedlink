@@ -13,9 +13,11 @@ import { EmailVerifyBanner } from "@/components/auth/EmailVerifyBanner";
 import { AccountForm } from "./AccountForm";
 import { Activity } from "./Activity";
 import { AvailabilityEditor } from "./AvailabilityEditor";
+import { CloseAccountCard } from "./CloseAccountCard";
 import { DoctorForm } from "./DoctorForm";
 import { HomeVisitSettings } from "./HomeVisitSettings";
 import { PatientForm } from "./PatientForm";
+import { SecurityCard } from "./SecurityCard";
 
 /** "My profile" for every role: the account, plus the patient or doctor part. */
 export function ProfileView() {
@@ -55,6 +57,8 @@ function ProfileContent({ role }: { role: "patient" | "doctor" | "admin" }) {
           {profile.doctor ? <DoctorForm doctor={profile.doctor} saving={saving === "doctor"} onSave={saveDoctor} /> : null}
           {profile.doctor ? <AvailabilityEditor /> : null}
           {profile.doctor ? <HomeVisitSettings /> : null}
+          <SecurityCard email={profile.account.email} />
+          {role === "admin" ? null : <CloseAccountCard />}
         </div>
       )}
     </PageContainer>

@@ -42,6 +42,13 @@ class User(Base):
         Boolean, default=True, server_default=expression.true(), nullable=False
     )
     dashboard_access_key: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True)
+    # The person closed their own account (services/account_closure.py). Signing in again within
+    # `reactivation_days` brings it back; an administrator's block leaves this empty and stays blocked.
+    deactivated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Set when the account was deleted: the identity is gone (name, email, phone, profile) and nothing signs in.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # A new sign-in email waiting for its confirmation link; the old one stays in use until then.
+    pending_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -976,7 +983,7 @@ class AuthToken(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    purpose: Mapped[str] = mapped_column(String(20), nullable=False)  # verify_email or reset_password
+    purpose: Mapped[str] = mapped_column(String(20), nullable=False)  # verify_email, reset_password or change_email
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     attempts: Mapped[int] = mapped_column(default=0, server_default="0", nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

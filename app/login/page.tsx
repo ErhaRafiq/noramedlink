@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   description: "Sign in to your Nora MedLink account.",
 };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; expired?: string }> }) {
-  const { next, expired } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; expired?: string; notice?: string }> }) {
+  const { next, expired, notice } = await searchParams;
   return (
     <AuthLayout
       title="Sign in"
@@ -26,7 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       }
     >
       <GuestOnly>
-        <LoginForm next={next} expired={expired === "1"} />
+        <LoginForm next={next} expired={expired === "1"} notice={notice} />
       </GuestOnly>
     </AuthLayout>
   );

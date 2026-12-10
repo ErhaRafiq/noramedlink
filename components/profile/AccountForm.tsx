@@ -45,7 +45,7 @@ export function AccountForm({
           label="Email"
           value={account.email}
           readOnly
-          hint={account.email_verified ? "Confirmed. Your sign-in email cannot be changed here." : "Not confirmed yet: use the link we emailed you. Your sign-in email cannot be changed here."}
+          hint={account.email_verified ? "Confirmed. To change it, use Sign-in and security below." : "Not confirmed yet: use the link we emailed you. To change it, use Sign-in and security below."}
         />
         <TextField label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} autoComplete="tel" placeholder="03XX XXXXXXX" />
         <label className="flex cursor-pointer items-start gap-3 rounded-control border border-line p-3 sm:col-span-2">

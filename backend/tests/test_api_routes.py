@@ -26,6 +26,7 @@ PUBLIC = {
     "/auth/forgot-password": "no account yet to sign in with; same answer for every address, rate limited, emails the account only",
     "/auth/reset-password": "needs the emailed 6-digit code (5 tries, 10 minutes); rate limited; same error for every failure",
     "/auth/verify-email": "the single-use link from the email is the proof; rate limited",
+    "/auth/confirm-email-change": "the single-use link mailed to the new address is the proof; rate limited",
     "/payments/stripe/webhook": "called by Stripe; trusted only with a valid Stripe-Signature (services/payments.py)",
     **{f"{prefix}/{path}": "signing in and signing up" for prefix in ("/auth", "/api/auth")
        for path in ("login", "signup", "refresh", "logout")},
@@ -117,6 +118,10 @@ def test_no_route_takes_a_user_id_from_the_query_string():
 ANY_SIGNED_IN_ROLE = {
     "/auth/me": "the caller's own account",
     "/api/auth/me": "the caller's own account",
+    "/account/change-password": "the caller's own password; needs the current password",
+    "/account/change-email": "the caller's own email; needs the current password; confirmed by link",
+    "/account/deactivate": "the caller's own account; needs the current password",
+    "/account/delete": "the caller's own account; needs the current password and the word DELETE",
     "/nlp/summarize": "summarises text the caller pastes; stores nothing",
     "/nlp/read-file": "reads the text of a file the caller picks; stores nothing, any signed-in user",
     "/appointments": "lists the caller's own appointments (patients: booked by them; doctors: booked with them)",

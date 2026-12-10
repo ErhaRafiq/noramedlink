@@ -114,6 +114,9 @@ def setup(out_file: Path) -> None:
     users = {
         "patient": make_user("patient", "PATIENT"),
         "patientEmpty": make_user("patient-empty", "PATIENT"),
+        # Own accounts for the account-management tests: they change the password and switch the account off.
+        "accountPassword": make_user("account-password", "PATIENT"),
+        "accountClose": make_user("account-close", "PATIENT"),
         "doctor": make_user("doctor", "DOCTOR"),
         # Already has the patient's access grant, for the clinical summary tests.
         "doctorWithAccess": make_user("doctor-with-access", "DOCTOR"),

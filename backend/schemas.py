@@ -993,6 +993,47 @@ class VerifyEmailIn(BaseModel):
     token: str = Field(min_length=20, max_length=200)
 
 
+class ChangePasswordIn(BaseModel):
+    """A signed-in person changes their own password: the current one is asked for again."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(max_length=128)
+    confirm_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def strong_password(cls, password: str) -> str:
+        if len(password) < 8:
+            raise ValueError("Weak password. Password must be at least 8 characters.")
+        return password
+
+    @field_validator("confirm_password")
+    @classmethod
+    def passwords_match(cls, confirm_password: str, info):
+        if info.data.get("new_password") != confirm_password:
+            raise ValueError("Password and confirm password must match.")
+        return confirm_password
+
+
+class ChangeEmailIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_email: EmailStr
+
+
+class ConfirmEmailChangeIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
+class CloseAccountIn(BaseModel):
+    """Deactivating or deleting one's own account: the password is asked for again."""
+
+    password: str = Field(min_length=1, max_length=128)
+
+
+class DeleteAccountIn(CloseAccountIn):
+    confirm: str = Field(max_length=20, description="The word DELETE, typed by the person.")
+
+
 class ExplainGaugeOut(BaseModel):
     min: float
     max: float
