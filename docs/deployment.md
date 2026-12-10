@@ -77,3 +77,18 @@ If the package is private, the server pulls it with the run's own short-lived to
   `docs/mobile-release.md`; then run the deploy again (or `docker compose up -d`).
 - **Stripe webhook:** point it at the API: `https://<API_DOMAIN>/payments/stripe/webhook`.
 - After a different `.env`, run `docker compose --env-file .env --env-file .deploy.env up -d` to apply it.
+
+## Switching an existing hand-deployed server to automatic deploys
+The server was first deployed by hand as `root` (images `local/nora-*:manual`, files in `/opt/nora` owned by root). To let
+GitHub deploy as the `deploy` user without reinstalling anything (the full `server-setup.sh` also changes the firewall
+and swap, which a running server does not need), as root on the server:
+```
+useradd --create-home --shell /bin/bash deploy
+usermod -aG docker deploy
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+echo "<contents of nora-deploy.pub>" > /home/deploy/.ssh/authorized_keys
+chown deploy:deploy /home/deploy/.ssh/authorized_keys; chmod 600 /home/deploy/.ssh/authorized_keys
+chown -R deploy:deploy /opt/nora
+```
+`.env` keeps its mode 600 and all its lines. The first automatic deploy remembers the hand-built images as "previous", so
+a failed health check puts those back. A manual run of the Deploy workflow from `dev` does nothing (both jobs need `main`).

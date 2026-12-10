@@ -20,10 +20,20 @@ if [ -n "${GHCR_TOKEN:-}" ]; then
   echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GHCR_USER:-github}" --password-stdin >/dev/null
 fi
 
+# What runs now: both parts are kept, because the previous version may come from another place (for example
+# "local" / "manual" after a hand deploy, whose images exist only on this server).
 PREVIOUS=""
-[ -f .deploy.env ] && PREVIOUS="$(grep '^IMAGE_TAG=' .deploy.env | cut -d= -f2 || true)"
+PREVIOUS_PREFIX=""
+if [ -f .deploy.env ]; then
+  PREVIOUS="$(grep '^IMAGE_TAG=' .deploy.env | cut -d= -f2 || true)"
+  PREVIOUS_PREFIX="$(grep '^IMAGE_PREFIX=' .deploy.env | cut -d= -f2 || true)"
+fi
 
-write_tag() { printf 'IMAGE_PREFIX=%s\nIMAGE_TAG=%s\n' "$PREFIX" "$1" > .deploy.env; }
+write_tag() { printf 'IMAGE_PREFIX=%s\nIMAGE_TAG=%s\n' "$1" "$2" > .deploy.env; }
+
+# This script never writes .env; the checksum proves it (the server's settings, such as SHOW_DEMO_DOCTORS and
+# MEDGEMMA_ENABLED, stay as they were).
+ENV_SUM="$(sha256sum .env | cut -d' ' -f1)"
 
 healthy() {
   # api and web have health checks; wait up to ~3 minutes (the API runs migrations and loads the OCR models).
@@ -37,9 +47,16 @@ healthy() {
 }
 
 echo "Deploying $PREFIX tag $TAG (previous: ${PREVIOUS:-none})"
-write_tag "$TAG"
-compose pull
+write_tag "$PREFIX" "$TAG"
+if ! compose pull; then
+  # Nothing was stopped yet: keep running the current version and say so.
+  echo "Could not pull the new images; the running version is untouched."
+  [ -n "$PREVIOUS" ] && write_tag "$PREVIOUS_PREFIX" "$PREVIOUS"
+  exit 1
+fi
 compose up -d --remove-orphans
+
+if [ "$(sha256sum .env | cut -d' ' -f1)" != "$ENV_SUM" ]; then echo "WARNING: .env changed during the deploy."; fi
 
 if healthy; then
   echo "Healthy."
@@ -49,9 +66,9 @@ fi
 
 echo "Not healthy after the deploy. Recent API log:"
 compose logs --tail=60 api || true
-if [ -n "$PREVIOUS" ] && [ "$PREVIOUS" != "$TAG" ]; then
-  echo "Rolling back to $PREVIOUS"
-  write_tag "$PREVIOUS"
+if [ -n "$PREVIOUS" ] && [ -n "$PREVIOUS_PREFIX" ] && { [ "$PREVIOUS" != "$TAG" ] || [ "$PREVIOUS_PREFIX" != "$PREFIX" ]; }; then
+  echo "Rolling back to $PREVIOUS_PREFIX tag $PREVIOUS"
+  write_tag "$PREVIOUS_PREFIX" "$PREVIOUS"
   compose up -d --remove-orphans
   healthy && echo "Rolled back to $PREVIOUS (it is healthy)." || echo "The previous version is not healthy either."
 fi
