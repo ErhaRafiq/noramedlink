@@ -76,8 +76,8 @@ describe("validateSignup", () => {
     );
   });
 
-  it("explains a PMDC number that is not in a recognised form, and one reserved for demos", () => {
-    expect(validateSignup({ ...doctor, pmdc_number: "12345" }, TODAY).pmdc_number).toContain("recognised form");
+  it("accepts a PMDC number in any form, and explains one reserved for demos", () => {
+    expect(validateSignup({ ...doctor, pmdc_number: "12345" }, TODAY).pmdc_number).toBeUndefined();
     expect(validateSignup({ ...doctor, pmdc_number: "9900001-P" }, TODAY).pmdc_number).toContain("reserved for demo");
   });
 });
