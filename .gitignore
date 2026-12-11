@@ -86,3 +86,7 @@ backend/models/
 
 # Collected listings (Google Maps CSV for the clinic directory): never committed; imported with scripts/import_clinic_directory.py
 data/
+
+# Reference drafts and archives: never committed
+reference/
+*.zip
