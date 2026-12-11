@@ -1,0 +1,427 @@
+"""Menstrual cycle rules: predictions, averages, regularity and advisory warnings.
+
+Pure functions, no database and no clock: every date comes in as an argument (the caller passes the local date from
+`services/clock.py`, Asia/Karachi), so the rules are easy to test. Nothing here leaves the server.
+
+Predictions are an estimate from her own history, not a medical result. The warning thresholds follow FIGO 2018
+(abnormal uterine bleeding: frequency, regularity, duration, volume) and every warning is wording for a conversation
+with a clinician, never a diagnosis. The prediction range, the confidence bands and the 6-cycle recency weights are
+app rules (demo), not clinical standards.
+"""
+
+from __future__ import annotations
+
+import itertools
+import math
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+# Cycle length (first day of one period to the first day of the next) that counts as a real cycle. Anything outside
+# is almost certainly a period that was not logged, and is ignored in every average and prediction.
+MIN_CYCLE_DAYS = 15
+MAX_CYCLE_DAYS = 90
+MAX_PERIOD_DAYS = 15
+MIN_USUAL_PERIOD_DAYS = 1
+RECENT_CYCLES = 6  # the weighted average uses at most this many of the latest valid cycles
+LUTEAL_DAYS = 14  # estimated ovulation = next period - 14 days
+FERTILE_BEFORE = 5  # fertile window: ovulation - 5 ... ovulation + 1
+FERTILE_AFTER = 1
+REGULARITY_MONTHS_DAYS = 365  # regularity and averages look at the last 12 months
+REGULARITY_MIN_CYCLES = 3
+
+# FIGO 2018 normal limits for the 3 warnings about frequency and the regularity spread.
+FREQUENT_UNDER_DAYS = 24
+INFREQUENT_OVER_DAYS = 38
+VARIATION_LIMIT_PRIME_AGE = 7  # age 26-41
+VARIATION_LIMIT_OTHER = 9  # any other age, or age not known
+PROLONGED_OVER_DAYS = 8
+HEAVY_FLOW_DAYS = 3
+NO_PERIOD_DAYS = 90
+LATE_TEST_DAYS = 7
+
+FLOWS = ("spotting", "light", "medium", "heavy")
+SYMPTOMS = (
+    "cramps",
+    "headache",
+    "bloating",
+    "breast_tenderness",
+    "back_pain",
+    "acne",
+    "nausea",
+    "fatigue",
+    "cravings",
+    "insomnia",
+    "diarrhea",
+    "constipation",
+)
+MOODS = ("happy", "calm", "energetic", "sensitive", "anxious", "irritable", "sad", "mood_swings")
+MIN_TEMPERATURE_C = 34.0
+MAX_TEMPERATURE_C = 42.0
+MAX_NOTE_LENGTH = 500
+
+WARNING_TEXT = {
+    "frequent": "Your periods have been coming less than 24 days apart in at least 2 of your last 3 cycles. "
+    "This is worth mentioning to a doctor.",
+    "infrequent": "Your periods have been coming more than 38 days apart in at least 2 of your last 3 cycles. "
+    "This is worth mentioning to a doctor.",
+    "irregular": "The length of your cycles varies more than is usual. This is worth mentioning to a doctor.",
+    "prolonged": "A recent period lasted more than 8 days. This is worth mentioning to a doctor.",
+    "heavy": "You logged heavy flow on 3 or more days of a recent period. This is worth mentioning to a doctor.",
+    "no_period_90": "It has been 90 days or more since your last logged period. Please see a doctor, and consider "
+    "a pregnancy test.",
+    "late_7": "Your period is 7 or more days late. Consider a pregnancy test, and see a doctor if you are worried.",
+}
+ADVISORY_NOTE = "Advisory only, based on what you logged. It is not a diagnosis. Talk to a doctor about any concern."
+
+
+@dataclass(frozen=True)
+class PeriodSpan:
+    """A logged period. `end` is None while it is ongoing (or was never ended)."""
+
+    start: date
+    end: date | None = None
+
+
+@dataclass(frozen=True)
+class Cycle:
+    start: date  # first day of the period that began this cycle
+    length: int  # days until the first day of the next period
+
+
+@dataclass(frozen=True)
+class Prediction:
+    next_period: date
+    range_start: date
+    range_end: date
+    ovulation: date
+    fertile_start: date
+    fertile_end: date
+    cycle_length: int  # the length the prediction used
+    confidence: str  # low, medium or high
+    based_on_cycles: int  # valid recent cycles behind it (0 = only her usual length)
+
+
+@dataclass(frozen=True)
+class Averages:
+    cycles_counted: int
+    cycle_length: float | None
+    period_length: float | None
+    shortest_cycle: int | None
+    longest_cycle: int | None
+    variation_days: int | None
+    regularity: str | None  # regular, irregular, or None (needs 3 or more cycles in the last 12 months)
+
+
+@dataclass(frozen=True)
+class TodayStatus:
+    kind: str  # unknown, period_in, period_today, period_day, period_late
+    headline: str
+    cycle_day: int | None
+    phase: str | None  # menstrual, follicular, fertile, ovulation, luteal, late
+    days: int | None  # days until the period, or days late, or the day of the period
+
+
+@dataclass(frozen=True)
+class Warning:
+    code: str
+    text: str
+
+
+def add_days(day: date, days: int) -> date:
+    return day + timedelta(days=days)
+
+
+def period_length(period: PeriodSpan) -> int | None:
+    """Days from the first to the last day, both counted. None while ongoing."""
+    return None if period.end is None else (period.end - period.start).days + 1
+
+
+def sorted_periods(periods: list[PeriodSpan]) -> list[PeriodSpan]:
+    return sorted(periods, key=lambda p: p.start)
+
+
+def cycles_from(periods: list[PeriodSpan]) -> list[Cycle]:
+    """Every gap between two period starts, oldest first, including gaps that are not valid cycles."""
+    ordered = sorted_periods(periods)
+    return [Cycle(a.start, (b.start - a.start).days) for a, b in itertools.pairwise(ordered)]
+
+
+def valid_cycles(periods: list[PeriodSpan]) -> list[Cycle]:
+    """Cycles of 15 to 90 days. Shorter or longer gaps are missed logs and are ignored."""
+    return [c for c in cycles_from(periods) if MIN_CYCLE_DAYS <= c.length <= MAX_CYCLE_DAYS]
+
+
+def weighted_average(lengths: list[int]) -> float | None:
+    """Weighted average where the newest cycle weighs most (weights 1, 2, ... n, oldest first). Last 6 only."""
+    recent = lengths[-RECENT_CYCLES:]
+    if not recent:
+        return None
+    weights = range(1, len(recent) + 1)
+    return sum(w * x for w, x in zip(weights, recent, strict=True)) / sum(weights)
+
+
+def confidence_for(lengths: list[int]) -> str:
+    """low: fewer than 3 cycles or a wide spread; high: 5 or more steady cycles; medium otherwise."""
+    recent = lengths[-RECENT_CYCLES:]
+    if len(recent) < 3:
+        return "low"
+    spread = max(recent) - min(recent)
+    if spread > VARIATION_LIMIT_OTHER:
+        return "low"
+    if len(recent) >= 5 and spread <= VARIATION_LIMIT_PRIME_AGE:
+        return "high"
+    return "medium"
+
+
+def predict(periods: list[PeriodSpan], usual_cycle_length: int | None) -> Prediction | None:
+    """The next period, its likely range, ovulation and the fertile window. None without a period to count from."""
+    ordered = sorted_periods(periods)
+    if not ordered:
+        return None
+    lengths = [c.length for c in valid_cycles(ordered)]
+    average = weighted_average(lengths)
+    if average is None:
+        if not usual_cycle_length:
+            return None
+        length = int(usual_cycle_length)
+    else:
+        length = round(average)
+    recent = lengths[-RECENT_CYCLES:]
+    half_width = min(7, max(1, math.ceil((max(recent) - min(recent)) / 2))) if len(recent) >= 2 else 3
+    next_period = add_days(ordered[-1].start, length)
+    ovulation = add_days(next_period, -LUTEAL_DAYS)
+    return Prediction(
+        next_period=next_period,
+        range_start=add_days(next_period, -half_width),
+        range_end=add_days(next_period, half_width),
+        ovulation=ovulation,
+        fertile_start=add_days(ovulation, -FERTILE_BEFORE),
+        fertile_end=add_days(ovulation, FERTILE_AFTER),
+        cycle_length=length,
+        confidence=confidence_for(lengths),
+        based_on_cycles=len(recent),
+    )
+
+
+def future_predictions(periods: list[PeriodSpan], usual_cycle_length: int | None, count: int = 3) -> list[Prediction]:
+    """The next period and the ones after it, each counted on from the one before (for the calendar)."""
+    first = predict(periods, usual_cycle_length)
+    if first is None:
+        return []
+    out = [first]
+    for _ in range(count - 1):
+        previous = out[-1]
+        next_period = add_days(previous.next_period, previous.cycle_length)
+        ovulation = add_days(next_period, -LUTEAL_DAYS)
+        width = (previous.range_end - previous.next_period).days
+        out.append(
+            Prediction(
+                next_period=next_period,
+                range_start=add_days(next_period, -width),
+                range_end=add_days(next_period, width),
+                ovulation=ovulation,
+                fertile_start=add_days(ovulation, -FERTILE_BEFORE),
+                fertile_end=add_days(ovulation, FERTILE_AFTER),
+                cycle_length=previous.cycle_length,
+                confidence="low" if previous.confidence == "low" else "medium",
+                based_on_cycles=previous.based_on_cycles,
+            )
+        )
+    return out
+
+
+def effective_end(period: PeriodSpan, today: date, usual_period_length: int | None) -> date | None:
+    """The last day of a period as the calendar shows it: its end, or for an ongoing one the usual length (never
+    past today for the 'in progress' test, never more than 15 days)."""
+    if period.end is not None:
+        return period.end
+    usual = max(MIN_USUAL_PERIOD_DAYS, min(usual_period_length or 5, MAX_PERIOD_DAYS))
+    return add_days(period.start, usual - 1)
+
+
+def ongoing_day(periods: list[PeriodSpan], today: date) -> tuple[PeriodSpan, int] | None:
+    """The period she is in today: not ended (or ended today or later) and within 15 days of its start."""
+    for period in sorted_periods(periods)[::-1]:
+        if period.start > today:
+            continue
+        day = (today - period.start).days + 1
+        if period.end is None:
+            if day <= MAX_PERIOD_DAYS:
+                return period, day
+        elif today <= period.end:
+            return period, day
+        return None  # only the latest period can be the current one
+    return None
+
+
+def phase_for(today: date, last_start: date, period_days: int | None, prediction: Prediction | None) -> str | None:
+    day = (today - last_start).days + 1
+    if period_days is not None and day <= period_days:
+        return "menstrual"
+    if prediction is None:
+        return None
+    if today >= prediction.next_period:
+        return "late"
+    if today == prediction.ovulation:
+        return "ovulation"
+    if prediction.fertile_start <= today <= prediction.fertile_end:
+        return "fertile"
+    if today < prediction.fertile_start:
+        return "follicular"
+    return "luteal"
+
+
+def today_status(
+    periods: list[PeriodSpan], usual_cycle_length: int | None, usual_period_length: int | None, today: date
+) -> TodayStatus:
+    ordered = [p for p in sorted_periods(periods) if p.start <= today]
+    if not ordered:
+        return TodayStatus("unknown", "Log your last period to see predictions", None, None, None)
+    prediction = predict(ordered, usual_cycle_length)
+    current = ongoing_day(ordered, today)
+    last = ordered[-1]
+    cycle_day = (today - last.start).days + 1
+    if current is not None:
+        _, day = current
+        return TodayStatus("period_day", f"Period · day {day}", cycle_day, "menstrual", day)
+    if prediction is None:
+        return TodayStatus("unknown", "Log your usual cycle length to see predictions", cycle_day, None, None)
+    ended = period_length(last)
+    phase = phase_for(today, last.start, ended, prediction)
+    delta = (prediction.next_period - today).days
+    if delta > 0:
+        word = "day" if delta == 1 else "days"
+        return TodayStatus("period_in", f"Period in {delta} {word}", cycle_day, phase, delta)
+    if delta == 0:
+        return TodayStatus("period_today", "Period expected today", cycle_day, phase, 0)
+    late = -delta
+    word = "day" if late == 1 else "days"
+    return TodayStatus("period_late", f"Period {late} {word} late", cycle_day, "late", late)
+
+
+def _within_last_year(cycle: Cycle, today: date) -> bool:
+    return (today - cycle.start).days <= REGULARITY_MONTHS_DAYS
+
+
+def variation_limit(age: int | None) -> int:
+    return VARIATION_LIMIT_PRIME_AGE if age is not None and 26 <= age <= 41 else VARIATION_LIMIT_OTHER
+
+
+def averages(periods: list[PeriodSpan], today: date, age: int | None) -> Averages:
+    """Averages over the valid cycles that began in the last 12 months. Regularity needs 3 or more."""
+    cycles = [c for c in valid_cycles(periods) if _within_last_year(c, today)]
+    lengths = [c.length for c in cycles]
+    ended = [n for p in periods if (n := period_length(p)) is not None and 1 <= n <= MAX_PERIOD_DAYS]
+    if not lengths:
+        return Averages(0, None, round(sum(ended) / len(ended), 1) if ended else None, None, None, None, None)
+    spread = max(lengths) - min(lengths)
+    regularity = None
+    if len(lengths) >= REGULARITY_MIN_CYCLES:
+        regularity = "regular" if spread <= variation_limit(age) else "irregular"
+    return Averages(
+        cycles_counted=len(lengths),
+        cycle_length=round(sum(lengths) / len(lengths), 1),
+        period_length=round(sum(ended) / len(ended), 1) if ended else None,
+        shortest_cycle=min(lengths),
+        longest_cycle=max(lengths),
+        variation_days=spread,
+        regularity=regularity,
+    )
+
+
+def warnings(
+    periods: list[PeriodSpan],
+    heavy_days_by_period: dict[date, int],
+    today: date,
+    age: int | None,
+    usual_cycle_length: int | None,
+) -> list[Warning]:
+    """Advisory warnings (FIGO 2018). `heavy_days_by_period` maps a period's start date to how many of its days
+    were logged as heavy flow. Wording is for a conversation with a doctor, never a diagnosis."""
+    found: list[str] = []
+    ordered = sorted_periods(periods)
+    last_three = [c.length for c in valid_cycles(ordered)][-3:]
+    if sum(1 for n in last_three if n < FREQUENT_UNDER_DAYS) >= 2:
+        found.append("frequent")
+    if sum(1 for n in last_three if n > INFREQUENT_OVER_DAYS) >= 2:
+        found.append("infrequent")
+    stats = averages(ordered, today, age)
+    if stats.regularity == "irregular":
+        found.append("irregular")
+    recent_periods = [p for p in ordered if p.start <= today][-3:]
+    for p in recent_periods:
+        days = period_length(p)
+        if days is None and p.end is None:
+            days = (today - p.start).days + 1 if (today - p.start).days + 1 <= MAX_PERIOD_DAYS else None
+        if days is not None and days > PROLONGED_OVER_DAYS:
+            found.append("prolonged")
+            break
+    if any(heavy_days_by_period.get(p.start, 0) >= HEAVY_FLOW_DAYS for p in recent_periods):
+        found.append("heavy")
+    started = [p for p in ordered if p.start <= today]
+    if started:
+        since = (today - started[-1].start).days
+        prediction = predict(started, usual_cycle_length)
+        if since >= NO_PERIOD_DAYS:
+            found.append("no_period_90")
+        elif prediction is not None and (today - prediction.next_period).days >= LATE_TEST_DAYS:
+            found.append("late_7")
+    return [Warning(code, WARNING_TEXT[code]) for code in found]
+
+
+def reminder_kind(prediction: Prediction | None, today: date, in_period: bool) -> str | None:
+    """Which daily reminder applies today: 2 days before the period, or 1 or 3 days late. None otherwise."""
+    if prediction is None or in_period:
+        return None
+    delta = (prediction.next_period - today).days
+    return {2: "before_2", -1: "late_1", -3: "late_3"}.get(delta)
+
+
+@dataclass(frozen=True)
+class DayMarks:
+    period: bool = False  # a logged period day
+    predicted_period: bool = False
+    fertile: bool = False
+    ovulation: bool = False
+
+
+def calendar_marks(
+    periods: list[PeriodSpan],
+    usual_cycle_length: int | None,
+    usual_period_length: int | None,
+    first: date,
+    last: date,
+    today: date,
+) -> dict[date, DayMarks]:
+    """What each day between `first` and `last` is: logged period, predicted period, fertile, ovulation."""
+    marks: dict[date, dict[str, bool]] = {}
+
+    def mark(day: date, key: str) -> None:
+        if first <= day <= last:
+            marks.setdefault(day, {})[key] = True
+
+    for p in periods:
+        end = effective_end(p, today, usual_period_length)
+        stop = p.end if p.end is not None else min(end, today) if end else p.start
+        day = p.start
+        while day <= stop and (day - p.start).days < MAX_PERIOD_DAYS:
+            mark(day, "period")
+            day = add_days(day, 1)
+    usual_days = max(MIN_USUAL_PERIOD_DAYS, min(usual_period_length or 5, MAX_PERIOD_DAYS))
+    for prediction in future_predictions([p for p in periods if p.start <= today], usual_cycle_length):
+        if prediction.next_period < today and (today - prediction.next_period).days > RECENT_CYCLES * 7:
+            continue  # a prediction long past is not shown as if it were still ahead
+        for offset in range(usual_days):
+            mark(add_days(prediction.next_period, offset), "predicted_period")
+        for offset in range(-FERTILE_BEFORE, FERTILE_AFTER + 1):
+            mark(add_days(prediction.ovulation, offset), "fertile")
+        mark(prediction.ovulation, "ovulation")
+    return {
+        d: DayMarks(
+            period=m.get("period", False),
+            predicted_period=m.get("predicted_period", False) and not m.get("period", False),
+            fertile=m.get("fertile", False),
+            ovulation=m.get("ovulation", False),
+        )
+        for d, m in marks.items()
+    }

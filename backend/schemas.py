@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, BeforeValidator, EmailStr, Field, TypeAdapter, field_validator
 
-from services import clock
+from services import clock, cycle_rules
 
 Role = Literal["patient", "doctor", "admin"]
 
@@ -1233,3 +1233,147 @@ class PregnancyStateOut(BaseModel):
 
 PatientProfileOut.model_rebuild()
 DoctorBodySummaryOut.model_rebuild()
+
+
+# --- Cycle tracking (female patients only) -----------------------------------------------------------------------
+
+
+class CycleSettingsIn(BaseModel):
+    usual_cycle_length: int = Field(ge=15, le=90)
+    usual_period_length: int = Field(ge=1, le=15)
+    last_period_start: date | None = None  # optional; only used while no period is logged yet
+    share_with_doctors: bool | None = None  # None leaves it as it is (off for a new setup)
+
+
+class CycleSettingsOut(BaseModel):
+    usual_cycle_length: int
+    usual_period_length: int
+    share_with_doctors: bool
+
+
+class CyclePeriodIn(BaseModel):
+    start_date: date
+    end_date: date | None = None
+
+
+class CyclePeriodOut(BaseModel):
+    id: int
+    start_date: date
+    end_date: date | None
+    length_days: int | None  # None while ongoing
+    ongoing: bool
+
+
+class CycleDayLogIn(BaseModel):
+    flow: str | None = None
+    symptoms: list[str] = Field(default_factory=list, max_length=12)
+    moods: list[str] = Field(default_factory=list, max_length=8)
+    temperature_c: float | None = Field(default=None, ge=34, le=42)
+    note: str | None = Field(default=None, max_length=500)
+
+    @field_validator("flow")
+    @classmethod
+    def known_flow(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        if value not in cycle_rules.FLOWS:
+            raise ValueError("Choose spotting, light, medium or heavy.")
+        return value
+
+    @field_validator("symptoms")
+    @classmethod
+    def known_symptoms(cls, value: list[str]) -> list[str]:
+        if any(item not in cycle_rules.SYMPTOMS for item in value):
+            raise ValueError("Choose symptoms from the list.")
+        return list(dict.fromkeys(value))
+
+    @field_validator("moods")
+    @classmethod
+    def known_moods(cls, value: list[str]) -> list[str]:
+        if any(item not in cycle_rules.MOODS for item in value):
+            raise ValueError("Choose moods from the list.")
+        return list(dict.fromkeys(value))
+
+
+class CycleDayLogOut(BaseModel):
+    log_date: date
+    flow: str | None
+    symptoms: list[str]
+    moods: list[str]
+    temperature_c: float | None
+    note: str | None
+
+
+class CyclePredictionOut(BaseModel):
+    next_period: date
+    range_start: date
+    range_end: date
+    ovulation: date
+    fertile_start: date
+    fertile_end: date
+    cycle_length: int
+    confidence: str  # low, medium or high
+    based_on_cycles: int
+
+
+class CycleTodayOut(BaseModel):
+    kind: str
+    headline: str
+    cycle_day: int | None
+    phase: str | None
+    days: int | None
+
+
+class CycleAveragesOut(BaseModel):
+    cycles_counted: int
+    cycle_length: float | None
+    period_length: float | None
+    shortest_cycle: int | None
+    longest_cycle: int | None
+    variation_days: int | None
+    regularity: str | None  # regular, irregular, or null (needs 3 or more cycles in the last 12 months)
+
+
+class CycleWarningOut(BaseModel):
+    code: str
+    text: str
+
+
+class CycleOverviewOut(BaseModel):
+    available: bool  # false for anyone who is not a female patient: nothing else is returned
+    set_up: bool = False
+    paused: bool = False  # pregnant: predictions and warnings are paused
+    today_date: date | None = None
+    settings: CycleSettingsOut | None = None
+    today: CycleTodayOut | None = None
+    prediction: CyclePredictionOut | None = None
+    averages: CycleAveragesOut | None = None
+    warnings: list[CycleWarningOut] = Field(default_factory=list)
+    current_period: CyclePeriodOut | None = None
+    last_period_start: date | None = None
+    note: str | None = None
+
+
+class CycleCalendarDay(BaseModel):
+    day: date
+    period: bool
+    predicted_period: bool
+    fertile: bool
+    ovulation: bool
+    logged: bool  # a daily log exists (shown as a dot)
+    flow: str | None
+
+
+class CycleCalendarOut(BaseModel):
+    month: str
+    paused: bool
+    days: list[CycleCalendarDay]
+
+
+class CycleDoctorSummaryOut(BaseModel):
+    shared: bool
+    paused: bool = False
+    last_period_start: date | None = None
+    averages: CycleAveragesOut | None = None
+    warnings: list[CycleWarningOut] = Field(default_factory=list)
+    note: str | None = None
