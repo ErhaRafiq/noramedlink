@@ -45,6 +45,7 @@ CATEGORIES = {
     "records": "Health records",
     "account": "Account",
     "cycle": "Cycle tracking",
+    "vitals": "Health tracking",
     "admin": "Admin",
 }
 _PREFIXES = (
@@ -57,6 +58,7 @@ _PREFIXES = (
     ("access_", "records"),
     ("account_", "account"),
     ("cycle_", "cycle"),
+    ("vitals_", "vitals"),
     ("doctor_", "account"),
     ("admin_", "admin"),
 )

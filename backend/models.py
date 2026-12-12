@@ -1277,3 +1277,57 @@ class CycleDayLog(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class VitalReading(Base):
+    """One blood pressure or blood sugar reading from the health tracker (migration 0029). Numbers, not text:
+    the older free-text `vitals` rows stay where they are and are read alongside these."""
+
+    __tablename__ = "vital_readings"
+    __table_args__ = (
+        Index("ix_vital_readings_user_kind_time", "user_id", "kind", "measured_at"),
+        CheckConstraint("kind IN ('bp', 'sugar')", name="ck_vital_readings_kind"),
+        CheckConstraint(
+            "kind <> 'bp' OR (systolic BETWEEN 50 AND 300 AND diastolic BETWEEN 30 AND 200 AND systolic > diastolic)",
+            name="ck_vital_readings_bp",
+        ),
+        CheckConstraint(
+            "kind <> 'sugar' OR (glucose_mg_dl BETWEEN 20 AND 600 AND context IN ('fasting', 'after_meal', 'random'))",
+            name="ck_vital_readings_sugar",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    systolic: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    diastolic: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    glucose_mg_dl: Mapped[float | None] = mapped_column(Numeric(5, 1, asdecimal=False), nullable=True)
+    context: Mapped[str | None] = mapped_column(String(12), nullable=True)  # sugar only: fasting, after_meal, random
+    measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VitalsSettings(Base):
+    """A patient's tracker choices. No row means the defaults: doctors with an access grant may see the summary
+    (the grant is the consent), and no reminders."""
+
+    __tablename__ = "vitals_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    share_with_doctors: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=expression.true(), nullable=False
+    )
+    remind_bp: Mapped[bool] = mapped_column(Boolean, default=False, server_default=expression.false(), nullable=False)
+    remind_sugar: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=expression.false(), nullable=False
+    )
+    remind_weight: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=expression.false(), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
