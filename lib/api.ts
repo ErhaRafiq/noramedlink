@@ -44,6 +44,13 @@ import type {
   CycleOverview,
   CyclePeriod,
   CycleSettingsInput,
+  VitalReading,
+  VitalReadingInput,
+  VitalsDoctorSummary,
+  VitalsKind,
+  VitalsOverview,
+  VitalsSettings,
+  VitalsTrend,
   BodyMeasurementChanges,
   BodyMeasurementInput,
   BodySummary,
@@ -256,6 +263,31 @@ export const api = {
   },
   setPatientPregnancyStatus(patientId: number, status: PregnancyStatus) {
     return apiRequest<PregnancyState>(`/doctor/patients/${patientId}/pregnancy-status`, { method: "PUT", body: JSON.stringify({ status }) });
+  },
+  /** Health tracker: blood pressure, blood sugar, weight and BMI (weight and height are entered as body measurements). */
+  vitalsOverview() {
+    return apiRequest<VitalsOverview>("/patient/vitals-tracker/overview");
+  },
+  vitalsTrend(kind: VitalsKind, days: 7 | 30 | 90) {
+    return apiRequest<VitalsTrend>(`/patient/vitals-tracker/trend?kind=${kind}&days=${days}`);
+  },
+  saveVitalsSettings(input: VitalsSettings) {
+    return apiRequest<VitalsOverview>("/patient/vitals-tracker/settings", { method: "PUT", body: JSON.stringify(input) });
+  },
+  vitalReadings(kind: "bp" | "sugar", page: PageQuery = {}) {
+    return apiRequest<Page<VitalReading>>(withQuery(`/patient/vitals-tracker/readings`, { kind, limit: page.limit, offset: page.offset }));
+  },
+  addVitalReading(input: VitalReadingInput) {
+    return apiRequest<VitalReading>("/patient/vitals-tracker/readings", { method: "POST", body: JSON.stringify(input) });
+  },
+  removeVitalReading(id: number) {
+    return apiRequest<{ message: string }>(`/patient/vitals-tracker/readings/${id}`, { method: "DELETE" });
+  },
+  deleteAllVitalsData() {
+    return apiRequest<{ message: string }>("/patient/vitals-tracker/data", { method: "DELETE" });
+  },
+  patientVitalsSummary(patientId: number) {
+    return apiRequest<VitalsDoctorSummary>(`/doctor/patients/${patientId}/vitals-summary`);
   },
   /** Cycle tracking (female patients only; anyone else gets available: false from the overview and 403 elsewhere). */
   cycleOverview() {

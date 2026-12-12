@@ -1370,3 +1370,70 @@ export type CycleDoctorSummary = {
   warnings: CycleWarning[];
   note: string | null;
 };
+
+// --- Health tracker: blood pressure, blood sugar, weight and BMI ---
+export type VitalsKind = "bp" | "sugar" | "weight";
+export type VitalCategory = { key: string; label: string; tone: "ok" | "watch" | "high" | "urgent" | "info" };
+export type VitalWarning = { code: string; level: "urgent" | "advice"; title: string; text: string };
+export type SugarContext = "fasting" | "after_meal" | "random";
+export type VitalReading = {
+  /** null for an earlier free-text entry, which is read-only. */
+  id: number | null;
+  kind: "bp" | "sugar";
+  systolic: number | null;
+  diastolic: number | null;
+  glucose_mg_dl: number | null;
+  context: SugarContext | null;
+  context_label: string | null;
+  measured_at: string;
+  note: string | null;
+  earlier_entry: boolean;
+  category: VitalCategory | null;
+};
+export type VitalReadingInput =
+  | { kind: "bp"; systolic: number; diastolic: number; measured_at?: string; note?: string | null }
+  | { kind: "sugar"; glucose_mg_dl: number; context: SugarContext; measured_at?: string; note?: string | null };
+export type VitalsSettings = { share_with_doctors: boolean; remind_bp: boolean; remind_sugar: boolean; remind_weight: boolean };
+export type VitalTrackerToday = { last: VitalReading | null; logged_today: boolean; warnings: VitalWarning[]; paused_note: string | null };
+export type WeightToday = {
+  last_kg: number | null;
+  last_date: string | null;
+  height_cm: number | null;
+  bmi: number | null;
+  band: VitalCategory | null;
+  band_note: string | null;
+  logged_today: boolean;
+  warnings: VitalWarning[];
+};
+export type VitalsOverview = {
+  pregnant: boolean;
+  pregnancy_note: string | null;
+  advisory_note: string;
+  settings: VitalsSettings;
+  bp: VitalTrackerToday;
+  sugar: VitalTrackerToday;
+  weight: WeightToday;
+};
+export type VitalStats = {
+  count: number;
+  average: number | null;
+  highest: number | null;
+  lowest: number | null;
+  percent_in_range: number | null;
+  average_diastolic: number | null;
+  highest_diastolic: number | null;
+  lowest_diastolic: number | null;
+};
+export type VitalPoint = { at: string; systolic: number | null; diastolic: number | null; value: number | null; context: SugarContext | null };
+export type VitalsTrend = { kind: VitalsKind; days: 7 | 30 | 90; points: VitalPoint[]; stats: VitalStats; paused_note: string | null };
+/** What a doctor sees: numbers and categories for 30 days, never a note. */
+export type VitalsDoctorTracker = { last: VitalReading | null; stats: VitalStats; warnings: VitalWarning[] };
+export type VitalsDoctorSummary = {
+  shared: boolean;
+  pregnant: boolean | null;
+  paused_note: string | null;
+  bp: VitalsDoctorTracker | null;
+  sugar: VitalsDoctorTracker | null;
+  days: number | null;
+  note: string | null;
+};
