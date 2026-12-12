@@ -439,11 +439,12 @@ def _doctor_tracker(rows: list[Entry], person: Person, kind: str) -> dict:
 
 def doctor_summary(db: Session, doctor: User, patient: User) -> dict:
     """The last reading, 30-day statistics and warnings for blood pressure and sugar. No notes. Returned only while
-    sharing is on; every view is audited either way."""
+    sharing is on. A view is audited either way (one row per 10 minutes for the same view, as record views are, so
+    a busy dashboard cannot push other entries out of the patient's access history)."""
     shared = is_sharing(db, patient.id)
     audit.record(
         db, doctor, "vitals.summary_view", patient_id=patient.id, target_type="vitals",
-        detail="vitals summary" if shared else "vitals summary (not shared)", commit=False,
+        detail="vitals summary" if shared else "vitals summary (not shared)", once_per=audit.VIEW_WINDOW, commit=False,
     )  # fmt: skip
     if not shared:
         return {"shared": False}
