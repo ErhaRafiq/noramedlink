@@ -2440,6 +2440,8 @@ def account_management_checks() -> None:
     from services import auth_tokens as _tokens
 
     print("\n== account management ==")
+    # The sections before this one sign in a lot; let the server's per-IP sign-in window (20 a minute) drain first.
+    time.sleep(61)
     old_pw, new_pw = "Acct-old-pass-1", "Acct-new-pass-2"
     made: list[int] = []
 
@@ -2451,7 +2453,19 @@ def account_management_checks() -> None:
             conn.execute(text("update users set hashed_password = :h, email = :e where id = :i"), {"h": bcrypt_hash(old_pw), "e": email, "i": user_id})
         return user_id, email, token_for(user_id)
 
+    attempts: dict[str, list[float]] = {}
+
     def login(email: str, password: str) -> httpx.Response:
+        # The server allows 5 sign-in attempts per email per minute (right or wrong). This section signs in with one
+        # account more often than that when the machine is fast, so keep to 4 per rolling minute and wait if needed.
+        # The limit itself stays as it is.
+        key = email.strip().lower()
+        recent = [t for t in attempts.get(key, []) if time.monotonic() - t < 61]
+        if len(recent) >= 4:
+            time.sleep(max(0.0, 61 - (time.monotonic() - recent[0])))
+            recent = [t for t in recent if time.monotonic() - t < 61]
+        recent.append(time.monotonic())
+        attempts[key] = recent
         return httpx.post(f"{BASE_URL}/api/auth/login", json={"email": email, "password": password}, timeout=60)  # not the shared client: it would keep the session cookies
 
     try:
