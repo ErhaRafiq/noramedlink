@@ -30,6 +30,12 @@ export function HealthHubScreen() {
         description="Your readings with charts"
         onPress={() => router.push("/health/vitals")}
       />
+      <NavCard
+        icon="analytics-outline"
+        title="Health tracker"
+        description="Log pressure, sugar and weight, see trends and gentle warnings"
+        onPress={() => router.push("/health/tracker")}
+      />
       {cycle.data?.available ? (
         <NavCard
           icon="flower-outline"
