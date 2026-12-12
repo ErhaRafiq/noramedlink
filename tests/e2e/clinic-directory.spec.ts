@@ -62,9 +62,14 @@ test.describe("one doctor choice with three sections (real listings are never se
     expect(await choice.getByRole("heading", { level: 3 }).allTextContents()).toEqual([AVAILABLE, UNAVAILABLE, DEMO]);
 
     // Each section's own content sits under its own heading, in that order down the page.
-    const y = async (name: string) => (await choice.getByRole("heading", { name }).boundingBox())!.y;
-    expect(await y(AVAILABLE)).toBeLessThan(await y(UNAVAILABLE));
-    expect(await y(UNAVAILABLE)).toBeLessThan(await y(DEMO));
+    // Measured in one browser call, as page positions: separate boundingBox() calls are relative to the viewport,
+    // which can scroll between them while the clinic list renders.
+    const tops = await choice
+      .getByRole("heading", { level: 3 })
+      .evaluateAll((headings) => headings.map((h) => h.getBoundingClientRect().top + window.scrollY));
+    expect(tops).toHaveLength(3);
+    expect(tops[0]).toBeLessThan(tops[1]);
+    expect(tops[1]).toBeLessThan(tops[2]);
   });
 
   test("section a: a registered doctor has the working Send request button; demo doctors are labelled at the bottom", async ({ page }) => {

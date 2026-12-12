@@ -83,6 +83,7 @@ DOCTOR_ROUTES = [
     ("PATCH", "/api/backend/doctor/patients/1/body-measurements/1"),
     ("DELETE", "/api/backend/doctor/patients/1/body-measurements/1"),
     ("PUT", "/api/backend/doctor/patients/1/pregnancy-status"),
+    ("GET", "/api/backend/doctor/patients/1/cycle-summary"),
 ]
 PATIENT_ROUTES = [
 ]
@@ -99,6 +100,18 @@ FASTAPI_PATIENT_ROUTES = [
     ("PATCH", "/api/backend/patient/body-measurements/1"),
     ("DELETE", "/api/backend/patient/body-measurements/1"),
     ("PUT", "/api/backend/patient/pregnancy-status"),
+    ("GET", "/api/backend/patient/cycle/overview"),
+    ("PUT", "/api/backend/patient/cycle/settings"),
+    ("POST", "/api/backend/patient/cycle/periods/start"),
+    ("POST", "/api/backend/patient/cycle/periods/end"),
+    ("GET", "/api/backend/patient/cycle/periods"),
+    ("POST", "/api/backend/patient/cycle/periods"),
+    ("PATCH", "/api/backend/patient/cycle/periods/1"),
+    ("DELETE", "/api/backend/patient/cycle/periods/1"),
+    ("GET", "/api/backend/patient/cycle/calendar?month=2026-01"),
+    ("GET", "/api/backend/patient/cycle/logs/2026-01-01"),
+    ("PUT", "/api/backend/patient/cycle/logs/2026-01-01"),
+    ("DELETE", "/api/backend/patient/cycle/data"),
     ("GET", "/api/backend/patient/medications"),
     ("POST", "/api/backend/patient/medications"),
     ("POST", "/api/backend/patient/medicine-reminders"),
@@ -148,6 +161,9 @@ USER_OWNED_ROWS = [
     ("auth_tokens", "user_id"),
     ("patient_health_entries", "patient_id"),
     ("patient_body_measurements", "patient_id"),
+    ("cycle_day_logs", "user_id"),
+    ("cycle_periods", "user_id"),
+    ("cycle_settings", "user_id"),
     ("audit_logs", "actor_id"),
     ("audit_logs", "patient_id"),
     ("symptom_sessions", "user_id"),
@@ -2412,6 +2428,7 @@ def run_tests() -> None:
     clinic_directory_checks()
     demo_doctor_setting_checks()
     account_management_checks()
+    cycle_tracking_checks()
 
 
 
@@ -2423,6 +2440,8 @@ def account_management_checks() -> None:
     from services import auth_tokens as _tokens
 
     print("\n== account management ==")
+    # The sections before this one sign in a lot; let the server's per-IP sign-in window (20 a minute) drain first.
+    time.sleep(61)
     old_pw, new_pw = "Acct-old-pass-1", "Acct-new-pass-2"
     made: list[int] = []
 
@@ -2434,7 +2453,19 @@ def account_management_checks() -> None:
             conn.execute(text("update users set hashed_password = :h, email = :e where id = :i"), {"h": bcrypt_hash(old_pw), "e": email, "i": user_id})
         return user_id, email, token_for(user_id)
 
+    attempts: dict[str, list[float]] = {}
+
     def login(email: str, password: str) -> httpx.Response:
+        # The server allows 5 sign-in attempts per email per minute (right or wrong). This section signs in with one
+        # account more often than that when the machine is fast, so keep to 4 per rolling minute and wait if needed.
+        # The limit itself stays as it is.
+        key = email.strip().lower()
+        recent = [t for t in attempts.get(key, []) if time.monotonic() - t < 61]
+        if len(recent) >= 4:
+            time.sleep(max(0.0, 61 - (time.monotonic() - recent[0])))
+            recent = [t for t in recent if time.monotonic() - t < 61]
+        recent.append(time.monotonic())
+        attempts[key] = recent
         return httpx.post(f"{BASE_URL}/api/auth/login", json={"email": email, "password": password}, timeout=60)  # not the shared client: it would keep the session cookies
 
     try:
@@ -2994,6 +3025,181 @@ def home_visit_checks() -> None:
     check("they are private to their patient", call("GET", HV + "/legacy", tp[5]).json() == [] and call("GET", HV + "/legacy", None).status_code == 401 and call("GET", HV + "/legacy", t1).status_code == 403)
     check("they are not copied into the new table", hv_count(patients[6]) == 1)
     check("each patient's list holds only their own visits", all(call("GET", HV + "", tp[n]).json()["total"] == hv_count(patients[n]) for n in range(1, 7)))
+
+
+def cycle_tracking_checks() -> None:
+    """Cycle tracking: female patients only, her own data only, doctors get a summary only with a grant and sharing."""
+    from database import SessionLocal
+    from services import clock
+
+    print("\n== cycle tracking ==")
+    base = "/api/backend/patient/cycle"
+    today = clock.today()
+    iso = lambda d: d.isoformat()  # noqa: E731
+
+    def set_gender(user_id: int, gender: str) -> None:
+        with engine.begin() as conn:
+            conn.execute(text("update patient_profiles set gender = :g where user_id = :u"), {"g": gender, "u": user_id})
+
+    def rows(table: str, user_id: int) -> int:
+        return scalar(f"select count(*) from {table} where user_id = :u", u=user_id)
+
+    woman = create_user("cycle-woman", "PATIENT")
+    other = create_user("cycle-other", "PATIENT")
+    man = create_user("cycle-man", "PATIENT")
+    unknown = create_user("cycle-unknown", "PATIENT")
+    doctor = create_user("cycle-doctor", "DOCTOR")
+    admin = create_user("cycle-admin", "ADMIN")
+    set_gender(woman, "female")
+    set_gender(other, "Female")
+    set_gender(man, "male")
+    t_w, t_o, t_m, t_u, t_d, t_a = (token_for(i) for i in (woman, other, man, unknown, doctor, admin))
+    settings_body = {"usual_cycle_length": 28, "usual_period_length": 5, "last_period_start": iso(today - timedelta(days=40))}
+
+    # -- sign-in and role
+    check("cycle overview without a token -> 401", call("GET", f"{base}/overview").status_code == 401)
+    check("cycle overview as a doctor -> 403", call("GET", f"{base}/overview", t_d).status_code == 403)
+    check("cycle overview as an admin -> 403", call("GET", f"{base}/overview", t_a).status_code == 403)
+    check("no admin route for cycle data", call("GET", "/api/backend/admin/cycle", t_a).status_code in (403, 404))
+
+    # -- male and unrecorded-sex patients
+    for label, token in (("male", t_m), ("unspecified", t_u)):
+        overview = call("GET", f"{base}/overview", token)
+        check(f"{label} patient: overview says available false and nothing else",
+              overview.status_code == 200 and overview.json()["available"] is False and overview.json()["set_up"] is False)
+        check(f"{label} patient: saving settings -> 403", call("PUT", f"{base}/settings", token, settings_body).status_code == 403)
+        check(f"{label} patient: starting a period -> 403", call("POST", f"{base}/periods/start", token).status_code == 403)
+        check(f"{label} patient: logging a day -> 403", call("PUT", f"{base}/logs/{iso(today)}", token, {"flow": "light"}).status_code == 403)
+        check(f"{label} patient: deleting data -> 403", call("DELETE", f"{base}/data", token).status_code == 403)
+    check("nothing was stored for the male patient", rows("cycle_settings", man) == 0)
+
+    # -- set up
+    first = call("GET", f"{base}/overview", t_w).json()
+    check("female patient: available, not set up yet", first["available"] is True and first["set_up"] is False)
+    check("cycle length 14 -> 422", call("PUT", f"{base}/settings", t_w, {**settings_body, "usual_cycle_length": 14}).status_code == 422)
+    check("cycle length 91 -> 422", call("PUT", f"{base}/settings", t_w, {**settings_body, "usual_cycle_length": 91}).status_code == 422)
+    check("period length 0 and 16 -> 422",
+          all(call("PUT", f"{base}/settings", t_w, {**settings_body, "usual_period_length": n}).status_code == 422 for n in (0, 16)))
+    check("last period start in the future -> 422",
+          call("PUT", f"{base}/settings", t_w, {**settings_body, "last_period_start": iso(today + timedelta(days=1))}).status_code == 422)
+    check("period before set-up -> 409", call("POST", f"{base}/periods/start", t_w).status_code == 409)
+    saved = call("PUT", f"{base}/settings", t_w, settings_body)
+    body = saved.json()
+    check("settings saved: set up, sharing OFF by default, prediction and today card present",
+          saved.status_code == 200 and body["set_up"] and body["settings"]["share_with_doctors"] is False
+          and body["prediction"] is not None and body["today"] is not None and body["warnings"] is not None)
+    check("prediction: ovulation is next period minus 14 days, fertile window -5 to +1",
+          (lambda p: date.fromisoformat(p["next_period"]) - date.fromisoformat(p["ovulation"]) == timedelta(days=14)
+           and date.fromisoformat(p["ovulation"]) - date.fromisoformat(p["fertile_start"]) == timedelta(days=5)
+           and date.fromisoformat(p["fertile_end"]) - date.fromisoformat(p["ovulation"]) == timedelta(days=1))(body["prediction"]))
+
+    # -- periods
+    check("start a period today", call("POST", f"{base}/periods/start", t_w).status_code == 200)
+    check("start again on the same day -> 409 (overlap)", call("POST", f"{base}/periods/start", t_w).status_code == 409)
+    today_card = call("GET", f"{base}/overview", t_w).json()["today"]
+    check("today card says Period · day 1", today_card["headline"] == "Period · day 1")
+    check("end the period today", call("POST", f"{base}/periods/end", t_w).status_code == 200)
+    check("ending with nothing in progress -> 409", call("POST", f"{base}/periods/end", t_w).status_code == 409)
+    check("period in the future -> 422",
+          call("POST", f"{base}/periods", t_w, {"start_date": iso(today + timedelta(days=2))}).status_code == 422)
+    check("period over 15 days -> 422",
+          call("POST", f"{base}/periods", t_w, {"start_date": iso(today - timedelta(days=200)), "end_date": iso(today - timedelta(days=180))}).status_code == 422)
+    check("period ending before it starts -> 422",
+          call("POST", f"{base}/periods", t_w, {"start_date": iso(today - timedelta(days=100)), "end_date": iso(today - timedelta(days=102))}).status_code == 422)
+    check("overlapping period -> 409",
+          call("POST", f"{base}/periods", t_w, {"start_date": iso(today - timedelta(days=1)), "end_date": iso(today + timedelta(days=0))}).status_code == 409)
+    old = call("POST", f"{base}/periods", t_w, {"start_date": iso(today - timedelta(days=80)), "end_date": iso(today - timedelta(days=76))})
+    check("a past period can be added", old.status_code == 201 and old.json()["length_days"] == 5)
+    old_id = old.json()["id"]
+    check("a past period can be edited",
+          call("PATCH", f"{base}/periods/{old_id}", t_w, {"start_date": iso(today - timedelta(days=80)), "end_date": iso(today - timedelta(days=77))}).json()["length_days"] == 4)
+    check("another patient cannot edit or delete my period",
+          call("PATCH", f"{base}/periods/{old_id}", t_o, {"start_date": iso(today - timedelta(days=80))}).status_code in (404, 409)
+          and call("DELETE", f"{base}/periods/{old_id}", t_o).status_code in (404, 409))
+    check("the period list is mine only", call("GET", f"{base}/periods", t_w).json()["total"] >= 3)
+
+    # -- an ongoing period that was never ended is closed at the usual length
+    call("PUT", f"{base}/settings", t_o, settings_body)
+    call("POST", f"{base}/periods", t_o, {"start_date": iso(today - timedelta(days=12))})
+    call("POST", f"{base}/periods/start", t_o)
+    closed = [p for p in call("GET", f"{base}/periods", t_o).json()["items"] if p["start_date"] == iso(today - timedelta(days=12))]
+    check("a forgotten ongoing period is closed at her usual length (5 days)",
+          bool(closed) and closed[0]["length_days"] == 5 and closed[0]["ongoing"] is False)
+
+    # -- daily log
+    day = iso(today)
+    check("log a day", call("PUT", f"{base}/logs/{day}", t_w, {"flow": "heavy", "symptoms": ["cramps"], "moods": ["calm"], "temperature_c": 36.7, "note": "private note"}).status_code == 200)
+    check("temperature 43 -> 422", call("PUT", f"{base}/logs/{day}", t_w, {"temperature_c": 43}).status_code == 422)
+    check("temperature 33.9 -> 422", call("PUT", f"{base}/logs/{day}", t_w, {"temperature_c": 33.9}).status_code == 422)
+    check("note over 500 characters -> 422", call("PUT", f"{base}/logs/{day}", t_w, {"note": "x" * 501}).status_code == 422)
+    check("a symptom outside the list -> 422", call("PUT", f"{base}/logs/{day}", t_w, {"symptoms": ["made-up"]}).status_code == 422)
+    check("a flow outside the list -> 422", call("PUT", f"{base}/logs/{day}", t_w, {"flow": "gushing"}).status_code == 422)
+    check("logging tomorrow -> 422", call("PUT", f"{base}/logs/{iso(today + timedelta(days=1))}", t_w, {"flow": "light"}).status_code == 422)
+    check("I can read my own log back", call("GET", f"{base}/logs/{day}", t_w).json()["note"] == "private note")
+    check("another patient sees no log of mine", call("GET", f"{base}/logs/{day}", t_o).json() is None)
+    calendar = call("GET", f"{base}/calendar?month={today:%Y-%m}", t_w).json()
+    mine = next(d for d in calendar["days"] if d["day"] == day)
+    check("calendar: logged day has a dot and a logged period", mine["logged"] is True and mine["period"] is True)
+    check("calendar rejects a bad month", call("GET", f"{base}/calendar?month=2026-13", t_w).status_code == 422)
+
+    # -- doctor: summary only, with a grant AND sharing
+    path = f"/api/backend/doctor/patients/{woman}/cycle-summary"
+    check("doctor without consent -> 403", call("GET", path, t_d).status_code == 403)
+    create_grant(doctor, woman, expires_in=timedelta(hours=1))
+    off = call("GET", path, t_d)
+    check("doctor with consent but sharing off -> shared false and nothing else",
+          off.status_code == 200 and off.json()["shared"] is False and off.json()["averages"] is None and off.json()["last_period_start"] is None)
+    call("PUT", f"{base}/settings", t_w, {"usual_cycle_length": 28, "usual_period_length": 5, "share_with_doctors": True})
+    on = call("GET", path, t_d)
+    text_back = on.text.lower()
+    check("doctor with consent and sharing on -> summary", on.status_code == 200 and on.json()["shared"] is True and on.json()["averages"] is not None)
+    check("the summary has no flow, symptoms, moods, notes or temperature",
+          not any(word in text_back for word in ("cramps", "private note", "calm", "heavy", "36.7", "symptoms", "moods")))
+    check("every doctor view is audited",
+          scalar("select count(*) from audit_logs where actor_id = :d and patient_id = :p and action = 'cycle.summary_view'", d=doctor, p=woman) == 2)
+    check("switching sharing on is audited",
+          scalar("select count(*) from audit_logs where actor_id = :p and action = 'cycle.sharing_on'", p=woman) == 1)
+    check("a doctor cannot read another patient's summary without a grant",
+          call("GET", f"/api/backend/doctor/patients/{other}/cycle-summary", t_d).status_code == 403)
+    male_path = f"/api/backend/doctor/patients/{man}/cycle-summary"
+    create_grant(doctor, man, expires_in=timedelta(hours=1))
+    check("a male patient's summary is never shared", call("GET", male_path, t_d).json()["shared"] is False)
+    with engine.begin() as conn:
+        conn.execute(text("update patient_dashboard_access set status = 'ENDED', ended_at = now() where doctor_id = :d and patient_id = :p"), {"d": doctor, "p": woman})
+    check("after the grant ends -> 403 again", call("GET", path, t_d).status_code == 403)
+    call("PUT", f"{base}/settings", t_w, {"usual_cycle_length": 28, "usual_period_length": 5, "share_with_doctors": False})
+    check("sharing off is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'cycle.sharing_off'", p=woman) == 1)
+
+    # -- pregnancy pauses predictions and warnings
+    call("PUT", "/api/backend/patient/pregnancy-status", t_w, {"status": "pregnant"})
+    paused = call("GET", f"{base}/overview", t_w).json()
+    check("pregnant: predictions and warnings are paused",
+          paused["paused"] is True and paused["prediction"] is None and paused["today"] is None and paused["warnings"] == [])
+    from services import cycle_reminders
+    with SessionLocal() as db:
+        check("pregnant: no reminder is made", not any(cycle_reminders.send_due(db, today + timedelta(days=n), {woman}) for n in range(60)))
+    call("PUT", "/api/backend/patient/pregnancy-status", t_w, {"status": "not_recorded"})
+
+    # -- the reminder: neutral wording, once
+    with SessionLocal() as db:
+        due = None
+        for offset in range(0, 60):  # the day that is exactly 2 days before her predicted period
+            if cycle_reminders.send_due(db, today + timedelta(days=offset), {woman}):
+                due = offset
+                break
+    note = scalar("select body from notifications where user_id = :u and kind = 'cycle_reminder' limit 1", u=woman)
+    check("a cycle reminder is made with neutral wording", due is not None and note == "You have a cycle tracking update.")
+    with SessionLocal() as db:
+        again = cycle_reminders.send_due(db, today + timedelta(days=due or 0), {woman})
+    check("the same reminder is not made twice", again == 0)
+
+    # -- delete everything
+    check("delete all cycle data", call("DELETE", f"{base}/data", t_w).status_code == 200)
+    check("settings, periods and logs are all gone",
+          rows("cycle_settings", woman) == 0 and rows("cycle_periods", woman) == 0 and rows("cycle_day_logs", woman) == 0)
+    check("the erase is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'cycle.delete_all'", p=woman) == 1)
+    check("the other patient's data is untouched", rows("cycle_settings", other) == 1)
+    check("overview is back to not set up", call("GET", f"{base}/overview", t_w).json()["set_up"] is False)
 
 
 def main() -> int:

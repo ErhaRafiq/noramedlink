@@ -1,10 +1,12 @@
 import { useRouter } from "expo-router";
 
 import { NavCard, Screen, Text } from "@/components/ui";
+import { useCycleOverview } from "@/features/cycle/queries";
 
 /** The health area's front door: one card per kind of information. */
 export function HealthHubScreen() {
   const router = useRouter();
+  const cycle = useCycleOverview(); // only female patients get the entry; any error means no entry
   return (
     <Screen>
       <Text variant="heading" accessibilityRole="header">
@@ -28,6 +30,14 @@ export function HealthHubScreen() {
         description="Your readings with charts"
         onPress={() => router.push("/health/vitals")}
       />
+      {cycle.data?.available ? (
+        <NavCard
+          icon="flower-outline"
+          title="Cycle tracking"
+          description="Log your period and see estimates for the next one. Private to you"
+          onPress={() => router.push("/health/cycle")}
+        />
+      ) : null}
       <NavCard
         icon="alarm-outline"
         title="Medicines and reminders"

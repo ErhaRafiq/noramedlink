@@ -142,7 +142,13 @@ def setup(out_file: Path) -> None:
         "patientHomeF": make_user("patient-home-f", "PATIENT"),
         # A doctor who has not set up home visits yet: the settings form and the empty card.
         "doctorHomeSetup": make_user("doctor-home-setup", "DOCTOR"),
+        # A female patient for the cycle tracking tests (the other patients have no sex recorded, so no cycle tracking).
+        "cycleWoman": make_user("cycle-woman", "PATIENT"),
+        "cycleWomanPhone": make_user("cycle-woman-phone", "PATIENT"),
     }
+    with base.engine.begin() as conn:
+        for key in ("cycleWoman", "cycleWomanPhone"):
+            conn.execute(text("update patient_profiles set gender = 'female' where user_id = :u"), {"u": users[key]["id"]})
     base.hv_setup_doctor(users["doctorHomeVisit"]["id"], base.HV_HOME)
     with base.engine.begin() as conn:  # a female demo doctor with a home-visit fee and the (simulated) PMDC badge
         conn.execute(

@@ -1218,3 +1218,62 @@ class ClinicListing(Base):
     source: Mapped[str] = mapped_column(String(80), nullable=False)
     collected_on: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+# --- Cycle tracking (female patients only; services/cycle_tracker.py). Never sent to any outside service. ---------
+
+
+class CycleSettings(Base):
+    __tablename__ = "cycle_settings"
+    __table_args__ = (
+        CheckConstraint("usual_cycle_length BETWEEN 15 AND 90", name="ck_cycle_settings_cycle_length"),
+        CheckConstraint("usual_period_length BETWEEN 1 AND 15", name="ck_cycle_settings_period_length"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    usual_cycle_length: Mapped[int] = mapped_column(Integer, nullable=False)
+    usual_period_length: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Off by default: a doctor sees the summary only with an active access grant AND this switched on.
+    share_with_doctors: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=expression.false(), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class CyclePeriod(Base):
+    __tablename__ = "cycle_periods"
+    __table_args__ = (
+        CheckConstraint("end_date IS NULL OR end_date >= start_date", name="ck_cycle_periods_order"),
+        CheckConstraint("end_date IS NULL OR end_date - start_date <= 14", name="ck_cycle_periods_max_length"),
+        UniqueConstraint("user_id", "start_date", name="uq_cycle_periods_user_start"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # null while ongoing
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CycleDayLog(Base):
+    __tablename__ = "cycle_day_logs"
+    __table_args__ = (
+        UniqueConstraint("user_id", "log_date", name="uq_cycle_day_logs_user_date"),
+        CheckConstraint("temperature_c IS NULL OR temperature_c BETWEEN 34 AND 42", name="ck_cycle_day_logs_temp"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    log_date: Mapped[date] = mapped_column(Date, nullable=False)
+    flow: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    symptoms: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    moods: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    temperature_c: Mapped[float | None] = mapped_column(Numeric(4, 2), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

@@ -37,6 +37,13 @@ import type {
   HealthEntryInput,
   HealthOptions,
   BodyMeasurement,
+  CycleCalendar,
+  CycleDayLog,
+  CycleDayLogInput,
+  CycleDoctorSummary,
+  CycleOverview,
+  CyclePeriod,
+  CycleSettingsInput,
   BodyMeasurementChanges,
   BodyMeasurementInput,
   BodySummary,
@@ -249,6 +256,47 @@ export const api = {
   },
   setPatientPregnancyStatus(patientId: number, status: PregnancyStatus) {
     return apiRequest<PregnancyState>(`/doctor/patients/${patientId}/pregnancy-status`, { method: "PUT", body: JSON.stringify({ status }) });
+  },
+  /** Cycle tracking (female patients only; anyone else gets available: false from the overview and 403 elsewhere). */
+  cycleOverview() {
+    return apiRequest<CycleOverview>("/patient/cycle/overview");
+  },
+  saveCycleSettings(input: CycleSettingsInput) {
+    return apiRequest<CycleOverview>("/patient/cycle/settings", { method: "PUT", body: JSON.stringify(input) });
+  },
+  startPeriodToday() {
+    return apiRequest<CycleOverview>("/patient/cycle/periods/start", { method: "POST" });
+  },
+  endPeriodToday() {
+    return apiRequest<CycleOverview>("/patient/cycle/periods/end", { method: "POST" });
+  },
+  cyclePeriods(page: PageQuery = {}) {
+    return apiRequest<Page<CyclePeriod>>(withPage("/patient/cycle/periods", page));
+  },
+  addCyclePeriod(input: { start_date: string; end_date?: string | null }) {
+    return apiRequest<CyclePeriod>("/patient/cycle/periods", { method: "POST", body: JSON.stringify(input) });
+  },
+  changeCyclePeriod(id: number, input: { start_date: string; end_date?: string | null }) {
+    return apiRequest<CyclePeriod>(`/patient/cycle/periods/${id}`, { method: "PATCH", body: JSON.stringify(input) });
+  },
+  removeCyclePeriod(id: number) {
+    return apiRequest<{ message: string }>(`/patient/cycle/periods/${id}`, { method: "DELETE" });
+  },
+  cycleCalendar(month: string) {
+    return apiRequest<CycleCalendar>(`/patient/cycle/calendar?month=${encodeURIComponent(month)}`);
+  },
+  cycleLog(day: string) {
+    return apiRequest<CycleDayLog | null>(`/patient/cycle/logs/${day}`);
+  },
+  saveCycleLog(day: string, input: CycleDayLogInput) {
+    return apiRequest<CycleDayLog | null>(`/patient/cycle/logs/${day}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  deleteAllCycleData() {
+    return apiRequest<{ message: string }>("/patient/cycle/data", { method: "DELETE" });
+  },
+  /** A doctor with an active access grant; shared is false unless the patient switched sharing on. */
+  patientCycleSummary(patientId: number) {
+    return apiRequest<CycleDoctorSummary>(`/doctor/patients/${patientId}/cycle-summary`);
   },
   healthRecord() {
     return apiRequest<HealthEntry[]>("/patient/health-record");
