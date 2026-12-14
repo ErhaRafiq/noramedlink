@@ -1,5 +1,6 @@
 key,description
 ICD-10,"WHO International Classification of Diseases, 10th revision (icd.who.int/browse10)."
+ICD-10-CM,"ICD-10-CM FY2027 (effective 2026-10-01 to 2027-09-30), CMS and CDC/NCHS, a U.S. government work in the public domain: https://www.cms.gov/medicare/coding-billing/icd-10-codes (code descriptions, tabular list and Alphabetic Index). Not the WHO ICD-10."
 ISMP,"Institute for Safe Medication Practices, list of high-alert medications (community/ambulatory settings)."
 LAB-NAMES,"Test names as commonly printed on laboratory reports (CBC, LFT, RFT, lipid profile, glucose, thyroid)."
 MEDLINEPLUS,"MedlinePlus (U.S. National Library of Medicine), medlineplus.gov: lab test and health topic pages."

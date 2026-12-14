@@ -1578,6 +1578,45 @@ class ConsultationMeta(BaseModel):
     symptom_count: int
 
 
+class ConsultationDiagnosisOut(BaseModel):
+    id: int
+    status: str
+    source: str
+    entity_name: str | None
+    entity_kind: str | None
+    entity_certainty: str | None
+    code: str
+    description: str
+    words_found: float | None
+    uncertainty: str | None
+    matched_text: str | None
+    evidence: list[str]
+    note: str | None
+    decided_at: datetime | None
+
+
+class DiagnosisDecision(BaseModel):
+    note: Annotated[str, Field(max_length=500)] | None = None
+
+
+class DiagnosisAdd(BaseModel):
+    code: Annotated[str, Field(min_length=3, max_length=10)]
+    note: Annotated[str, Field(max_length=500)] | None = None
+
+
+class IcdCodeOut(BaseModel):
+    code: str
+    description: str
+    words_found: float
+    uncertainty: str
+    matched_text: str
+
+
+class IcdSearchOut(BaseModel):
+    items: list[IcdCodeOut]
+    note: str
+
+
 class ConsultationOut(BaseModel):
     id: int
     patient_id: int
@@ -1590,6 +1629,10 @@ class ConsultationOut(BaseModel):
     context: dict[str, Any]
     extraction: dict[str, Any]
     events: list[ConsultationEventOut]
+    diagnoses: list[ConsultationDiagnosisOut]
+    diagnosis_blocked: dict[str, Any] | None
+    classifier: dict[str, Any]
+    diagnosis_confirmed: bool
     note: str
 
 

@@ -31,6 +31,7 @@ with pandera.
 | `home_visit_checklist.csv` | 11 | a fixed emergency question the patient answers first | home visits |
 | `ddinter_interactions.csv.gz` | 160,235 | a drug pair and DDInter's level (CC BY-NC-SA 4.0) | MSCIE, behind `interactions.csv` |
 | `ddinter_names.csv` | 57 | a curated medicine → its DDInter name(s) | MSCIE |
+| `icd10cm.csv.gz` | 74,879 | an ICD-10-CM code, its description, inclusion terms and Alphabetic Index entries (public domain) | consultation diagnosis mapping |
 | `sources.csv` | 23 | a source cited by the rows above | all tables |
 
 ## medicines.csv
@@ -164,3 +165,19 @@ medicines has); the schema tests reject any reference that does not exist. Sever
   One "yes" blocks the request with the 1122 notice; nothing is saved and no doctor is shown.
 - **Limitations:** the authors' own demo rules (`HOME-DEMO`), **not clinically reviewed**. They only decide
   whom a request is offered to and never diagnose.
+
+## ICD-10-CM (`icd10cm.csv.gz`)
+
+- **What:** the FY2027 ICD-10-CM code set (effective 2026-10-01 to 2027-09-30), 74,879 valid codes, from the CMS/CDC
+  download "Code Descriptions" and "Code Tables, Tabular List and Index". A U.S. government work, public domain. It is the
+  U.S. clinical modification, **not** the WHO ICD-10. Columns: `code` (with its dot), `description`, `terms` (the tabular
+  list's inclusion terms, inherited from the parent categories, then the Alphabetic Index entries that point at the
+  code, ";"-separated), `chapter` (first letter). Rebuilt by `scripts/icd10_import/build.py`.
+- **Use:** `services/consult/icd10.py` matches the words of a symptom or condition to a code by text similarity. The
+  `words_found` figure says how many of the typed words appear in the code's text; it is not a probability. External
+  causes (V to Y) are never offered. There is no diagnosis classifier: the codes are matches for reported words, and
+  the treating doctor confirms.
+- **Check:** `backend/tests/test_consult_diagnosis.py` holds a gold set of 15 common phrases; the expected code must be
+  among the first three offered. The set is small and chosen by us: it shows the mapper is sensible, not that it is
+  accurate on all wording.
+

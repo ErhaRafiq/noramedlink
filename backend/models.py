@@ -1362,6 +1362,9 @@ class Consultation(Base):
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    diagnoses: Mapped[list["ConsultationDiagnosis"]] = relationship(
+        cascade="all, delete-orphan", order_by="ConsultationDiagnosis.id", viewonly=False
+    )
     events: Mapped[list["ConsultationEvent"]] = relationship(
         back_populates="consultation", cascade="all, delete-orphan", order_by="ConsultationEvent.id"
     )
@@ -1383,3 +1386,36 @@ class ConsultationEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     consultation: Mapped[Consultation] = relationship(back_populates="events")
+
+
+class ConsultationDiagnosis(Base):
+    """A diagnosis considered in a consultation: a code matched to words that were reported (a candidate), or one the
+    doctor searched for and added. Only the treating doctor confirms or rejects; a candidate is never a diagnosis
+    until then. The row keeps the words, the match and its evidence as they were."""
+
+    __tablename__ = "consultation_diagnoses"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('candidate', 'confirmed', 'rejected', 'superseded')", name="ck_consultation_diagnoses_status"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    consultation_id: Mapped[int] = mapped_column(
+        ForeignKey("consultations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    source: Mapped[str] = mapped_column(String(20), nullable=False)  # suggested | doctor_search
+    entity_name: Mapped[str | None] = mapped_column(String(200), nullable=True)  # the words that were matched
+    entity_kind: Mapped[str | None] = mapped_column(String(20), nullable=True)  # symptom | condition
+    entity_certainty: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    code: Mapped[str] = mapped_column(String(10), nullable=False)
+    description: Mapped[str] = mapped_column(String(300), nullable=False)
+    words_found: Mapped[float | None] = mapped_column(Float, nullable=True)  # text similarity, not a probability
+    uncertainty: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    matched_text: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    evidence: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(12), default="candidate", server_default="candidate", nullable=False)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

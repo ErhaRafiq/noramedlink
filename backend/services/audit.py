@@ -36,6 +36,7 @@ ACTIONS = {
     "vitals.delete_all": "erased all blood pressure and sugar tracker data",
     "consult.history_view": "opened the history for a consultation",
     "consult.create": "started a consultation",
+    "consult.diagnosis": "recorded a diagnosis decision in a consultation",
     "consult.view": "opened a consultation record",
     "prescription.confirm": "confirmed a prescription",
     "prescription.cancel": "cancelled a prescription",
