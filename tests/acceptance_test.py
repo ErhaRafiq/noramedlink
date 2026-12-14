@@ -76,6 +76,11 @@ DOCTOR_ROUTES = [
     ("POST", "/api/backend/doctor/patients/1/consultations"),
     ("GET", "/api/backend/doctor/patients/1/consultations"),
     ("GET", "/api/backend/doctor/patients/1/consultations/1"),
+    ("PUT", "/api/backend/doctor/patients/1/consultations/1"),
+    ("POST", "/api/backend/doctor/patients/1/consultations/1/diagnoses"),
+    ("POST", "/api/backend/doctor/patients/1/consultations/1/diagnoses/1/confirm"),
+    ("POST", "/api/backend/doctor/patients/1/consultations/1/diagnoses/1/reject"),
+    ("GET", "/api/backend/doctor/icd10/search?q=cough"),
     ("GET", "/api/backend/doctor/medicines/search?q=glucophage"),
     ("POST", "/api/backend/doctor/patients/1/medication-check"),
     ("POST", "/api/backend/doctor/patients/1/prescriptions"),
@@ -3456,9 +3461,10 @@ def consultation_checks() -> None:
     check("any model entity is only a suggestion",
           all(e["certainty"] != "stated" for e in body.get("extraction", {}).get("entities", []) if e["method"] in ("biobert",)))
     check("enough input: the assessment is sufficient", body.get("extraction", {}).get("assessment", {}).get("sufficient") is True)
-    check("every step is logged", [e["step"] for e in body.get("events", [])] == ["history_retrieved", "entities_extracted"])
-    check("no diagnosis, medicine or prescription is produced at this stage",
-          not any(k in body for k in ("diagnoses", "candidates", "prescription")) and "No diagnosis has been made" in body["extraction"]["note"])
+    check("every step is logged", [e["step"] for e in body.get("events", [])] == ["history_retrieved", "entities_extracted", "diagnosis_candidates"])
+    check("no medicine or prescription is produced, and no diagnosis is confirmed",
+          not any(k in body for k in ("medicine_candidates", "prescription")) and body.get("diagnosis_confirmed") is False
+          and "No diagnosis has been made" in body["extraction"]["note"])
     check("the creation is audited", scalar("select count(*) from audit_logs where actor_id = :d and patient_id = :p and action = 'consult.create'", d=doc, p=pat) == 1)
 
     thin = call("POST", f"{base(pat)}/consultations", t_d, {"symptoms": [{"text": "headache"}]})
@@ -3482,6 +3488,51 @@ def consultation_checks() -> None:
     check("a consultation id of one patient is not reachable through another patient",
           call("GET", f"{base(other)}/consultations/{body.get('id')}", t_d).status_code == 403)
     create_grant(doc2, pat, expires_in=timedelta(hours=-1))
+
+    # -- stage 3: ICD-10-CM candidates and the doctor's confirmation
+    cid = body.get("id")
+    cons = f"{base(pat)}/consultations/{cid}"
+    cands = body.get("diagnoses", [])
+    check("candidates are code matches for the reported words, each with evidence and no probability",
+          cands and all(c["status"] == "candidate" and c["evidence"] and c["code"] for c in cands)
+          and any(c["code"] == "R05.9" for c in cands) and body["classifier"]["installed"] is False)
+    check("nothing is a diagnosis until the doctor confirms: none confirmed yet", body.get("diagnosis_confirmed") is False)
+    check("thin input: no candidates, and what to assess next is named",
+          thin.json()["diagnoses"] == [] and len(thin.json()["diagnosis_blocked"]["needs"]) == 2)
+    check("ICD-10 search needs a doctor", call("GET", "/api/backend/doctor/icd10/search?q=cough", t_p).status_code == 403)
+    found = call("GET", "/api/backend/doctor/icd10/search?q=sore throat", t_d).json()
+    check("ICD-10 search finds a code from everyday words", any(i["code"] == "J02.9" for i in found.get("items", [])))
+    check("ICD-10 search with too few letters -> 422", call("GET", "/api/backend/doctor/icd10/search?q=ab", t_d).status_code == 422)
+    first = cands[0]["id"]
+    check("another doctor cannot decide on this consultation",
+          call("POST", f"{cons}/diagnoses/{first}/confirm", t_d2, {}).status_code in (403, 404))
+    confirmed = call("POST", f"{cons}/diagnoses/{first}/confirm", t_d, {"note": "fits the history"})
+    check("the doctor confirms a candidate", confirmed.status_code == 200 and confirmed.json()["diagnosis_confirmed"] is True
+          and any(d["id"] == first and d["status"] == "confirmed" for d in confirmed.json()["diagnoses"]))
+    check("a decided candidate cannot be decided again -> 409", call("POST", f"{cons}/diagnoses/{first}/reject", t_d, {}).status_code == 409)
+    second = next(c["id"] for c in cands if c["id"] != first)
+    rejected = call("POST", f"{cons}/diagnoses/{second}/reject", t_d, {"note": "does not fit"})
+    check("the doctor rejects a candidate", rejected.status_code == 200
+          and any(d["id"] == second and d["status"] == "rejected" for d in rejected.json()["diagnoses"]))
+    added = call("POST", f"{cons}/diagnoses", t_d, {"code": "I10"})
+    check("the doctor adds a diagnosis of their own from the ICD-10-CM list", added.status_code == 201
+          and any(d["code"] == "I10" and d["source"] == "doctor_search" and d["status"] == "confirmed" for d in added.json()["diagnoses"]))
+    check("adding the same diagnosis twice -> 409", call("POST", f"{cons}/diagnoses", t_d, {"code": "I10"}).status_code == 409)
+    check("a code that does not exist -> 422", call("POST", f"{cons}/diagnoses", t_d, {"code": "ZZZ99"}).status_code == 422)
+    check("an external-cause code is refused -> 422", call("POST", f"{cons}/diagnoses", t_d, {"code": "W19.XXXA"}).status_code == 422)
+    changed = call("PUT", cons, t_d, {"symptoms": [{"text": "fever", "duration": "2 days", "severity": "moderate"}]})
+    check("updating the symptoms replaces the candidates and keeps the doctor's decisions", changed.status_code == 200
+          and any(d["code"] == "R50.9" and d["status"] == "candidate" for d in changed.json()["diagnoses"])
+          and any(d["code"] == "I10" and d["status"] == "confirmed" for d in changed.json()["diagnoses"])
+          and not any(d["code"] == "R05.9" and d["status"] == "candidate" for d in changed.json()["diagnoses"]))
+    check("superseded candidates are kept, not deleted",
+          scalar("select count(*) from consultation_diagnoses where consultation_id = :c and status = 'superseded'", c=cid) >= 1)
+    steps = [e["step"] for e in changed.json()["events"]]
+    check("every decision is in the consultation log",
+          {"diagnosis_candidates", "diagnosis_confirmed", "diagnosis_rejected", "inputs_updated"} <= set(steps))
+    check("the decisions are audited", scalar("select count(*) from audit_logs where actor_id = :d and action = 'consult.diagnosis'", d=doc) >= 3)
+    check("another patient's consultation cannot be changed through this patient's url",
+          call("PUT", f"{base(other)}/consultations/{cid}", t_d, symptoms).status_code == 403)
 
     call("PUT", "/api/backend/patient/vitals-tracker/settings", t_p, {"share_with_doctors": False})
     check("the history follows the patient's sharing switch for blood pressure and sugar",
