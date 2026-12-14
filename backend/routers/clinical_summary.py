@@ -20,6 +20,7 @@ from schemas import (
     ClinicalSummaryVersionMeta,
     ClinicalSummaryVersionOut,
 )
+from services import vitals_tracker
 from services.dashboard_access import patient_with_active_grant
 from services.icse import versions
 
@@ -87,7 +88,12 @@ def list_clinical_summary_versions(
         .filter(ClinicalSummary.patient_id == patient.id)
         .order_by(ClinicalSummary.version.desc())
     )
-    return paginate(query, params, _meta)
+    if vitals_tracker.is_sharing(db, patient.id):
+        return paginate(query, params, _meta)
+    # Blood pressure and sugar are not shared: versions that contain them are not listed (nor readable below).
+    kept = [row for row in query.all() if not versions.contains_vitals(row.content_json)]
+    page = kept[params.offset : params.offset + params.limit]
+    return {"items": [_meta(row) for row in page], "total": len(kept), "limit": params.limit, "offset": params.offset}
 
 
 @router.get("/versions/{version}", response_model=ClinicalSummaryVersionOut)
@@ -100,6 +106,8 @@ def get_clinical_summary_version(
         .filter(ClinicalSummary.patient_id == patient.id, ClinicalSummary.version == version)
         .first()
     )
-    if summary is None:
+    if summary is None or (
+        not vitals_tracker.is_sharing(db, patient.id) and versions.contains_vitals(summary.content_json)
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This summary version does not exist.")
     return _out(summary)
