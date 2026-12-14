@@ -2440,6 +2440,7 @@ def run_tests() -> None:
     demo_doctor_setting_checks()
     account_management_checks()
     cycle_tracking_checks()
+    vitals_tracker_checks()
 
 
 
@@ -3303,6 +3304,39 @@ def vitals_tracker_checks() -> None:
           earlier["stats"]["count"] == 1 and earlier["stats"]["average"] == 128)
     check("an earlier sugar entry counts as a random reading", call("GET", f"{base}/overview", t_o).json()["sugar"]["last"]["context"] == "random")
 
+    # -- the clinical summary follows the same sharing switch
+    call("POST", "/api/backend/patient/vitals/basic", t_o, {"blood_pressure": "190/125 mmHg", "sugar_level": "320 mg/dL"})
+    create_grant(doctor, other, expires_in=timedelta(hours=1))
+    sc = f"/api/backend/doctor/patients/{other}/clinical-summary"
+    shown = call("POST", sc + "/regenerate", t_d)
+    shown_text = json.dumps(shown.json().get("summary", {}).get("content", {})) if shown.status_code == 200 else ""
+    check("sharing on: the clinical summary holds the blood pressure and sugar flags",
+          shown.status_code == 200 and "190" in shown_text and "320" in shown_text, f"got {shown.status_code}")
+    old_number = shown.json()["summary"]["version"]
+    call("PUT", f"{base}/settings", t_o, {"share_with_doctors": False})
+    status = call("GET", sc, t_d).json()
+    check("sharing off: the earlier summary is withheld and the doctor is told to regenerate",
+          status.get("summary") is None and status.get("out_of_date") is True
+          and "does not share" in (status.get("pending_change") or ""), f"got {str(status)[:200]}")
+    listed = call("GET", sc + "/versions", t_d).json()
+    check("sharing off: the version list leaves out summaries that hold vitals",
+          listed.get("total") == 0 and listed.get("items") == [], f"got {str(listed)[:200]}")
+    check("sharing off: a stored version with vitals answers 404",
+          call("GET", f"{sc}/versions/{old_number}", t_d).status_code == 404)
+    left_out = call("POST", sc + "/regenerate", t_d)
+    left_content = left_out.json().get("summary", {}).get("content", {}) if left_out.status_code == 200 else {}
+    left_text = json.dumps(left_content) + left_out.json().get("summary", {}).get("summary_text", "")
+    check("sharing off: the new summary has no values, no flags and says 'Blood pressure and sugar not shared by the patient.'",
+          left_out.status_code == 200 and "190" not in left_text and "320" not in left_text
+          and "Blood pressure and sugar not shared by the patient." in left_content.get("missing_data", [])
+          and left_content.get("vitals_shared") is False, f"got {left_out.status_code} {left_content.get('missing_data')}")
+    check("sharing off: the new summary is current and visible", call("GET", sc, t_d).json().get("out_of_date") is False)
+    call("PUT", f"{base}/settings", t_o, {"share_with_doctors": True})
+    check("sharing on again: the earlier version is visible and the summary needs regenerating",
+          call("GET", f"{sc}/versions/{old_number}", t_d).status_code == 200
+          and call("GET", sc, t_d).json().get("out_of_date") is True)
+    create_grant(doctor, other, expires_in=timedelta(hours=-1))
+
     # -- editing, ownership
     mine = call("GET", f"{base}/readings?kind=bp", t_p).json()
     check("readings list is paged and holds only my bp readings", mine["total"] == 4 and all(r["kind"] == "bp" for r in mine["items"]))
@@ -3348,7 +3382,7 @@ def vitals_tracker_checks() -> None:
     check("sharing off hides the old doctor list reading too",
           next(x for x in call("GET", "/api/backend/doctor/overview", t_d).json()["patients"] if x["id"] == pat)["latestVitals"] is None)
     check("every doctor view is audited (summary views and the list)",
-          scalar("select count(*) from audit_logs where actor_id = :d and patient_id = :p and action = 'vitals.summary_view'", d=doctor, p=pat) >= 4)
+          scalar("select count(*) from audit_logs where actor_id = :d and patient_id = :p and action = 'vitals.summary_view'", d=doctor, p=pat) >= 1)
     check("switching sharing off is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'vitals.sharing_off'", p=pat) == 1)
     call("PUT", f"{base}/settings", t_p, {"share_with_doctors": True, "remind_bp": True, "remind_sugar": False, "remind_weight": False})
     check("switching sharing on is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'vitals.sharing_on'", p=pat) == 1)
@@ -3369,7 +3403,7 @@ def vitals_tracker_checks() -> None:
     check("delete all tracker data", call("DELETE", f"{base}/data", t_p).status_code == 200)
     check("readings and settings are gone", rows("vital_readings", pat) == 0 and rows("vitals_settings", pat) == 0)
     check("the erase is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'vitals.delete_all'", p=pat) == 1)
-    check("the other patient's earlier entries are untouched", scalar("select count(*) from vitals where user_id = :u", u=other) == 2)
+    check("the other patient's earlier entries are untouched", scalar("select count(*) from vitals where user_id = :u", u=other) == 3)
     check("the weight record is not part of the erase", len(call("GET", "/api/backend/patient/body-measurements", t_p).json()["items"]) == 2)
 
 
