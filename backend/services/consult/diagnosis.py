@@ -1,8 +1,8 @@
 """Diagnosis identification and ICD-10-CM mapping (stage 3), and the doctor's confirmation.
 
-No diagnosis classifier is installed in this app: there is no trained model and no validated symptom-to-disease
-knowledge base to stand one on, and a made-up one would be a made-up diagnosis. So the candidates here are *code
-matches for words that were reported*: each symptom the doctor stated, each condition the fixed rules read in the
+No diagnosis classifier is installed in this app: the project uses pretrained models and fixed rules and trains
+none of its own, and there is no validated symptom-to-disease knowledge base to stand one on. A made-up one would
+be a made-up diagnosis. So the candidates here are *code matches for words that were reported*: each symptom the doctor stated, each condition the fixed rules read in the
 observations and each model suggestion is matched to the ICD-10-CM table, with the evidence and how closely the words
 match. They are not a differential diagnosis. The treating doctor confirms, rejects or searches for the diagnosis; only
 a confirmed diagnosis goes on to the next stage. Too little input returns what to assess next instead.
