@@ -72,6 +72,10 @@ DOCTOR_ROUTES = [
     ("POST", "/api/backend/doctor/patients/1/clinical-summary/regenerate"),
     ("GET", "/api/backend/doctor/patients/1/clinical-summary/versions"),
     ("GET", "/api/backend/doctor/patients/1/clinical-summary/versions/1"),
+    ("GET", "/api/backend/doctor/patients/1/consult/history"),
+    ("POST", "/api/backend/doctor/patients/1/consultations"),
+    ("GET", "/api/backend/doctor/patients/1/consultations"),
+    ("GET", "/api/backend/doctor/patients/1/consultations/1"),
     ("GET", "/api/backend/doctor/medicines/search?q=glucophage"),
     ("POST", "/api/backend/doctor/patients/1/medication-check"),
     ("POST", "/api/backend/doctor/patients/1/prescriptions"),
@@ -2441,6 +2445,7 @@ def run_tests() -> None:
     account_management_checks()
     cycle_tracking_checks()
     vitals_tracker_checks()
+    consultation_checks()
 
 
 
@@ -3405,6 +3410,87 @@ def vitals_tracker_checks() -> None:
     check("the erase is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'vitals.delete_all'", p=pat) == 1)
     check("the other patient's earlier entries are untouched", scalar("select count(*) from vitals where user_id = :u", u=other) == 3)
     check("the weight record is not part of the erase", len(call("GET", "/api/backend/patient/body-measurements", t_p).json()["items"]) == 2)
+
+
+
+
+def consultation_checks() -> None:
+    """Consultation decision support (stages 1 and 2): history retrieval, context, clinical NLP, access and audit."""
+    print("\n== consultation decision support ==")
+    base = lambda pid: f"/api/backend/doctor/patients/{pid}"  # noqa: E731
+    pat = create_user("cons-patient", "PATIENT")
+    other = create_user("cons-other", "PATIENT")
+    doc = create_user("cons-doctor", "DOCTOR")
+    doc2 = create_user("cons-doctor2", "DOCTOR")
+    adm = create_user("cons-admin", "ADMIN")
+    t_p, t_d, t_d2, t_a = (token_for(i) for i in (pat, doc, doc2, adm))
+    with engine.begin() as conn:
+        conn.execute(text("update patient_profiles set date_of_birth = :d where user_id = :u"), {"d": date(1985, 5, 5), "u": pat})
+        conn.execute(text("insert into patient_health_entries (patient_id, kind, name, status, added_by_role) values (:u, 'diagnosis', 'hypertension', 'active', 'patient')"), {"u": pat})
+    symptoms = {"symptoms": [{"text": "dry cough", "duration": "3 days", "severity": "mild"}], "observations": "No fever today.",
+                "findings": {"examination": "Chest clear", "vitals": {"temperature_c": 36.8, "pulse": 78}}}
+
+    check("history as a patient -> 403", call("GET", f"{base(pat)}/consult/history", t_p).status_code == 403)
+    check("history as an admin -> 403", call("GET", f"{base(pat)}/consult/history", t_a).status_code == 403)
+    check("history without a grant -> 403", call("GET", f"{base(pat)}/consult/history", t_d).status_code == 403)
+    check("starting a consultation without a grant -> 403", call("POST", f"{base(pat)}/consultations", t_d, symptoms).status_code == 403)
+
+    create_grant(doc, pat, expires_in=timedelta(hours=1))
+    got = call("GET", f"{base(pat)}/consult/history", t_d)
+    history = got.json().get("history", {}) if got.status_code == 200 else {}
+    check("with a grant the history is retrieved automatically", got.status_code == 200 and history.get("demographics", {}).get("age") is not None)
+    check("a recorded diagnosis comes back with its source", any(d["name"] == "hypertension" and d.get("source") for d in history.get("diagnoses", [])))
+    gap_codes = {g["code"] for g in history.get("gaps", [])}
+    check("missing information is flagged, not assumed normal",
+          {"allergies_not_recorded", "no_labs", "no_kidney_result", "no_liver_result", "no_weight"} <= gap_codes, f"got {gap_codes}")
+    check("the history holds no cycle data", "cycle" not in json.dumps(history).lower())
+
+    made = call("POST", f"{base(pat)}/consultations", t_d, symptoms)
+    body = made.json() if made.status_code == 201 else {}
+    check("a consultation is created (201) from only the new symptoms", made.status_code == 201, f"got {made.status_code} {made.text[:200]}")
+    check("the context keeps the doctor's new entries apart from the retrieved history",
+          body.get("context", {}).get("current", {}).get("symptoms", [{}])[0].get("text") == "dry cough"
+          and body["context"]["history"]["diagnoses"][0]["name"] == "hypertension" and "symptoms" not in body["context"]["history"])
+    check("the stated symptom is extracted with its duration and severity, as stated",
+          any(e["name"] == "dry cough" and e["duration"] == "3 days" and e["certainty"] == "stated" for e in body.get("extraction", {}).get("entities", [])))
+    check("any model entity is only a suggestion",
+          all(e["certainty"] != "stated" for e in body.get("extraction", {}).get("entities", []) if e["method"] in ("biobert",)))
+    check("enough input: the assessment is sufficient", body.get("extraction", {}).get("assessment", {}).get("sufficient") is True)
+    check("every step is logged", [e["step"] for e in body.get("events", [])] == ["history_retrieved", "entities_extracted"])
+    check("no diagnosis, medicine or prescription is produced at this stage",
+          not any(k in body for k in ("diagnoses", "candidates", "prescription")) and "No diagnosis has been made" in body["extraction"]["note"])
+    check("the creation is audited", scalar("select count(*) from audit_logs where actor_id = :d and patient_id = :p and action = 'consult.create'", d=doc, p=pat) == 1)
+
+    thin = call("POST", f"{base(pat)}/consultations", t_d, {"symptoms": [{"text": "headache"}]})
+    check("thin input asks for further assessment instead of going on",
+          thin.status_code == 201 and thin.json()["extraction"]["assessment"]["sufficient"] is False
+          and len(thin.json()["extraction"]["assessment"]["needs"]) == 2)
+    check("no symptom -> 422", call("POST", f"{base(pat)}/consultations", t_d, {"symptoms": []}).status_code == 422)
+    check("unknown severity -> 422", call("POST", f"{base(pat)}/consultations", t_d, {"symptoms": [{"text": "cough", "severity": "awful"}]}).status_code == 422)
+    check("one blood pressure number alone -> 422", call("POST", f"{base(pat)}/consultations", t_d, {**symptoms, "findings": {"vitals": {"systolic": 120}}}).status_code == 422)
+
+    listed = call("GET", f"{base(pat)}/consultations", t_d).json()
+    check("the doctor lists their own consultations", listed.get("total") == 2 and listed["items"][0]["symptom_count"] == 1)
+    one = call("GET", f"{base(pat)}/consultations/{body.get('id')}", t_d)
+    check("a consultation can be opened again, as it was", one.status_code == 200 and one.json()["context"]["history"]["diagnoses"][0]["name"] == "hypertension")
+    check("opening it is audited", scalar("select count(*) from audit_logs where actor_id = :d and action = 'consult.view'", d=doc) == 1)
+
+    create_grant(doc2, pat, expires_in=timedelta(hours=1))
+    check("another doctor with a grant does not see this doctor's consultations",
+          call("GET", f"{base(pat)}/consultations", t_d2).json().get("total") == 0
+          and call("GET", f"{base(pat)}/consultations/{body.get('id')}", t_d2).status_code == 404)
+    check("a consultation id of one patient is not reachable through another patient",
+          call("GET", f"{base(other)}/consultations/{body.get('id')}", t_d).status_code == 403)
+    create_grant(doc2, pat, expires_in=timedelta(hours=-1))
+
+    call("PUT", "/api/backend/patient/vitals-tracker/settings", t_p, {"share_with_doctors": False})
+    check("the history follows the patient's sharing switch for blood pressure and sugar",
+          call("GET", f"{base(pat)}/consult/history", t_d).json()["history"]["blood_pressure_and_sugar_shared"] is False)
+
+    create_grant(doc, pat, expires_in=timedelta(hours=-1))
+    check("after the grant ends the doctor is refused again -> 403",
+          call("GET", f"{base(pat)}/consult/history", t_d).status_code == 403
+          and call("GET", f"{base(pat)}/consultations/{body.get('id')}", t_d).status_code == 403)
 
 
 def main() -> int:
