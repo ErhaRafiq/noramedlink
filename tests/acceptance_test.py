@@ -3402,11 +3402,15 @@ def vitals_tracker_checks() -> None:
     check("a doctor cannot read another patient's summary without a grant", call("GET", f"/api/backend/doctor/patients/{other}/vitals-summary", t_d).status_code == 403)
 
     # -- the reminder: the patient's choice, neutral wording, once, not when already logged today
+    # The reminder day is fixed from the data, not from the wall clock: "today" is the app-timezone date of the patient's
+    # latest blood pressure reading, so the result is the same whatever time of day (or night in Karachi) the suite runs.
+    latest_bp = scalar("select max(measured_at) from vital_readings where user_id = :u and kind = 'bp'", u=pat)
+    reminder_day = clock.today(latest_bp)
     with SessionLocal() as db:
-        check("no reminder when blood pressure was already logged today", vitals_reminders.send_due(db, today, {pat}) == 0)
-        added = vitals_reminders.send_due(db, today + timedelta(days=1), {pat})
-        again = vitals_reminders.send_due(db, today + timedelta(days=1), {pat})
-        none_chosen = vitals_reminders.send_due(db, today + timedelta(days=1), {other})
+        check("no reminder when blood pressure was already logged today", vitals_reminders.send_due(db, reminder_day, {pat}) == 0)
+        added = vitals_reminders.send_due(db, reminder_day + timedelta(days=1), {pat})
+        again = vitals_reminders.send_due(db, reminder_day + timedelta(days=1), {pat})
+        none_chosen = vitals_reminders.send_due(db, reminder_day + timedelta(days=1), {other})
     note = scalar("select body from notifications where user_id = :u and kind = 'vitals_reminder' limit 1", u=pat)
     check("a reminder is made for the tracker she chose, with neutral wording", added == 1 and note == "You have a health tracking update.")
     check("the same reminder is not made twice", again == 0)
