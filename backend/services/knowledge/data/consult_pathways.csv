@@ -1,0 +1,7 @@
+pathway,title,icd10,population,guideline,review_status
+htn,Primary hypertension,I10,Adults (18 or over). Choice of step 1 treatment only.,NICE NG136,demonstration - not clinically reviewed
+t2dm,Type 2 diabetes,E11,Adults (18 or over). The metformin and SGLT-2 recommendations and the chronic kidney disease section of NG28; its other sections are not encoded.,NICE NG28,demonstration - not clinically reviewed
+uti,Uncomplicated lower urinary tract infection,N39.0;N30.00;N30.01,Non-pregnant adult women (18 or over).,NICE NG109,demonstration - not clinically reviewed
+st,Acute sore throat / uncomplicated upper respiratory tract infection,J02.9;J03.90,Adults (18 or over).,NICE NG84,demonstration - not clinically reviewed
+dyspepsia,Uninvestigated dyspepsia,K30,Adults (18 or over) without alarm signs.,NICE CG184,demonstration - not clinically reviewed
+hpylori,Dyspepsia with a positive Helicobacter pylori test,B96.81,Adults (18 or over) with a positive H. pylori test entered by the doctor.,NICE CG184,demonstration - not clinically reviewed

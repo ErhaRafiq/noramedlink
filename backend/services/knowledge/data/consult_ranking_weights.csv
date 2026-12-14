@@ -1,0 +1,7 @@
+factor,weight,description
+guideline_tier,0.35,"How strongly the cited guideline recommends it: Offer or first choice 1.0, alternative 0.75, second choice 0.6, Consider 0.5. The source's own wording is shown beside the number."
+safety,0.25,"Outcome of the safety filter: no rule triggered 1.0, review required 0.6, insufficient information 0.4, interaction warning 0.3. Contraindicated candidates are not ranked."
+patient_fit,0.15,"Share of the pathway's eligibility conditions that the record or the doctor's entries confirm (1.0 when all are met)."
+information,0.10,"Share of the checks this candidate needs that had the data to run (allergy list, kidney function where a rule uses it); 1.0 when none is missing."
+previous_response,0.10,"1.0 taken before with no problem recorded, 0.6 never taken, 0.2 stopped or a side effect recorded (the same rule as the alternatives ranker)."
+simplicity,0.05,"1.0 for one medicine, 0.8 for two, 0.6 for three, 0.4 for four or more (a regimen with fewer parts is easier to follow)."

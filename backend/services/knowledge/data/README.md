@@ -181,3 +181,40 @@ medicines has); the schema tests reject any reference that does not exist. Sever
   among the first three offered. The set is small and chosen by us: it shows the mapper is sensible, not that it is
   accurate on all wording.
 
+
+## Medicine options for a consultation (`consult_pathways.csv`, `consult_gates.csv`, `consult_medicines.csv`, `consult_ranking_weights.csv`)
+
+A small demonstration knowledge base for six adult pathways: primary hypertension (I10), type 2 diabetes (E11), uncomplicated
+lower urinary tract infection in non-pregnant women (N39.0, N30.00, N30.01), acute sore throat (J02.9, J03.90), uninvestigated
+dyspepsia (K30) and Helicobacter pylori-positive dyspepsia (B96.81). **It is not a formulary, not clinically reviewed and not
+clinically validated.** Built only from the cited texts; nothing is invented, no dose is stored.
+
+- `consult_medicines.csv`, one row per way a source supports an option. `role` is `primary` (a NICE recommendation: it decides
+  eligibility through `requires` and `excludes`, one row per way to qualify), `exclusion_source` (the guideline sentence behind an
+  exclusion) or `listing` (the same medicine on the WHO Model List 24th list (2025) or the Pakistani notification of it, with that
+  list's own wording; these never decide eligibility). `tier` is the source's own wording ("Offer", "Consider", "First choice",
+  "FIRST CHOICE"); `tier_class` is only its grouping for ranking. Every row has organisation, document, section or recommendation,
+  date, link, a verbatim quote and the review status.
+- `consult_gates.csv`: checked before any medicine is offered. An outcome is `no_candidate` (the guideline says not to offer a
+  medicine), `refer`, `outside_pathway` (the demonstration does not encode this patient) or `note`.
+- `consult_pathways.csv`: which ICD-10-CM codes each pathway answers to (a three-character code means the whole category).
+- `consult_ranking_weights.csv`: the weights of the fixed weighted sum (they sum to 1; an app rule (demo)).
+- Tokens in `requires`, `excludes`, `when`: see `services/consult/rules.py`. An unknown answer is never turned into yes or no.
+
+Sources (dates are as printed by the publisher):
+
+| Source | Used for | Date |
+|---|---|---|
+| NICE NG136, Hypertension in adults: diagnosis and management | hypertension step 1 | published 2019-08-28, updated 2026-02-26 |
+| NICE NG28, Type 2 diabetes in adults: management | metformin, SGLT-2 and the chronic kidney disease section | published 2015-12-02, updated 2026-02-18 |
+| NICE NG109, Urinary tract infection (lower): antimicrobial prescribing | table 1, non-pregnant women 16 and over | published 2018-10-31, reviewed 2019-04-18 |
+| NICE NG84, Sore throat (acute): antimicrobial prescribing | scores, table 1 for adults | published 2018-01-26, reviewed 2023-02-16 |
+| NICE CG184, Gastro-oesophageal reflux disease and dyspepsia in adults | PPI, test and treat, H2RA, H. pylori regimens | published 2014-09-03, updated 2019-10-18 |
+| WHO Model List of Essential Medicines, 24th list (2025) | listing rows | 2025-09, corrigenda 2025-10-20 |
+| Ministry of National Health Services (DRAP), Model List of National Essential Medicines (2025), notification of 20-10-2025 | listing rows | 2025-10-20 |
+
+The Pakistani notification notifies the WHO 24th list as the model list, so a DRAP row is a second place the same listing can be
+found, not an independent tier. Its PDF is a scan: the text was read by OCR, so each DRAP row needs a person to check it against
+the page image. Not every medicine is on either list (trimethoprim alone, pivmecillinam, bismuth and tetracycline have no
+listing row: none was found). A guideline that is updated after the date above is a reason to review the row. Re-check every
+quote with `scripts/verify_consult_sources.py`.
