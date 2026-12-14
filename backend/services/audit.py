@@ -38,6 +38,8 @@ ACTIONS = {
     "consult.create": "started a consultation",
     "consult.diagnosis": "recorded a diagnosis decision in a consultation",
     "consult.view": "opened a consultation record",
+    "consult.candidates": "generated medicine options for a confirmed diagnosis",
+    "consult.candidate_decision": "decided on a medicine option in a consultation",
     "prescription.confirm": "confirmed a prescription",
     "prescription.cancel": "cancelled a prescription",
     "safety.override": "overrode a medication safety alert",

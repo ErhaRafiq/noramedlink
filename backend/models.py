@@ -1419,3 +1419,28 @@ class ConsultationDiagnosis(Base):
     decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ConsultationCandidateRun(Base):
+    """One run of the medicine-options rules (stages 4 to 6) for a confirmed diagnosis: the diagnosis code, what the
+    doctor entered, the knowledge-base version and the whole result (every option with its sources, safety status and
+    ranking factors) exactly as it was shown. A new run never changes an old one; decisions on options are rows of
+    `consultation_events`. Nothing here is a prescription."""
+
+    __tablename__ = "consultation_candidate_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    consultation_id: Mapped[int] = mapped_column(
+        ForeignKey("consultations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    diagnosis_id: Mapped[int | None] = mapped_column(
+        ForeignKey("consultation_diagnoses.id", ondelete="SET NULL"), nullable=True
+    )
+    run_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    kb_version: Mapped[str] = mapped_column(String(30), nullable=False)
+    code: Mapped[str] = mapped_column(String(10), nullable=False)
+    assessment: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    outcome: Mapped[str] = mapped_column(String(30), nullable=False)
+    result: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

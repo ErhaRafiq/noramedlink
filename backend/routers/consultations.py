@@ -10,6 +10,9 @@ from models import Consultation, User
 from pagination import Page, PageParams, page_params, paginate
 from rate_limit import AI_LIMIT, limiter
 from schemas import (
+    CandidateDecisionIn,
+    CandidateRunCreate,
+    CandidateRunOut,
     ConsultationCreate,
     ConsultationDiagnosisOut,
     ConsultationEventOut,
@@ -21,7 +24,7 @@ from schemas import (
     IcdSearchOut,
 )
 from services import audit
-from services.consult import consultations, diagnosis, history, icd10
+from services.consult import consultations, diagnosis, governance, history, icd10
 from services.dashboard_access import patient_with_active_grant
 
 router = APIRouter(prefix="/doctor/patients/{patient_id}", tags=["consultations"])
@@ -182,6 +185,46 @@ def add_diagnosis(
     _patient, consultation = _open_consultation(db, doctor, patient_id, consultation_id)
     diagnosis.add(db, consultation, doctor, payload.code, payload.note)
     return _out(consultation)
+
+
+@router.post(
+    "/consultations/{consultation_id}/candidates", response_model=CandidateRunOut, status_code=status.HTTP_201_CREATED
+)
+@limiter.limit(AI_LIMIT)
+def generate_candidates(
+    request: Request, patient_id: int, consultation_id: int, payload: CandidateRunCreate,
+    doctor: User = Depends(require_doctor), db: Session = Depends(get_db),
+):  # fmt: skip
+    """Medicine options for a diagnosis you confirmed: rule-based, each with its guideline source, eligibility, safety
+    status and ranking factors. No-candidate, refer and unsupported-diagnosis are normal results. Nothing is prescribed."""
+    patient, consultation = _open_consultation(db, doctor, patient_id, consultation_id)
+    return governance.generate(
+        db, doctor, patient, consultation, payload.diagnosis_id, payload.assessment.model_dump(exclude_none=True)
+    )
+
+
+@router.get("/consultations/{consultation_id}/candidates", response_model=CandidateRunOut | None)
+def latest_candidates(
+    patient_id: int, consultation_id: int, doctor: User = Depends(require_doctor), db: Session = Depends(get_db)
+):
+    """The latest run for this consultation, with the decisions made on it (null when none was run)."""
+    patient, consultation = _open_consultation(db, doctor, patient_id, consultation_id)
+    audit.record(db, doctor, "consult.view", patient_id=patient.id, target_type="consultation",
+                 target_id=consultation.id, detail="medicine options", once_per=audit.VIEW_WINDOW)  # fmt: skip
+    return governance.latest_view(db, consultation)
+
+
+@router.post("/consultations/{consultation_id}/candidates/{run_id}/decision", response_model=CandidateRunOut)
+def decide_candidate(
+    patient_id: int, consultation_id: int, run_id: int, payload: CandidateDecisionIn,
+    doctor: User = Depends(require_doctor), db: Session = Depends(get_db),
+):  # fmt: skip
+    """Select an option for consideration (every listed check confirmed; a written reason unless 'No rule triggered') or
+    reject it. A contraindicated option, or one with missing information, cannot be selected. No prescription is created."""
+    patient, consultation = _open_consultation(db, doctor, patient_id, consultation_id)
+    return governance.decide(
+        db, doctor, patient, consultation, run_id, payload.group, payload.decision, payload.reason, payload.confirmed
+    )
 
 
 icd_router = APIRouter(prefix="/doctor/icd10", tags=["consultations"])

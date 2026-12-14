@@ -100,6 +100,7 @@ KEEP: dict[tuple[str, str], str] = {
     ("audit_logs", "patient_id"): "the audit log has no medical text and must stay whole",
     ("clinical_summaries", "generated_by_id"): "belongs to another person's record",
     ("consultation_diagnoses", "decided_by_id"): "an id on the doctor's decision, no identity in it",
+    ("consultation_candidate_runs", "created_by_id"): "an id on the recorded result, no identity in it",
     ("consultation_events", "actor_id"): "an id in the consultation log, no identity in it",
     ("consultations", "doctor_id"): "belongs to the patient's record",
     ("doctor_profiles", "pmdc_checked_by_id"): "an administrator's id",

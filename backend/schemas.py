@@ -1640,3 +1640,56 @@ class ConsultationHistoryOut(BaseModel):
     patient_id: int
     history: dict[str, Any]
     note: str
+
+
+class CandidateAssessment(BaseModel):
+    """What the doctor enters for the medicine-options step: things a record does not hold. Anything left empty is
+    treated as not entered (the options then say what is missing), never as a negative answer."""
+
+    fever_pain: Annotated[int, Field(ge=0, le=5)] | None = None
+    centor: Annotated[int, Field(ge=0, le=4)] | None = None
+    family_origin: Literal["black_african_or_african_caribbean", "other"] | None = None
+    ace_inhibitor_not_tolerated: bool | None = None
+    ccb_not_tolerated: bool | None = None
+    metformin_not_tolerated: bool | None = None
+    first_choice_failed_or_unsuitable: bool | None = None
+    complicated_uti: bool | None = None
+    fever: bool | None = None
+    serious_illness_signs: bool | None = None
+    severe_systemic_infection: bool | None = None
+    suppurative_complications: bool | None = None
+    gi_bleeding: bool | None = None
+    clarithromycin_exposure: bool | None = None
+    h_pylori: Literal["positive", "negative", "not_tested"] | None = None
+    ppi_response: Literal["adequate", "inadequate"] | None = None
+
+
+class CandidateRunCreate(BaseModel):
+    diagnosis_id: int
+    assessment: CandidateAssessment = Field(default_factory=CandidateAssessment)
+
+
+class CandidateDecisionIn(BaseModel):
+    group: Annotated[str, Field(min_length=1, max_length=60)]
+    decision: Literal["select", "reject"]
+    reason: Annotated[str, Field(max_length=500)] | None = None
+    confirmed: Annotated[list[Annotated[str, Field(max_length=400)]], Field(max_length=20)] = Field(
+        default_factory=list
+    )
+
+
+class CandidateRunOut(BaseModel):
+    id: int
+    run_no: int
+    consultation_id: int
+    diagnosis_id: int | None
+    code: str
+    created_at: datetime
+    kb_version: str
+    assessment: dict[str, Any]
+    outcome: str
+    result: dict[str, Any]
+    decisions: list[dict[str, Any]]
+    current: bool
+    policy: list[str]
+    next_step: str
