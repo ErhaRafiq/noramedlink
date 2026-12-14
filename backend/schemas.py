@@ -1517,3 +1517,83 @@ class VitalsDoctorSummaryOut(BaseModel):
     sugar: VitalsDoctorTrackerOut | None = None
     days: int | None = None
     note: str | None = None
+
+
+# --- consultation decision support (history retrieval, patient context, clinical NLP) ----------------------------
+
+
+class ConsultationSymptom(BaseModel):
+    text: Annotated[str, Field(min_length=2, max_length=200)]
+    duration: Annotated[str, Field(max_length=60)] | None = None
+    severity: Literal["mild", "moderate", "severe"] | None = None
+
+    @field_validator("text", "duration", mode="before")
+    @classmethod
+    def _strip(cls, value):
+        return " ".join(value.split()) if isinstance(value, str) and value.strip() else (None if value == "" else value)
+
+
+class ConsultationVitals(BaseModel):
+    """New vital signs taken in this consultation (entered by the doctor; none is assumed)."""
+
+    temperature_c: Annotated[float, Field(ge=30, le=45)] | None = None
+    pulse: Annotated[int, Field(ge=20, le=250)] | None = None
+    respiratory_rate: Annotated[int, Field(ge=4, le=80)] | None = None
+    spo2: Annotated[int, Field(ge=50, le=100)] | None = None
+    systolic: Annotated[int, Field(ge=50, le=300)] | None = None
+    diastolic: Annotated[int, Field(ge=30, le=200)] | None = None
+
+    @model_validator(mode="after")
+    def _pair(self):
+        if (self.systolic is None) != (self.diastolic is None):
+            raise ValueError("Give both blood pressure numbers or neither.")
+        if self.systolic is not None and self.systolic <= self.diastolic:
+            raise ValueError("The top blood pressure number must be higher than the bottom one.")
+        return self
+
+
+class ConsultationFindings(BaseModel):
+    examination: Annotated[str, Field(max_length=2000)] | None = None
+    vitals: ConsultationVitals = Field(default_factory=ConsultationVitals)
+
+
+class ConsultationCreate(BaseModel):
+    symptoms: Annotated[list[ConsultationSymptom], Field(min_length=1, max_length=20)]
+    observations: Annotated[str, Field(max_length=4000)] | None = None
+    findings: ConsultationFindings = Field(default_factory=ConsultationFindings)
+
+
+class ConsultationEventOut(BaseModel):
+    step: str
+    detail: dict[str, Any]
+    created_at: datetime
+
+
+class ConsultationMeta(BaseModel):
+    id: int
+    patient_id: int
+    status: str
+    doctor_name: str
+    created_at: datetime
+    symptom_count: int
+
+
+class ConsultationOut(BaseModel):
+    id: int
+    patient_id: int
+    status: str
+    doctor_name: str
+    created_at: datetime
+    symptoms: list[dict[str, Any]]
+    observations: str | None
+    findings: dict[str, Any]
+    context: dict[str, Any]
+    extraction: dict[str, Any]
+    events: list[ConsultationEventOut]
+    note: str
+
+
+class ConsultationHistoryOut(BaseModel):
+    patient_id: int
+    history: dict[str, Any]
+    note: str

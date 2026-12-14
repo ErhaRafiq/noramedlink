@@ -23,6 +23,7 @@ from routers import (
     auth,
     body_measurements,
     clinical_summary,
+    consultations,
     cycle,
     dashboard_access,
     doctor,
@@ -156,6 +157,7 @@ app.include_router(reports.router)
 app.include_router(report_explain.router)
 app.include_router(doctor.router)
 app.include_router(clinical_summary.router)
+app.include_router(consultations.router)
 app.include_router(mscie.router)
 app.include_router(nlp.router)
 app.include_router(appointments.router)

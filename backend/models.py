@@ -1331,3 +1331,55 @@ class VitalsSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class Consultation(Base):
+    """One consultation a doctor opened for a patient: what the doctor entered now (symptoms, observations), the
+    history the system retrieved for it (kept as it was, with sources and dates) and what each later step produced.
+    A completed consultation is never changed: a correction is a new row that points back with `supersedes_id`."""
+
+    __tablename__ = "consultations"
+    __table_args__ = (Index("consultations_patient_id_created_at_idx", "patient_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    doctor_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default="draft", server_default="draft", nullable=False
+    )  # draft | completed | cancelled
+    supersedes_id: Mapped[int | None] = mapped_column(
+        ForeignKey("consultations.id", ondelete="SET NULL"), nullable=True
+    )
+    symptoms: Mapped[list] = mapped_column(JSON, default=list, nullable=False)  # [{text, duration, severity}]
+    observations: Mapped[str | None] = mapped_column(Text, nullable=True)
+    findings: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)  # new examination findings and vitals
+    history_snapshot: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    extraction: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    events: Mapped[list["ConsultationEvent"]] = relationship(
+        back_populates="consultation", cascade="all, delete-orphan", order_by="ConsultationEvent.id"
+    )
+
+
+class ConsultationEvent(Base):
+    """The governance log of one consultation: each step (history retrieved, entities extracted, diagnosis confirmed,
+    candidates filtered, ranked, approved or rejected) with a structured detail. Rows are only added, never changed."""
+
+    __tablename__ = "consultation_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    consultation_id: Mapped[int] = mapped_column(
+        ForeignKey("consultations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    step: Mapped[str] = mapped_column(String(40), nullable=False)
+    detail: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    consultation: Mapped[Consultation] = relationship(back_populates="events")
