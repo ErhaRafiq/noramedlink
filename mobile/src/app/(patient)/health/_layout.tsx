@@ -20,6 +20,7 @@ export default function HealthLayout() {
       <Stack.Screen name="record" options={{ title: "Health record" }} />
       <Stack.Screen name="body" options={{ title: "Weight, height and BMI" }} />
       <Stack.Screen name="vitals" options={{ title: "Blood pressure and sugar" }} />
+      <Stack.Screen name="tracker" options={{ title: "Health tracker" }} />
       <Stack.Screen name="medicines" options={{ title: "Medicines and reminders" }} />
       <Stack.Screen name="cycle" options={{ title: "Cycle tracking" }} />
       <Stack.Screen name="profile" options={{ title: "My details" }} />

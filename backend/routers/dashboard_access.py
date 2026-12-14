@@ -10,14 +10,13 @@ active grant exists; appointments assigned to the doctor show the patient's name
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
 from database import get_db
 from dependencies import require_doctor, require_patient
 from models import Appointment, EmergencyBooking, Medication, PatientReport, User, Vitals
 from rate_limit import ACCESS_CODE_LIMIT, limiter
-from services import audit, notifications
+from services import audit, notifications, vitals_tracker
 from services.dashboard_access import (
     active_grants,
     create_dashboard_otp,
@@ -139,17 +138,16 @@ def doctor_overview(current_user: User = Depends(require_doctor), db: Session = 
             .limit(30)
             .all()
         )
-        # The newest reading of every patient in one query (not one query per patient).
-        newest = (
-            db.query(Vitals.user_id, func.max(Vitals.created_at).label("at"))
-            .filter(Vitals.user_id.in_(access_ids))
-            .group_by(Vitals.user_id)
-            .subquery()
-        )
-        for vital in db.query(Vitals).join(
-            newest, and_(Vitals.user_id == newest.c.user_id, Vitals.created_at == newest.c.at)
-        ):
-            latest_vitals.setdefault(vital.user_id, vital)
+        # The newest blood pressure and sugar of the patients who share them, in a few queries (not one per patient).
+        # A patient who switched sharing off shows no reading, and every doctor view of a patient's readings is audited.
+        sharing_off = vitals_tracker.sharing_off_ids(db, access_ids)
+        for patient_id in access_ids:
+            audit.record(
+                db, current_user, "vitals.summary_view", patient_id=patient_id, target_type="vitals",
+                detail="patient list (not shared)" if patient_id in sharing_off else "patient list",
+                once_per=audit.VIEW_WINDOW, commit=False,
+            )  # fmt: skip
+        latest_vitals = vitals_tracker.latest_for_doctors(db, [p for p in access_ids if p not in sharing_off])
 
     record_counts: dict[int, int] = {}
     for record in records:
@@ -211,9 +209,9 @@ def doctor_overview(current_user: User = Depends(require_doctor), db: Session = 
                 "latestVitals": (
                     {
                         "userId": patient_id,
-                        "bloodPressure": latest_vitals[patient_id].blood_pressure,
-                        "sugarLevel": latest_vitals[patient_id].sugar_level,
-                        "createdAt": latest_vitals[patient_id].created_at,
+                        "bloodPressure": latest_vitals[patient_id].get("bp", ""),
+                        "sugarLevel": latest_vitals[patient_id].get("sugar", ""),
+                        "createdAt": latest_vitals[patient_id]["at"],
                     }
                     if patient_id in latest_vitals
                     else None

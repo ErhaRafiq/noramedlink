@@ -46,6 +46,7 @@ GENERIC_TEXT = {
     "payments": "You have an update about a payment.",
     "records": "There is an update to your health record.",
     "cycle": "You have a cycle tracking update.",
+    "vitals": "You have a health tracking update.",
     "account": "You have a new notification.",
 }
 

@@ -17,6 +17,7 @@ import { useDoctorDashboard } from "@/hooks/doctor/use-doctor-dashboard";
 import { ClinicalSummaryCard } from "./doctor/clinical-summary/ClinicalSummaryCard";
 import { BodyMeasurementsCard } from "./doctor/BodyMeasurementsCard";
 import { CycleSummaryCard } from "./doctor/CycleSummaryCard";
+import { VitalsSummaryCard } from "./doctor/VitalsSummaryCard";
 import { HealthRecordCard } from "./doctor/HealthRecordCard";
 import { PrescribeCard } from "./doctor/prescribe/PrescribeCard";
 import { DoctorAppointmentsCard } from "./doctor/DoctorAppointmentsCard";
@@ -148,6 +149,7 @@ export function DoctorDashboard() {
                 patientName={activePatient.name}
                 doctorName={auth.user.full_name}
               />
+              <VitalsSummaryCard key={`vs-${activePatient.id}`} patientId={activePatient.id} patientName={activePatient.name} />
               <CycleSummaryCard key={`cy-${activePatient.id}`} patientId={activePatient.id} patientName={activePatient.name} />
               <PrescribeCard
                 key={`rx-${activePatient.id}`}

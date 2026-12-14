@@ -28,6 +28,7 @@ import { AccessHistoryCard } from "./workspace/AccessHistoryCard";
 import { HealthFlagsCard } from "./workspace/HealthFlagsCard";
 import { BodyMeasurementsCard } from "./workspace/BodyMeasurementsCard";
 import { CycleTile } from "./workspace/CycleTile";
+import { VitalsTrackerTile } from "./workspace/VitalsTrackerTile";
 import { HealthRecordCard } from "./workspace/HealthRecordCard";
 import { PrescriptionsCard } from "./workspace/PrescriptionsCard";
 import { HealthCategoriesCard, RecentReportsCard } from "./workspace/ReportsSection";
@@ -203,6 +204,7 @@ export function PatientWorkspace({
           <BodyMeasurementsCard />
 
           <CycleTile />
+          <VitalsTrackerTile />
 
           <AccessHistoryCard />
 

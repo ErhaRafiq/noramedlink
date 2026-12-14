@@ -2,9 +2,9 @@ import re
 from datetime import date, datetime, time
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, BeforeValidator, EmailStr, Field, TypeAdapter, field_validator
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field, TypeAdapter, field_validator, model_validator
 
-from services import clock, cycle_rules
+from services import clock, cycle_rules, vitals_rules
 
 Role = Literal["patient", "doctor", "admin"]
 
@@ -1376,4 +1376,144 @@ class CycleDoctorSummaryOut(BaseModel):
     last_period_start: date | None = None
     averages: CycleAveragesOut | None = None
     warnings: list[CycleWarningOut] = Field(default_factory=list)
+    note: str | None = None
+
+
+# --- health tracker: blood pressure, blood sugar, weight and BMI ----------------------------------------------------
+
+
+class VitalsSettingsIn(BaseModel):
+    share_with_doctors: bool = True
+    remind_bp: bool = False
+    remind_sugar: bool = False
+    remind_weight: bool = False
+
+
+class VitalsSettingsOut(VitalsSettingsIn):
+    pass
+
+
+class VitalReadingIn(BaseModel):
+    kind: Literal["bp", "sugar"]
+    systolic: int | None = Field(default=None, ge=50, le=300)
+    diastolic: int | None = Field(default=None, ge=30, le=200)
+    glucose_mg_dl: float | None = Field(default=None, ge=20, le=600)
+    context: str | None = None
+    measured_at: datetime | None = None  # default: now
+    note: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def whole_reading(self) -> "VitalReadingIn":
+        if self.kind == "bp":
+            if self.systolic is None or self.diastolic is None:
+                raise ValueError("Enter both blood pressure numbers.")
+            if self.systolic <= self.diastolic:
+                raise ValueError("The upper number must be higher than the lower number.")
+            self.glucose_mg_dl, self.context = None, None
+        else:
+            if self.glucose_mg_dl is None:
+                raise ValueError("Enter the sugar reading in mg/dL.")
+            if self.context not in vitals_rules.SUGAR_CONTEXTS:
+                raise ValueError("Choose fasting, 2 hours after a meal, or random.")
+            self.systolic, self.diastolic = None, None
+        if self.note is not None:
+            self.note = self.note.strip() or None
+        return self
+
+
+class VitalCategoryOut(BaseModel):
+    key: str
+    label: str
+    tone: str
+
+
+class VitalWarningOut(BaseModel):
+    code: str
+    level: str
+    title: str
+    text: str
+
+
+class VitalReadingOut(BaseModel):
+    id: int | None  # null for an earlier free-text entry, which is read-only
+    kind: str
+    systolic: int | None
+    diastolic: int | None
+    glucose_mg_dl: float | None
+    context: str | None
+    context_label: str | None
+    measured_at: datetime
+    note: str | None
+    earlier_entry: bool
+    category: VitalCategoryOut | None
+
+
+class VitalTrackerTodayOut(BaseModel):
+    last: VitalReadingOut | None
+    logged_today: bool
+    warnings: list[VitalWarningOut]
+    paused_note: str | None
+
+
+class WeightTodayOut(BaseModel):
+    last_kg: float | None
+    last_date: date | None
+    height_cm: float | None
+    bmi: float | None
+    band: VitalCategoryOut | None
+    band_note: str | None
+    logged_today: bool
+    warnings: list[VitalWarningOut]
+
+
+class VitalsOverviewOut(BaseModel):
+    pregnant: bool
+    pregnancy_note: str | None
+    advisory_note: str
+    settings: VitalsSettingsOut
+    bp: VitalTrackerTodayOut
+    sugar: VitalTrackerTodayOut
+    weight: WeightTodayOut
+
+
+class VitalStatsOut(BaseModel):
+    count: int
+    average: float | None
+    highest: float | None
+    lowest: float | None
+    percent_in_range: float | None
+    average_diastolic: float | None
+    highest_diastolic: float | None
+    lowest_diastolic: float | None
+
+
+class VitalPointOut(BaseModel):
+    at: datetime
+    systolic: int | None = None
+    diastolic: int | None = None
+    value: float | None = None
+    context: str | None = None
+
+
+class VitalsTrendOut(BaseModel):
+    kind: str
+    days: int
+    points: list[VitalPointOut]
+    stats: VitalStatsOut
+    paused_note: str | None
+
+
+class VitalsDoctorTrackerOut(BaseModel):
+    last: VitalReadingOut | None
+    stats: VitalStatsOut
+    warnings: list[VitalWarningOut]
+
+
+class VitalsDoctorSummaryOut(BaseModel):
+    shared: bool
+    pregnant: bool | None = None
+    paused_note: str | None = None
+    bp: VitalsDoctorTrackerOut | None = None
+    sugar: VitalsDoctorTrackerOut | None = None
+    days: int | None = None
     note: str | None = None

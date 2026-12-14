@@ -145,10 +145,15 @@ def setup(out_file: Path) -> None:
         # A female patient for the cycle tracking tests (the other patients have no sex recorded, so no cycle tracking).
         "cycleWoman": make_user("cycle-woman", "PATIENT"),
         "cycleWomanPhone": make_user("cycle-woman-phone", "PATIENT"),
+        # Adult patients for the health tracker tests (an age is needed for the BMI wording).
+        "vitalsPatient": make_user("vitals-patient", "PATIENT"),
+        "vitalsPatientPhone": make_user("vitals-patient-phone", "PATIENT"),
     }
     with base.engine.begin() as conn:
         for key in ("cycleWoman", "cycleWomanPhone"):
             conn.execute(text("update patient_profiles set gender = 'female' where user_id = :u"), {"u": users[key]["id"]})
+        for key in ("vitalsPatient", "vitalsPatientPhone"):
+            conn.execute(text("update patient_profiles set date_of_birth = '1990-01-01' where user_id = :u"), {"u": users[key]["id"]})
     base.hv_setup_doctor(users["doctorHomeVisit"]["id"], base.HV_HOME)
     with base.engine.begin() as conn:  # a female demo doctor with a home-visit fee and the (simulated) PMDC badge
         conn.execute(

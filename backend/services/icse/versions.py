@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from config import settings
 from models import ClinicalSummary, Medication, MedicineHistory, PatientReport, PatientVital, User, Vitals
-from services import body_measurements, body_record, clock, pregnancy
+from services import body_measurements, body_record, clock, pregnancy, vitals_tracker
 from services.icse import ai_jobs
 from services.icse.entities import ENTITIES_VERSION, extract_entities
 from services.icse.flags import printed_date
@@ -136,12 +136,18 @@ def gather(db: Session, patient: User) -> dict[str, Any]:
         rebuilt += was_rebuilt
         sources.append(source)
 
+    # Blood pressure and sugar are read only while the patient lets doctors see them (the health tracker's sharing
+    # switch, on by default). When it is off they are left out entirely: no value, and so no flag built from one. Oxygen
+    # saturation is not part of that switch and stays.
+    shared = vitals_tracker.is_sharing(db, patient.id)
     vitals_rows = db.query(PatientVital).filter(PatientVital.patient_id == patient.id).all()
-    basic_rows = db.query(Vitals).filter(Vitals.user_id == patient.id).all()
+    basic_rows = db.query(Vitals).filter(Vitals.user_id == patient.id).all() if shared else []
     for row in vitals_rows:
-        text = f"BP {row.blood_pressure_systolic}/{row.blood_pressure_diastolic} mmHg\nSpO2 {row.spo2} %"
-        if row.sugar_level is not None:
-            text += f"\nBlood Glucose {row.sugar_level:g}"
+        text = f"SpO2 {row.spo2} %"
+        if shared:
+            text = f"BP {row.blood_pressure_systolic}/{row.blood_pressure_diastolic} mmHg\n{text}"
+            if row.sugar_level is not None:
+                text += f"\nBlood Glucose {row.sugar_level:g}"
         sources.append(_vitals_source(f"vitals:{row.id}", row.recorded_at, text))
     for row in basic_rows:
         text = f"BP {row.blood_pressure}\nBlood Glucose {row.sugar_level}"
@@ -167,6 +173,7 @@ def gather(db: Session, patient: User) -> dict[str, Any]:
         "versions": {"summary": SUMMARY_VERSION, "entities": ENTITIES_VERSION, "lab_rules": LAB_RULES_VERSION},
         "reports": manifest_reports,
         "vitals": _hash(sorted((s["report_id"], s["date"], s["entities"]) for s in sources if s["kind"] == "vitals")),
+        "vitals_shared": shared,
         "medications": _hash(sorted(medications, key=lambda m: json.dumps(m, sort_keys=True))),
         "body": _hash(body),
     }
@@ -175,6 +182,7 @@ def gather(db: Session, patient: User) -> dict[str, Any]:
         "unreadable": unreadable,
         "medications": medications,
         "body": body,
+        "vitals_shared": shared,
         "manifest": manifest,
         "fingerprint": _hash(manifest),
         "rebuilt_reports": rebuilt,
@@ -196,7 +204,9 @@ def describe_change(previous: dict | None, current: dict) -> str:
         changes.append(f"{len(changed)} report(s) edited or re-read")
     if removed:
         changes.append(f"{len(removed)} report(s) deleted")
-    if previous.get("vitals") != current["vitals"]:
+    if previous.get("vitals_shared", True) != current.get("vitals_shared", True):
+        changes.append("the patient changed whether blood pressure and sugar are shared")
+    elif previous.get("vitals") != current["vitals"]:
         changes.append("vitals changed")
     if previous.get("body") != current.get("body"):
         changes.append("weight, height or pregnancy status changed")
@@ -205,6 +215,21 @@ def describe_change(previous: dict | None, current: dict) -> str:
     if previous.get("versions") != current["versions"]:
         changes.append("summary rules updated")
     return ("; ".join(changes) or "No change in the patient's data") + "."
+
+
+def contains_vitals(content: dict | None) -> bool:
+    """Was this stored version built with the patient's blood pressure or sugar? A version built while sharing was
+    off, or from no app-entered vitals at all, holds none. Older versions (no sharing flag) hold them when any app
+    vitals were used."""
+    if not content:
+        return False
+    manifest = (content.get("inputs") or {}).get("manifest") or {}
+    if manifest.get("vitals_shared") is False:
+        return False
+    return manifest.get("vitals") != _hash([])
+
+
+NOT_SHARED_PENDING = "The patient does not share blood pressure and sugar. Regenerate the summary to leave them out."
 
 
 def current_version(db: Session, patient_id: int) -> ClinicalSummary | None:
@@ -222,11 +247,11 @@ def status(db: Session, patient: User) -> dict[str, Any]:
     inputs = gather(db, patient)
     stale = summary is None or summary.input_fingerprint != inputs["fingerprint"]
     previous = (summary.content_json or {}).get("inputs", {}).get("manifest") if summary else None
-    return {
-        "summary": summary,
-        "out_of_date": stale,
-        "pending_change": describe_change(previous, inputs["manifest"]) if stale else None,
-    }
+    pending = describe_change(previous, inputs["manifest"]) if stale else None
+    if summary is not None and not inputs["vitals_shared"] and contains_vitals(summary.content_json):
+        # Sharing was switched off after this version was built: it is not shown, however old or new it is.
+        return {"summary": None, "out_of_date": True, "pending_change": NOT_SHARED_PENDING}
+    return {"summary": summary, "out_of_date": stale, "pending_change": pending}
 
 
 async def regenerate(
@@ -243,7 +268,12 @@ async def regenerate(
         )  # an AI paragraph that failed (the model was down) is tried again; nothing else changes
         return existing, False
     content = build_content(
-        inputs["sources"], inputs["medications"], inputs["unreadable"], today or clock.today(), inputs["body"]
+        inputs["sources"],
+        inputs["medications"],
+        inputs["unreadable"],
+        today or clock.today(),
+        inputs["body"],
+        inputs["vitals_shared"],
     )
     previous = (existing.content_json or {}).get("inputs", {}).get("manifest") if existing else None
     if settings.medgemma_enabled:

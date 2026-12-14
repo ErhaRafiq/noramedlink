@@ -84,6 +84,7 @@ DOCTOR_ROUTES = [
     ("DELETE", "/api/backend/doctor/patients/1/body-measurements/1"),
     ("PUT", "/api/backend/doctor/patients/1/pregnancy-status"),
     ("GET", "/api/backend/doctor/patients/1/cycle-summary"),
+    ("GET", "/api/backend/doctor/patients/1/vitals-summary"),
 ]
 PATIENT_ROUTES = [
 ]
@@ -112,6 +113,14 @@ FASTAPI_PATIENT_ROUTES = [
     ("GET", "/api/backend/patient/cycle/logs/2026-01-01"),
     ("PUT", "/api/backend/patient/cycle/logs/2026-01-01"),
     ("DELETE", "/api/backend/patient/cycle/data"),
+    ("GET", "/api/backend/patient/vitals-tracker/overview"),
+    ("GET", "/api/backend/patient/vitals-tracker/trend?kind=bp&days=30"),
+    ("PUT", "/api/backend/patient/vitals-tracker/settings"),
+    ("GET", "/api/backend/patient/vitals-tracker/readings"),
+    ("POST", "/api/backend/patient/vitals-tracker/readings"),
+    ("PATCH", "/api/backend/patient/vitals-tracker/readings/1"),
+    ("DELETE", "/api/backend/patient/vitals-tracker/readings/1"),
+    ("DELETE", "/api/backend/patient/vitals-tracker/data"),
     ("GET", "/api/backend/patient/medications"),
     ("POST", "/api/backend/patient/medications"),
     ("POST", "/api/backend/patient/medicine-reminders"),
@@ -164,6 +173,8 @@ USER_OWNED_ROWS = [
     ("cycle_day_logs", "user_id"),
     ("cycle_periods", "user_id"),
     ("cycle_settings", "user_id"),
+    ("vital_readings", "user_id"),
+    ("vitals_settings", "user_id"),
     ("audit_logs", "actor_id"),
     ("audit_logs", "patient_id"),
     ("symptom_sessions", "user_id"),
@@ -2429,6 +2440,7 @@ def run_tests() -> None:
     demo_doctor_setting_checks()
     account_management_checks()
     cycle_tracking_checks()
+    vitals_tracker_checks()
 
 
 
@@ -3200,6 +3212,199 @@ def cycle_tracking_checks() -> None:
     check("the erase is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'cycle.delete_all'", p=woman) == 1)
     check("the other patient's data is untouched", rows("cycle_settings", other) == 1)
     check("overview is back to not set up", call("GET", f"{base}/overview", t_w).json()["set_up"] is False)
+
+
+def vitals_tracker_checks() -> None:
+    """Health tracker (blood pressure, sugar, weight): own data only, rules, doctor view needs a grant AND sharing."""
+    from datetime import datetime as _dt
+
+    from database import SessionLocal
+    from services import clock, vitals_reminders
+
+    print("\n== health tracker ==")
+    base = "/api/backend/patient/vitals-tracker"
+    today = clock.today()
+
+    def rows(table: str, user_id: int) -> int:
+        return scalar(f"select count(*) from {table} where user_id = :u", u=user_id)
+
+    def stamp(hours_ago: float) -> str:
+        return (_dt.now(timezone.utc) - timedelta(hours=hours_ago)).isoformat()
+
+    def bp(token: str, systolic: int, diastolic: int, hours_ago: float = 0.1, note: str | None = None):
+        return call("POST", f"{base}/readings", token,
+                    {"kind": "bp", "systolic": systolic, "diastolic": diastolic, "measured_at": stamp(hours_ago), "note": note})
+
+    def sugar(token: str, value: float, context: str, hours_ago: float = 0.1):
+        return call("POST", f"{base}/readings", token,
+                    {"kind": "sugar", "glucose_mg_dl": value, "context": context, "measured_at": stamp(hours_ago)})
+
+    pat = create_user("vit-patient", "PATIENT")
+    other = create_user("vit-other", "PATIENT")
+    doctor = create_user("vit-doctor", "DOCTOR")
+    admin = create_user("vit-admin", "ADMIN")
+    t_p, t_o, t_d, t_a = (token_for(i) for i in (pat, other, doctor, admin))
+    with engine.begin() as conn:  # an adult age, so the ranges apply
+        conn.execute(text("update patient_profiles set date_of_birth = :d where user_id in (:a, :b)"), {"d": date(1990, 1, 1), "a": pat, "b": other})
+
+    # -- sign-in and role
+    check("tracker overview without a token -> 401", call("GET", f"{base}/overview").status_code == 401)
+    check("tracker overview as a doctor -> 403", call("GET", f"{base}/overview", t_d).status_code == 403)
+    check("tracker overview as an admin -> 403", call("GET", f"{base}/overview", t_a).status_code == 403)
+    check("no admin route for tracker data", call("GET", "/api/backend/admin/vitals-tracker", t_a).status_code in (403, 404))
+    check("tracker overview for a patient with no readings is empty",
+          (lambda o: o["bp"]["last"] is None and o["sugar"]["last"] is None and o["weight"]["last_kg"] is None
+           and o["settings"]["share_with_doctors"] is True and o["settings"]["remind_bp"] is False)(call("GET", f"{base}/overview", t_p).json()))
+
+    # -- validation
+    check("top number not above the bottom one -> 422", bp(t_p, 80, 80).status_code == 422)
+    check("blood pressure out of range -> 422", bp(t_p, 400, 80).status_code == 422)
+    check("sugar without a context -> 422", call("POST", f"{base}/readings", t_p, {"kind": "sugar", "glucose_mg_dl": 100}).status_code == 422)
+    check("sugar with an unknown context -> 422", sugar(t_p, 100, "brunch").status_code == 422)
+    check("a reading in the future -> 422", bp(t_p, 120, 80, hours_ago=-3).status_code == 422)
+    check("trend for 14 days -> 422", call("GET", f"{base}/trend?kind=bp&days=14", t_p).status_code == 422)
+    check("trend for an unknown kind -> 422", call("GET", f"{base}/trend?kind=pulse&days=7", t_p).status_code == 422)
+
+    # -- blood pressure: today card, categories, warnings
+    check("a normal reading is saved (201)", bp(t_p, 118, 76, hours_ago=30, note="after walking").status_code == 201)
+    today_bp = call("GET", f"{base}/overview", t_p).json()["bp"]
+    check("today card: last reading with its category", today_bp["last"]["category"]["key"] == "normal" and today_bp["warnings"] == [])
+    bp(t_p, 150, 95, hours_ago=5)
+    check("one high reading is no warning", call("GET", f"{base}/overview", t_p).json()["bp"]["warnings"] == [])
+    bp(t_p, 146, 92, hours_ago=2)
+    check("two high readings in a row warn (advice, not urgent)",
+          [w["code"] for w in call("GET", f"{base}/overview", t_p).json()["bp"]["warnings"]] == ["bp_stage2"])
+    bp(t_p, 190, 125, hours_ago=1)
+    urgent = call("GET", f"{base}/overview", t_p).json()["bp"]
+    check("180 over 120 or more is urgent on its own: seek medical care now",
+          urgent["last"]["category"]["key"] == "crisis" and urgent["warnings"][0]["level"] == "urgent"
+          and "seek medical care now" in urgent["warnings"][0]["text"].lower())
+
+    # -- sugar: context and urgent
+    sugar(t_p, 110, "fasting", hours_ago=4)
+    check("110 fasting is above the usual range", call("GET", f"{base}/overview", t_p).json()["sugar"]["last"]["category"]["key"] == "above")
+    sugar(t_p, 110, "after_meal", hours_ago=3)
+    check("110 after a meal is in the usual range", call("GET", f"{base}/overview", t_p).json()["sugar"]["last"]["category"]["key"] == "in_range")
+    sugar(t_p, 50, "random", hours_ago=0.5)
+    low = call("GET", f"{base}/overview", t_p).json()["sugar"]
+    check("under 54 is urgent on its own", low["warnings"][0]["level"] == "urgent" and low["last"]["category"]["key"] == "urgent_low")
+
+    # -- trend, statistics
+    for days in (7, 30, 90):
+        got = call("GET", f"{base}/trend?kind=bp&days={days}", t_p)
+        check(f"trend {days} days", got.status_code == 200 and got.json()["stats"]["count"] == 4 and got.json()["stats"]["highest"] == 190)
+    stats = call("GET", f"{base}/trend?kind=bp&days=30", t_p).json()["stats"]
+    check("statistics: average, lowest, share in range", stats["lowest"] == 118 and stats["percent_in_range"] == 25.0 and stats["average"] > 118)
+
+    # -- earlier free-text entries are read, unreadable ones skipped
+    call("POST", "/api/backend/patient/vitals/basic", t_o, {"blood_pressure": "128/84 mmHg", "sugar_level": "132 mg/dL"})
+    call("POST", "/api/backend/patient/vitals/basic", t_o, {"blood_pressure": "not measured", "sugar_level": "n/a"})
+    earlier = call("GET", f"{base}/trend?kind=bp&days=7", t_o).json()
+    check("an earlier free-text blood pressure counts and the unreadable one is skipped",
+          earlier["stats"]["count"] == 1 and earlier["stats"]["average"] == 128)
+    check("an earlier sugar entry counts as a random reading", call("GET", f"{base}/overview", t_o).json()["sugar"]["last"]["context"] == "random")
+
+    # -- the clinical summary follows the same sharing switch
+    call("POST", "/api/backend/patient/vitals/basic", t_o, {"blood_pressure": "190/125 mmHg", "sugar_level": "320 mg/dL"})
+    create_grant(doctor, other, expires_in=timedelta(hours=1))
+    sc = f"/api/backend/doctor/patients/{other}/clinical-summary"
+    shown = call("POST", sc + "/regenerate", t_d)
+    shown_text = json.dumps(shown.json().get("summary", {}).get("content", {})) if shown.status_code == 200 else ""
+    check("sharing on: the clinical summary holds the blood pressure and sugar flags",
+          shown.status_code == 200 and "190" in shown_text and "320" in shown_text, f"got {shown.status_code}")
+    old_number = shown.json()["summary"]["version"]
+    call("PUT", f"{base}/settings", t_o, {"share_with_doctors": False})
+    status = call("GET", sc, t_d).json()
+    check("sharing off: the earlier summary is withheld and the doctor is told to regenerate",
+          status.get("summary") is None and status.get("out_of_date") is True
+          and "does not share" in (status.get("pending_change") or ""), f"got {str(status)[:200]}")
+    listed = call("GET", sc + "/versions", t_d).json()
+    check("sharing off: the version list leaves out summaries that hold vitals",
+          listed.get("total") == 0 and listed.get("items") == [], f"got {str(listed)[:200]}")
+    check("sharing off: a stored version with vitals answers 404",
+          call("GET", f"{sc}/versions/{old_number}", t_d).status_code == 404)
+    left_out = call("POST", sc + "/regenerate", t_d)
+    left_content = left_out.json().get("summary", {}).get("content", {}) if left_out.status_code == 200 else {}
+    left_text = json.dumps(left_content) + left_out.json().get("summary", {}).get("summary_text", "")
+    check("sharing off: the new summary has no values, no flags and says 'Blood pressure and sugar not shared by the patient.'",
+          left_out.status_code == 200 and "190" not in left_text and "320" not in left_text
+          and "Blood pressure and sugar not shared by the patient." in left_content.get("missing_data", [])
+          and left_content.get("vitals_shared") is False, f"got {left_out.status_code} {left_content.get('missing_data')}")
+    check("sharing off: the new summary is current and visible", call("GET", sc, t_d).json().get("out_of_date") is False)
+    call("PUT", f"{base}/settings", t_o, {"share_with_doctors": True})
+    check("sharing on again: the earlier version is visible and the summary needs regenerating",
+          call("GET", f"{sc}/versions/{old_number}", t_d).status_code == 200
+          and call("GET", sc, t_d).json().get("out_of_date") is True)
+    create_grant(doctor, other, expires_in=timedelta(hours=-1))
+
+    # -- editing, ownership
+    mine = call("GET", f"{base}/readings?kind=bp", t_p).json()
+    check("readings list is paged and holds only my bp readings", mine["total"] == 4 and all(r["kind"] == "bp" for r in mine["items"]))
+    row_id = mine["items"][-1]["id"]
+    check("another patient cannot change my reading -> 404", call("PATCH", f"{base}/readings/{row_id}", t_o, {"kind": "bp", "systolic": 110, "diastolic": 70}).status_code == 404)
+    check("another patient cannot remove my reading -> 404", call("DELETE", f"{base}/readings/{row_id}", t_o).status_code == 404)
+    check("I can correct my reading", call("PATCH", f"{base}/readings/{row_id}", t_p, {"kind": "bp", "systolic": 116, "diastolic": 74, "measured_at": stamp(30)}).status_code == 200)
+    check("a reading's type cannot change -> 422", call("PATCH", f"{base}/readings/{row_id}", t_p, {"kind": "sugar", "glucose_mg_dl": 90, "context": "random"}).status_code == 422)
+    check("I can remove a reading", call("DELETE", f"{base}/readings/{row_id}", t_p).status_code == 200 and rows("vital_readings", pat) == 7 - 1)
+
+    # -- weight and BMI come from the body measurements
+    call("POST", "/api/backend/patient/body-measurements", t_p, {"height_cm": 170, "weight": 70, "measured_on": (today - timedelta(days=20)).isoformat()})
+    call("POST", "/api/backend/patient/body-measurements", t_p, {"weight": 64, "measured_on": today.isoformat()})
+    weight = call("GET", f"{base}/overview", t_p).json()["weight"]
+    check("weight today card: BMI with gentle wording, no medical label",
+          weight["bmi"] == 22.1 and weight["band"]["label"] == "Healthy range" and weight["logged_today"] is True)
+    check("a change of more than 5 percent in 30 days warns", [w["code"] for w in weight["warnings"]] == ["weight_change"])
+    check("weight trend works", call("GET", f"{base}/trend?kind=weight&days=30", t_p).json()["stats"]["count"] == 2)
+
+    # -- pregnancy
+    call("PUT", "/api/backend/patient/pregnancy-status", t_p, {"status": "pregnant"})
+    pregnant = call("GET", f"{base}/overview", t_p).json()
+    check("pregnant: ranges differ, ask your doctor; no categories; BMI paused",
+          "ask your doctor" in pregnant["pregnancy_note"].lower() and pregnant["bp"]["last"]["category"] is None
+          and pregnant["sugar"]["last"]["category"] is None and pregnant["weight"]["band"] is None)
+    check("pregnant: the urgent lines stay", [w["level"] for w in pregnant["bp"]["warnings"]] == ["urgent"])
+    call("PUT", "/api/backend/patient/pregnancy-status", t_p, {"status": "not_recorded"})
+
+    # -- doctor: grant AND sharing, every view audited, no notes
+    path = f"/api/backend/doctor/patients/{pat}/vitals-summary"
+    check("doctor without a grant -> 403", call("GET", path, t_d).status_code == 403)
+    create_grant(doctor, pat, expires_in=timedelta(hours=1))
+    seen = call("GET", path, t_d)
+    check("doctor with a grant and the default switch (on) -> summary",
+          seen.status_code == 200 and seen.json()["shared"] is True and seen.json()["bp"]["last"] is not None and seen.json()["sugar"]["stats"]["count"] == 3)
+    check("the doctor's summary never holds a note or the patient's own words", "after walking" not in seen.text)
+    check("the doctor's list shows the latest reading while sharing is on",
+          (lambda p: p and p["latestVitals"] is not None and "/" in p["latestVitals"]["bloodPressure"])(
+              next((x for x in call("GET", "/api/backend/doctor/overview", t_d).json()["patients"] if x["id"] == pat), None)))
+    call("PUT", f"{base}/settings", t_p, {"share_with_doctors": False, "remind_bp": False, "remind_sugar": False, "remind_weight": False})
+    off = call("GET", path, t_d)
+    check("sharing off -> shared false and nothing else", off.status_code == 200 and off.json()["shared"] is False and off.json()["bp"] is None)
+    check("sharing off hides the old doctor list reading too",
+          next(x for x in call("GET", "/api/backend/doctor/overview", t_d).json()["patients"] if x["id"] == pat)["latestVitals"] is None)
+    check("every doctor view is audited (summary views and the list)",
+          scalar("select count(*) from audit_logs where actor_id = :d and patient_id = :p and action = 'vitals.summary_view'", d=doctor, p=pat) >= 1)
+    check("switching sharing off is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'vitals.sharing_off'", p=pat) == 1)
+    call("PUT", f"{base}/settings", t_p, {"share_with_doctors": True, "remind_bp": True, "remind_sugar": False, "remind_weight": False})
+    check("switching sharing on is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'vitals.sharing_on'", p=pat) == 1)
+    check("a doctor cannot read another patient's summary without a grant", call("GET", f"/api/backend/doctor/patients/{other}/vitals-summary", t_d).status_code == 403)
+
+    # -- the reminder: the patient's choice, neutral wording, once, not when already logged today
+    with SessionLocal() as db:
+        check("no reminder when blood pressure was already logged today", vitals_reminders.send_due(db, today, {pat}) == 0)
+        added = vitals_reminders.send_due(db, today + timedelta(days=1), {pat})
+        again = vitals_reminders.send_due(db, today + timedelta(days=1), {pat})
+        none_chosen = vitals_reminders.send_due(db, today + timedelta(days=1), {other})
+    note = scalar("select body from notifications where user_id = :u and kind = 'vitals_reminder' limit 1", u=pat)
+    check("a reminder is made for the tracker she chose, with neutral wording", added == 1 and note == "You have a health tracking update.")
+    check("the same reminder is not made twice", again == 0)
+    check("no reminder for a patient who chose none", none_chosen == 0)
+
+    # -- delete everything
+    check("delete all tracker data", call("DELETE", f"{base}/data", t_p).status_code == 200)
+    check("readings and settings are gone", rows("vital_readings", pat) == 0 and rows("vitals_settings", pat) == 0)
+    check("the erase is audited", scalar("select count(*) from audit_logs where actor_id = :p and action = 'vitals.delete_all'", p=pat) == 1)
+    check("the other patient's earlier entries are untouched", scalar("select count(*) from vitals where user_id = :u", u=other) == 3)
+    check("the weight record is not part of the erase", len(call("GET", "/api/backend/patient/body-measurements", t_p).json()["items"]) == 2)
 
 
 def main() -> int:

@@ -45,6 +45,8 @@ DELETE: frozenset[tuple[str, str]] = frozenset(
         ("cycle_day_logs", "user_id"),
         ("cycle_periods", "user_id"),
         ("cycle_settings", "user_id"),
+        ("vital_readings", "user_id"),
+        ("vitals_settings", "user_id"),
         ("dashboard_otp_attempts", "actor_id"),
         ("doctor_availability", "doctor_id"),
         ("doctor_summaries", "patient_id"),

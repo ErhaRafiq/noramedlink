@@ -43,8 +43,9 @@ from routers import (
     reports,
     symptoms,
     vitals,
+    vitals_tracker,
 )
-from services import cycle_reminders, email_outbox, push
+from services import cycle_reminders, email_outbox, push, vitals_reminders
 from services.home_visits import worker as home_visit_worker
 from services.icse import ai_jobs
 
@@ -82,6 +83,7 @@ async def lifespan(app: FastAPI):
     pushes = asyncio.create_task(push.run_worker(stop))  # taps the phone app on the shoulder for new notifications
     visits = asyncio.create_task(home_visit_worker.run(stop))  # ends home visit offers nobody answered in time
     cycles = asyncio.create_task(cycle_reminders.run(stop))  # 9:00 local cycle reminders, neutral wording
+    vitals_tasks = asyncio.create_task(vitals_reminders.run(stop))  # 9:00 local health tracker reminders
     summaries = asyncio.create_task(
         ai_jobs.run_worker(stop)
     )  # writes the AI paragraph of a summary (only with MEDGEMMA_ENABLED=1)
@@ -93,6 +95,7 @@ async def lifespan(app: FastAPI):
         worker.cancel()
         visits.cancel()
         cycles.cancel()
+        vitals_tasks.cancel()
         pushes.cancel()
         summaries.cancel()
         if warm:
@@ -171,6 +174,7 @@ app.include_router(dashboard_access.router)
 app.include_router(emergency.router)
 app.include_router(home_visits.router)
 app.include_router(cycle.router)
+app.include_router(vitals_tracker.router)
 app.include_router(files.router)
 
 

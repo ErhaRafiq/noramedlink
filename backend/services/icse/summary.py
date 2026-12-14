@@ -112,7 +112,17 @@ def _app_medicines(medications: list[dict], today: date) -> list[dict]:
     return current
 
 
-def _missing(sources: list[dict], unreadable: list[dict], flags: dict, allergies: dict, medicines: dict) -> list[str]:
+VITALS_NOT_SHARED = "Blood pressure and sugar not shared by the patient."
+
+
+def _missing(
+    sources: list[dict],
+    unreadable: list[dict],
+    flags: dict,
+    allergies: dict,
+    medicines: dict,
+    vitals_shared: bool = True,
+) -> list[str]:
     reports = [s for s in sources if s.get("kind", "report") == "report"]
     vitals = [s for s in sources if s.get("kind") == "vitals"]
     missing = []
@@ -124,7 +134,11 @@ def _missing(sources: list[dict], unreadable: list[dict], flags: dict, allergies
         missing.append("No allergy information in any report.")
     if not medicines["from_app"] and not medicines["from_reports"]:
         missing.append("No medicines entered in the app or listed in a report.")
-    if not vitals:
+    if not vitals_shared:
+        missing.append(
+            VITALS_NOT_SHARED
+        )  # said once, instead of "No vitals entered": the doctor is told why, never what
+    elif not vitals:
         missing.append("No vitals entered in the app.")
     undated = [s for s in reports if not s.get("date")]
     if undated:
@@ -173,11 +187,18 @@ def _key_findings(
 
 
 def build_content(
-    sources: list[dict], medications: list[dict], unreadable: list[dict], today: date, body: dict | None = None
+    sources: list[dict],
+    medications: list[dict],
+    unreadable: list[dict],
+    today: date,
+    body: dict | None = None,
+    vitals_shared: bool = True,
 ) -> dict[str, Any]:
     """`sources`: oldest first, each {"report_id", "title", "kind" ("report"/"vitals"), "date",
     "date_source", "entities"}; `medications`: medicine lists entered in the app; `unreadable`:
-    reports with no usable text; `body`: the weights, heights, age and pregnancy status (versions.gather), or None."""
+    reports with no usable text; `body`: the weights, heights, age and pregnancy status (versions.gather), or None;
+    `vitals_shared`: False when the patient switched off sharing blood pressure and sugar (versions.gather then left
+    those readings out of `sources`; this only words the missing-data line)."""
     flags = build_flags(sources)
     abnormal = [f for f in flags["flags"] if f["kind"] in RESULT_KINDS]
     other_flags = [f for f in flags["flags"] if f["kind"] not in RESULT_KINDS]
@@ -217,7 +238,8 @@ def build_content(
         "body": section,
         "flags": other_flags,
         "check_original": flags["check_original"],
-        "missing_data": _missing(sources, unreadable, flags, allergies, medicines)
+        "vitals_shared": vitals_shared,
+        "missing_data": _missing(sources, unreadable, flags, allergies, medicines, vitals_shared)
         + (missing_lines(section) if section else []),
         "notes": flags["notes"],
         "sources": [_ref(s) for s in sources if s.get("kind", "report") == "report"],
