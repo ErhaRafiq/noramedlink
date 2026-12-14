@@ -54,7 +54,7 @@ def entries() -> list[dict[str, Any]]:
                 **row,
                 "requires": split_list(row["requires"]),
                 "excludes": split_list(row["excludes"]),
-                "doctor_confirms": [c.strip() for c in row["doctor_confirms"].split("|") if c.strip()],
+                "doctor_confirms": [c.strip() for c in row["doctor_confirms"].split(" // ") if c.strip()],
                 "components": split_list(row["components"]),
             }
         )

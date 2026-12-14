@@ -80,6 +80,9 @@ DOCTOR_ROUTES = [
     ("POST", "/api/backend/doctor/patients/1/consultations/1/diagnoses"),
     ("POST", "/api/backend/doctor/patients/1/consultations/1/diagnoses/1/confirm"),
     ("POST", "/api/backend/doctor/patients/1/consultations/1/diagnoses/1/reject"),
+    ("POST", "/api/backend/doctor/patients/1/consultations/1/candidates"),
+    ("GET", "/api/backend/doctor/patients/1/consultations/1/candidates"),
+    ("POST", "/api/backend/doctor/patients/1/consultations/1/candidates/1/decision"),
     ("GET", "/api/backend/doctor/icd10/search?q=cough"),
     ("GET", "/api/backend/doctor/medicines/search?q=glucophage"),
     ("POST", "/api/backend/doctor/patients/1/medication-check"),
@@ -3533,6 +3536,78 @@ def consultation_checks() -> None:
     check("the decisions are audited", scalar("select count(*) from audit_logs where actor_id = :d and action = 'consult.diagnosis'", d=doc) >= 3)
     check("another patient's consultation cannot be changed through this patient's url",
           call("PUT", f"{base(other)}/consultations/{cid}", t_d, symptoms).status_code == 403)
+
+    # -- stages 4 to 6: medicine options for a confirmed diagnosis (rules, sources, safety status, ranking, governance)
+    cand_url = f"{cons}/candidates"
+    check("options as a patient -> 403", call("POST", cand_url, t_p, {"diagnosis_id": 1}).status_code == 403)
+    check("options as an admin -> 403", call("POST", cand_url, t_a, {"diagnosis_id": 1}).status_code == 403)
+    check("options by a doctor without a grant -> 403", call("POST", cand_url, t_d2, {"diagnosis_id": 1}).status_code == 403)
+    check("options through another patient's url -> 403", call("POST", f"{base(other)}/consultations/{cid}/candidates", t_d, {"diagnosis_id": 1}).status_code == 403)
+    check("no run yet: the latest options are null", call("GET", cand_url, t_d).json() is None)
+    open_candidate = next((d["id"] for d in changed.json()["diagnoses"] if d["status"] == "candidate"), None)
+    check("options are refused for a diagnosis the doctor has not confirmed -> 409",
+          open_candidate is not None and call("POST", cand_url, t_d, {"diagnosis_id": open_candidate}).status_code == 409)
+    i10 = next(d["id"] for d in changed.json()["diagnoses"] if d["code"] == "I10" and d["status"] == "confirmed")
+    check("an unknown assessment value -> 422", call("POST", cand_url, t_d, {"diagnosis_id": i10, "assessment": {"family_origin": "x"}}).status_code == 422)
+    first_run = call("POST", cand_url, t_d, {"diagnosis_id": i10, "assessment": {"family_origin": "other"}})
+    fr = first_run.json() if first_run.status_code == 201 else {}
+    check("options are made for the confirmed diagnosis (201) and never create a prescription",
+          first_run.status_code == 201 and fr.get("creates_prescription", fr.get("result", {}).get("creates_prescription")) is False
+          and fr["result"]["pathway"]["id"] == "htn" and fr["run_no"] == 1, f"got {first_run.status_code} {first_run.text[:200]}")
+    check("a missing sex and pregnancy status is asked for, not assumed",
+          fr["result"]["outcome"] == "needs_information" and any("pregnancy" in m for c in fr["result"]["needs_information"] for m in c["missing"]))
+    with engine.begin() as conn:
+        conn.execute(text("update patient_profiles set gender = 'male' where user_id = :u"), {"u": pat})
+    run2 = call("POST", cand_url, t_d, {"diagnosis_id": i10, "assessment": {"family_origin": "other"}}).json()
+    res2 = run2.get("result", {})
+    opts = res2.get("candidates", [])
+    check("with the details entered, the guideline options appear, ranked", run2.get("run_no") == 2 and res2.get("outcome") == "candidates"
+          and {"ACE inhibitor", "angiotensin II receptor blocker (ARB)"} <= {o["name"] for o in opts} and [o["ranking"]["rank"] for o in opts] == list(range(1, len(opts) + 1)))
+    check("every option carries its source, a mandatory review flag and ranking factors with their contributions",
+          all(o["mandatory_review"] and o["ranking"]["factors"] and all({"value", "weight", "contribution"} <= set(f) for f in o["ranking"]["factors"])
+              and any(s["role"] == "primary" and s["quote"] and s["url"].startswith("https://") and s["date"] for s in o["sources"]) for o in opts))
+    check("a class-level option never reads 'No rule triggered'", all(o["safety"]["status"] != "no_rule_triggered" for o in opts))
+    check("the result states it is a demonstration, not reviewed, not a prescription",
+          "not clinically reviewed" in res2["kb"]["notice"] and "Not a prescription" in res2["disclaimer"] and "not learned from data" in res2["ranking_note"])
+    check("a new run keeps the old one", scalar("select count(*) from consultation_candidate_runs where consultation_id = :c", c=cid) == 2)
+    latest = call("GET", cand_url, t_d).json()
+    check("the latest run is returned, with the policy", latest["id"] == run2["id"] and latest["current"] is True and len(latest["policy"]) >= 5)
+    acei = next(o for o in opts if o["name"] == "ACE inhibitor")
+    decide_url = f"{cand_url}/{run2['id']}/decision"
+    check("selecting without confirming the listed checks -> 422",
+          call("POST", decide_url, t_d, {"group": "acei", "decision": "select", "reason": "x" * 30}).status_code == 422)
+    check("selecting an option that is not 'No rule triggered' needs a written reason -> 422",
+          call("POST", decide_url, t_d, {"group": "acei", "decision": "select", "confirmed": acei["doctor_confirms"]}).status_code == 422)
+    check("an option that is not in the run -> 404", call("POST", decide_url, t_d, {"group": "nothing", "decision": "reject"}).status_code == 404)
+    check("another doctor cannot decide -> 403/404", call("POST", decide_url, t_d2, {"group": "acei", "decision": "reject"}).status_code in (403, 404))
+    check("a decision on an old run -> 409",
+          call("POST", f"{cand_url}/{first_run.json()['id']}/decision", t_d, {"group": "acei", "decision": "reject"}).status_code == 409)
+    chosen = call("POST", decide_url, t_d, {"group": "acei", "decision": "select", "confirmed": acei["doctor_confirms"],
+                                            "reason": "Type 2 diabetes with hypertension, step 1 per the cited recommendation."})
+    check("with every check confirmed and a reason, the doctor selects an option for consideration",
+          chosen.status_code == 200 and any(d["group"] == "acei" and d["decision"] == "select" for d in chosen.json()["decisions"])
+          and "Nothing has been prescribed" in chosen.json()["next_step"])
+    rejected_option = call("POST", decide_url, t_d, {"group": "arb", "decision": "reject"})
+    check("rejecting needs no reason", rejected_option.status_code == 200 and len(rejected_option.json()["decisions"]) == 2)
+    check("selecting an option never creates a prescription", scalar("select count(*) from prescriptions where patient_id = :p", p=pat) == 0)
+    steps2 = [e["step"] for e in call("GET", cons, t_d).json()["events"]]
+    check("runs and decisions are in the consultation log", steps2.count("candidates_generated") == 2 and steps2.count("candidate_decision") == 2)
+    check("runs and decisions are audited",
+          scalar("select count(*) from audit_logs where actor_id = :d and action = 'consult.candidates'", d=doc) == 2
+          and scalar("select count(*) from audit_logs where actor_id = :d and action = 'consult.candidate_decision'", d=doc) == 2)
+
+    call("POST", f"{cons}/diagnoses", t_d, {"code": "J06.9"})
+    j069 = next(d["id"] for d in call("GET", cons, t_d).json()["diagnoses"] if d["code"] == "J06.9")
+    unsupported = call("POST", cand_url, t_d, {"diagnosis_id": j069}).json()
+    check("a diagnosis the pathways do not cover returns no options and says so",
+          unsupported["result"]["outcome"] == "unsupported_diagnosis" and unsupported["result"]["candidates"] == [] and unsupported["result"]["pathway"] is None)
+    call("POST", f"{cons}/diagnoses", t_d, {"code": "J02.9"})
+    j029 = next(d["id"] for d in call("GET", cons, t_d).json()["diagnoses"] if d["code"] == "J02.9")
+    low = call("POST", cand_url, t_d, {"diagnosis_id": j029, "assessment": {"fever_pain": 0}}).json()
+    check("a low sore throat score gives 'no antibiotic', with the guideline wording and source",
+          low["result"]["outcome"] == "no_candidate" and "Do not offer an antibiotic prescription" in low["result"]["gates"][0]["source"]["quote"])
+    check("a candidate that does not exist cannot be selected in a no-candidate run -> 404",
+          call("POST", f"{cand_url}/{low['id']}/decision", t_d, {"group": "phenoxymethylpenicillin", "decision": "select"}).status_code == 404)
 
     call("PUT", "/api/backend/patient/vitals-tracker/settings", t_p, {"share_with_doctors": False})
     check("the history follows the patient's sharing switch for blood pressure and sugar",
