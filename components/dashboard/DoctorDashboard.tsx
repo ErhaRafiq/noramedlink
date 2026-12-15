@@ -19,6 +19,7 @@ import { BodyMeasurementsCard } from "./doctor/BodyMeasurementsCard";
 import { CycleSummaryCard } from "./doctor/CycleSummaryCard";
 import { VitalsSummaryCard } from "./doctor/VitalsSummaryCard";
 import { HealthRecordCard } from "./doctor/HealthRecordCard";
+import { ConsultCard } from "./doctor/consult/ConsultCard";
 import { PrescribeCard } from "./doctor/prescribe/PrescribeCard";
 import { DoctorAppointmentsCard } from "./doctor/DoctorAppointmentsCard";
 import { WorkloadCard } from "./doctor/WorkloadCard";
@@ -32,6 +33,7 @@ const NAV: DashboardNavItem[] = [
   { id: "patient-file", label: "Patient file", icon: FileSearch },
   { id: "clinical-summary", label: "Clinical summary", icon: ClipboardList },
   { id: "health-record", label: "Health record", icon: HeartPulse },
+  { id: "consultation", label: "Consultation", icon: Stethoscope },
   { id: "prescribe", label: "Prescribe", icon: Pill },
   { id: "home-visits", label: "Home visits", icon: Home },
 ];
@@ -151,6 +153,7 @@ export function DoctorDashboard() {
               />
               <VitalsSummaryCard key={`vs-${activePatient.id}`} patientId={activePatient.id} patientName={activePatient.name} />
               <CycleSummaryCard key={`cy-${activePatient.id}`} patientId={activePatient.id} patientName={activePatient.name} />
+              <ConsultCard key={`co-${activePatient.id}`} patientId={activePatient.id} patientName={activePatient.name} />
               <PrescribeCard
                 key={`rx-${activePatient.id}`}
                 patientId={activePatient.id}
