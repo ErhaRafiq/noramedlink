@@ -42,6 +42,7 @@ DELETE: frozenset[tuple[str, str]] = frozenset(
     {
         ("auth_tokens", "user_id"),
         ("clinical_summaries", "patient_id"),
+        ("consultations", "patient_id"),
         ("cycle_day_logs", "user_id"),
         ("cycle_periods", "user_id"),
         ("cycle_settings", "user_id"),
@@ -98,6 +99,10 @@ KEEP: dict[tuple[str, str], str] = {
     ("audit_logs", "actor_id"): "the audit log has no medical text and must stay whole",
     ("audit_logs", "patient_id"): "the audit log has no medical text and must stay whole",
     ("clinical_summaries", "generated_by_id"): "belongs to another person's record",
+    ("consultation_diagnoses", "decided_by_id"): "an id on the doctor's decision, no identity in it",
+    ("consultation_candidate_runs", "created_by_id"): "an id on the recorded result, no identity in it",
+    ("consultation_events", "actor_id"): "an id in the consultation log, no identity in it",
+    ("consultations", "doctor_id"): "belongs to the patient's record",
     ("doctor_profiles", "pmdc_checked_by_id"): "an administrator's id",
     ("emergency_bookings", "doctor_id"): "belongs to another person's old booking",
     ("home_visit_offers", "doctor_id"): "an offer to a doctor, no identity in it",

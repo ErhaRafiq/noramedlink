@@ -314,6 +314,21 @@ def check_item(item: Med, proposed: Proposed, others: list[Med], context: Patien
     return sorted(unique.values(), key=lambda a: -RANK[a["severity"]])
 
 
+def check_class(class_name: str, others: list[Med], context: PatientContext) -> list[dict]:
+    """The checks that work on a class of medicines (allergy cross-reactivity, class-based interaction, duplicate-class
+    and condition/lab rules written for a class), for a recommendation that names a class and not yet one medicine.
+    Doses and rules written for one named medicine need that medicine: they run when it is chosen."""
+    item = Med(name=f"{class_name} (class)", classes=(class_name,))
+    alerts = [
+        *_allergy_alerts(item, context),
+        *_interaction_alerts(item, others),
+        *_duplicate_alerts(item, others),
+        *_contraindication_alerts(item, context),
+    ]
+    unique = {alert["id"]: alert for alert in alerts}
+    return sorted(unique.values(), key=lambda a: -RANK[a["severity"]])
+
+
 def worst(alerts: list[dict]) -> str | None:
     return max((a["severity"] for a in alerts), key=lambda s: RANK[s], default=None)
 

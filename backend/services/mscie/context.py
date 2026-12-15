@@ -34,9 +34,10 @@ def _report_label(source: dict) -> str:
     return f"{title}, {source['date']}" if source.get("date") else title
 
 
-def build_context(db: Session, patient: User, today: date | None = None) -> PatientContext:
+def build_context(db: Session, patient: User, today: date | None = None, inputs: dict | None = None) -> PatientContext:
+    """`inputs` is what `gather` returned, when the caller already has it (the record is then read once)."""
     today = today or clock.today()
-    inputs = gather(db, patient)
+    inputs = inputs if inputs is not None else gather(db, patient)
     sources = inputs["sources"]  # oldest first
     context = PatientContext()
 

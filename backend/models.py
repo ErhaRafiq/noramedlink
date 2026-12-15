@@ -1331,3 +1331,116 @@ class VitalsSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class Consultation(Base):
+    """One consultation a doctor opened for a patient: what the doctor entered now (symptoms, observations), the
+    history the system retrieved for it (kept as it was, with sources and dates) and what each later step produced.
+    A completed consultation is never changed: a correction is a new row that points back with `supersedes_id`."""
+
+    __tablename__ = "consultations"
+    __table_args__ = (Index("consultations_patient_id_created_at_idx", "patient_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    doctor_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default="draft", server_default="draft", nullable=False
+    )  # draft | completed | cancelled
+    supersedes_id: Mapped[int | None] = mapped_column(
+        ForeignKey("consultations.id", ondelete="SET NULL"), nullable=True
+    )
+    symptoms: Mapped[list] = mapped_column(JSON, default=list, nullable=False)  # [{text, duration, severity}]
+    observations: Mapped[str | None] = mapped_column(Text, nullable=True)
+    findings: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)  # new examination findings and vitals
+    history_snapshot: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    extraction: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    diagnoses: Mapped[list["ConsultationDiagnosis"]] = relationship(
+        cascade="all, delete-orphan", order_by="ConsultationDiagnosis.id", viewonly=False
+    )
+    events: Mapped[list["ConsultationEvent"]] = relationship(
+        back_populates="consultation", cascade="all, delete-orphan", order_by="ConsultationEvent.id"
+    )
+
+
+class ConsultationEvent(Base):
+    """The governance log of one consultation: each step (history retrieved, entities extracted, diagnosis confirmed,
+    candidates filtered, ranked, approved or rejected) with a structured detail. Rows are only added, never changed."""
+
+    __tablename__ = "consultation_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    consultation_id: Mapped[int] = mapped_column(
+        ForeignKey("consultations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    step: Mapped[str] = mapped_column(String(40), nullable=False)
+    detail: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    consultation: Mapped[Consultation] = relationship(back_populates="events")
+
+
+class ConsultationDiagnosis(Base):
+    """A diagnosis considered in a consultation: a code matched to words that were reported (a candidate), or one the
+    doctor searched for and added. Only the treating doctor confirms or rejects; a candidate is never a diagnosis
+    until then. The row keeps the words, the match and its evidence as they were."""
+
+    __tablename__ = "consultation_diagnoses"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('candidate', 'confirmed', 'rejected', 'superseded')", name="ck_consultation_diagnoses_status"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    consultation_id: Mapped[int] = mapped_column(
+        ForeignKey("consultations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    source: Mapped[str] = mapped_column(String(20), nullable=False)  # suggested | doctor_search
+    entity_name: Mapped[str | None] = mapped_column(String(200), nullable=True)  # the words that were matched
+    entity_kind: Mapped[str | None] = mapped_column(String(20), nullable=True)  # symptom | condition
+    entity_certainty: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    code: Mapped[str] = mapped_column(String(10), nullable=False)
+    description: Mapped[str] = mapped_column(String(300), nullable=False)
+    words_found: Mapped[float | None] = mapped_column(Float, nullable=True)  # text similarity, not a probability
+    uncertainty: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    matched_text: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    evidence: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(12), default="candidate", server_default="candidate", nullable=False)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ConsultationCandidateRun(Base):
+    """One run of the medicine-options rules (stages 4 to 6) for a confirmed diagnosis: the diagnosis code, what the
+    doctor entered, the knowledge-base version and the whole result (every option with its sources, safety status and
+    ranking factors) exactly as it was shown. A new run never changes an old one; decisions on options are rows of
+    `consultation_events`. Nothing here is a prescription."""
+
+    __tablename__ = "consultation_candidate_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    consultation_id: Mapped[int] = mapped_column(
+        ForeignKey("consultations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    diagnosis_id: Mapped[int | None] = mapped_column(
+        ForeignKey("consultation_diagnoses.id", ondelete="SET NULL"), nullable=True
+    )
+    run_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    kb_version: Mapped[str] = mapped_column(String(30), nullable=False)
+    code: Mapped[str] = mapped_column(String(10), nullable=False)
+    assessment: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    outcome: Mapped[str] = mapped_column(String(30), nullable=False)
+    result: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
