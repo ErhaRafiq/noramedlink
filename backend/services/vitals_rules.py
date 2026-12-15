@@ -119,10 +119,10 @@ def bp_category(systolic: int, diastolic: int) -> Category:
         return _BP["stage2"]
     if systolic >= BP_STAGE1[0] or diastolic >= BP_STAGE1[1]:
         return _BP["stage1"]
-    if systolic >= BP_ELEVATED_SYSTOLIC:
-        return _BP["elevated"]
     if systolic < BP_LOW[0] or diastolic < BP_LOW[1]:
         return _BP["low"]
+    if systolic >= BP_ELEVATED_SYSTOLIC:
+        return _BP["elevated"]
     return _BP["normal"]
 
 

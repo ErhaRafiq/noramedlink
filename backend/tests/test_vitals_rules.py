@@ -28,6 +28,9 @@ def sugar(*items):
         (119, 79, "normal"),
         (120, 79, "elevated"),
         (129, 79, "elevated"),
+        (120, 30, "low"),
+        (120, 50, "low"),
+        (125, 59, "low"),
         (125, 80, "stage1"),  # a diastolic of 80 is stage 1 even with a normal systolic
         (130, 70, "stage1"),
         (139, 89, "stage1"),
