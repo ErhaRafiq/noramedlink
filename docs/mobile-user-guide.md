@@ -28,7 +28,7 @@ The tabs are Home, Health, Doctors, Reports and Account. The bell on Home shows 
 - Open a doctor to see their times and reviews. **Book** by choosing the type of visit, a day and a time (clinic time, PKT), and a reason. You can add your one-time code so the doctor sees your record.
 - **My appointments**: join an online visit (the button appears 15 minutes before the start), move, cancel, rate after the visit, and pay.
 - **Payments**: pay on Stripe's page in your browser (test mode in this project, so use Stripe's test card). Receipts are listed under Payments.
-- **Symptom checker**: describe how you feel in your own words. It suggests which kind of doctor to see first. If you describe a warning sign it shows only the emergency message and a button to call 1122.
+- **Recommend a specialist**: describe how you feel in your own words. It suggests which kind of doctor to see first. If you describe a warning sign it shows only the emergency message and a button to call 1122.
 - **Home visits**: for a problem that is not an emergency. Answer the safety questions (a "yes" to any shows the emergency message and nothing is sent), share your location or type it, add your address and phone, and either let the app match a doctor or choose one. The request page updates by itself; you can cancel until the doctor arrives. The doctor's arrival time is their own estimate.
 
 **Reports**: add a report from the camera, gallery or files (PDF, image or Word, up to the size shown). It is read and explained in simple words. Open a report to see its summary, ask questions about it, view the original file, correct the text, rename or delete it. Summaries are advice, not a diagnosis.

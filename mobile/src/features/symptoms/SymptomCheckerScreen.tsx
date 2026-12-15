@@ -61,7 +61,7 @@ export function SymptomCheckerScreen() {
   return (
     <Screen>
       <Text variant="heading" accessibilityRole="header">
-        Symptom checker
+        Recommend a specialist
       </Text>
       <Text tone="textMuted">
         Describe what you feel, in your own words. It suggests which kind of doctor to see first. It is not a diagnosis.

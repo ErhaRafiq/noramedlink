@@ -13,7 +13,7 @@ Push needs `PUSH_ENABLED=1` on the server and the Firebase credentials in the bu
 2. **Home**: allergies, today's medicines, readings. Say the app shows numbers and never says good or bad.
 3. **Health → Blood pressure and sugar**: add a reading, watch the chart move. Open **Health record**: allergies feed the medicine check.
 4. **Reports**: add a report from the camera or files; open it and show the plain-words explanation and "ask a question". Say it is advice, not a diagnosis.
-5. **Doctors → Symptom checker**: type "a sore throat and a mild fever" and show the suggested kind of doctor. Type "crushing chest pain" and show that only the emergency message and the **Call 1122** button appear: no doctors, no booking.
+5. **Doctors → Recommend a specialist**: type "a sore throat and a mild fever" and show the suggested kind of doctor. Type "crushing chest pain" and show that only the emergency message and the **Call 1122** button appear: no doctors, no booking.
 6. **Book**: open `doctor-0001`'s page, choose a time (clinic time), book. Show **My appointments**; show the Join button is not there yet for an online visit.
 7. **Pay** (test mode): the Stripe page opens in the browser; use Stripe's test card; the app waits for confirmation.
 8. **Home visit**: answer "yes" to one safety question to show the emergency message and "Nothing was saved". Start over, answer all "no", share location, send the request.

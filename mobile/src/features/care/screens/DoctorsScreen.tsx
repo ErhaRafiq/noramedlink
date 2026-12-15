@@ -83,7 +83,7 @@ export function DoctorsScreen() {
           onPress={() => router.push("/doctors/payments")}
         />
         <Button
-          title="Symptom checker"
+          title="Recommend a specialist"
           variant="secondary"
           fullWidth={false}
           onPress={() => router.push("/doctors/symptoms")}
