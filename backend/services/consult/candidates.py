@@ -22,7 +22,7 @@ from typing import Any
 from services.mscie import engine
 from services.mscie.engine import PatientContext, Proposed
 
-from . import pathways, ranking, safety
+from . import drap_registry, pathways, ranking, safety
 from .rules import MET, NOT_MET, UNKNOWN, Patient
 
 TIER_ORDER = {"first_line": 0, "alternative": 1, "second_line": 2, "consider": 3}
@@ -109,6 +109,7 @@ def _candidate(
             "why": [f"{item['token']}: {item['reason']}" for item in best["required"][MET]],
             "missing": [],
             "doctor_confirms": row["doctor_confirms"],
+            "drap": drap_registry.lookup(row["medicine"], row["components"]),
             "sources": supporting,
             "safety": safety.check(row, context, today),
         }  # fmt: skip
@@ -126,6 +127,7 @@ def _candidate(
             "why": [f"{item['token']}: {item['reason']}" for item in best["required"][MET]],
             "missing": missing,
             "doctor_confirms": row["doctor_confirms"],
+            "drap": drap_registry.lookup(row["medicine"], row["components"]),
             "sources": [_source(row), *(_source(r) for r in listings)],
             "safety": {"status": safety.INSUFFICIENT, "label": safety.LABELS[safety.INSUFFICIENT], "blocked": False, "alerts": [],
                        "checked": [], "not_checked": [], "missing": missing, "expected_checks": 0,
