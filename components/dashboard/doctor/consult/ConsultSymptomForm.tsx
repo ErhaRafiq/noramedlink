@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { SYMPTOM_SEVERITIES } from "@/lib/consult";
@@ -10,17 +11,35 @@ import type { ConsultationInput, ConsultSymptomInput, ConsultVitalsInput } from 
 
 type Row = { text: string; duration: string; severity: string };
 const EMPTY: Row = { text: "", duration: "", severity: "" };
-const VITALS: { key: keyof ConsultVitalsInput; label: string; step?: string }[] = [
-  { key: "temperature_c", label: "Temperature (°C)", step: "0.1" },
-  { key: "pulse", label: "Pulse (per minute)" },
-  { key: "respiratory_rate", label: "Breaths per minute" },
-  { key: "spo2", label: "Oxygen saturation (%)" },
-  { key: "systolic", label: "Blood pressure, top number" },
-  { key: "diastolic", label: "Blood pressure, bottom number" },
+const VITALS: { key: keyof ConsultVitalsInput; label: string; min: number; max: number; step?: string }[] = [
+  { key: "temperature_c", label: "Temperature (°C)", min: 30, max: 45, step: "0.1" },
+  { key: "pulse", label: "Pulse (per minute)", min: 20, max: 250 },
+  { key: "respiratory_rate", label: "Breaths per minute", min: 4, max: 80 },
+  { key: "spo2", label: "Oxygen saturation (%)", min: 50, max: 100 },
+  { key: "systolic", label: "Blood pressure, top number", min: 50, max: 300 },
+  { key: "diastolic", label: "Blood pressure, bottom number", min: 30, max: 200 },
 ];
 
+/** The same limits the server enforces, in words that name the field. Empty means no problems. */
+function vitalProblems(vitals: Record<string, string>): Record<string, string> {
+  const problems: Record<string, string> = {};
+  for (const { key, label, min, max } of VITALS) {
+    const raw = vitals[key];
+    if (raw === undefined || raw.trim() === "") continue;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < min || n > max) problems[key] = `${label} must be between ${min} and ${max}.`;
+  }
+  const top = vitals.systolic?.trim();
+  const bottom = vitals.diastolic?.trim();
+  if (!problems.systolic && !problems.diastolic) {
+    if (Boolean(top) !== Boolean(bottom)) problems[top ? "diastolic" : "systolic"] = "Enter both blood pressure numbers, or neither.";
+    else if (top && bottom && Number(top) <= Number(bottom)) problems.systolic = "The top blood pressure number must be higher than the bottom one.";
+  }
+  return problems;
+}
+
 /** Only what is new today: symptoms, observations and vitals. The history is read from the record. */
-export function ConsultSymptomForm({ busy, saved, onSubmit }: { busy: boolean; saved: boolean; onSubmit: (input: ConsultationInput) => void }) {
+export function ConsultSymptomForm({ busy, saved, error, onSubmit }: { busy: boolean; saved: boolean; error: string | null; onSubmit: (input: ConsultationInput) => void }) {
   const [rows, setRows] = useState<Row[]>([{ ...EMPTY }]);
   const [observations, setObservations] = useState("");
   const [examination, setExamination] = useState("");
@@ -30,13 +49,19 @@ export function ConsultSymptomForm({ busy, saved, onSubmit }: { busy: boolean; s
     .filter((r) => r.text.trim().length >= 2)
     .map((r) => ({ text: r.text.trim(), duration: r.duration.trim() || null, severity: (r.severity || null) as ConsultSymptomInput["severity"] }));
 
+  const problems = vitalProblems(vitals);
+  const [tried, setTried] = useState(false);
+
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    setTried(true);
+    if (Object.keys(problems).length > 0) return;
     const numbers: ConsultVitalsInput = {};
     for (const { key } of VITALS) {
       const raw = vitals[key];
       if (raw !== undefined && raw.trim() !== "") numbers[key] = Number(raw);
     }
+    setTried(false);
     onSubmit({ symptoms, observations: observations.trim() || null, findings: { examination: examination.trim() || null, vitals: numbers } });
   }
 
@@ -65,14 +90,15 @@ export function ConsultSymptomForm({ busy, saved, onSubmit }: { busy: boolean; s
         </Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {VITALS.map(({ key, label, step }) => (
-          <TextField key={key} label={label} type="number" inputMode="decimal" step={step ?? "1"} value={vitals[key] ?? ""} onChange={(e) => setVitals((v) => ({ ...v, [key]: e.target.value }))} />
+        {VITALS.map(({ key, label, min, max, step }) => (
+          <TextField key={key} label={label} type="number" inputMode="decimal" step={step ?? "1"} hint={`${min} to ${max}`} error={tried ? problems[key] : undefined} value={vitals[key] ?? ""} onChange={(e) => setVitals((v) => ({ ...v, [key]: e.target.value }))} />
         ))}
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <TextAreaField label="Examination findings" rows={3} maxLength={2000} value={examination} onChange={(e) => setExamination(e.target.value)} />
         <TextAreaField label="Other observations" rows={3} maxLength={4000} value={observations} onChange={(e) => setObservations(e.target.value)} />
       </div>
+      {error ? <Alert tone="error">{error}</Alert> : null}
       <Button type="submit" loading={busy} disabled={symptoms.length === 0}>
         {busy ? "Saving..." : saved ? "Update symptoms and re-read" : "Save symptoms and suggest diagnoses"}
       </Button>

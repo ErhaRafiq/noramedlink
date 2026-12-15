@@ -54,7 +54,7 @@ export function ConsultCard({ patientId, patientName }: { patientId: number; pat
           <ConsultHistoryPanel data={c.history} error={c.historyError} onRetry={c.loadHistory} />
         </Step>
         <Step n={2} title="Symptoms and findings today">
-          <ConsultSymptomForm key={c.consultation ? "open" : "new"} busy={c.busy === "submit"} saved={c.consultation !== null} onSubmit={(input) => void c.submit(input)} />
+          <ConsultSymptomForm key={c.consultation ? "open" : "new"} busy={c.busy === "submit"} saved={c.consultation !== null} error={c.error} onSubmit={(input) => void c.submit(input)} />
         </Step>
         {c.consultation ? (
           <Step n={3} title="Diagnosis (you decide)">
