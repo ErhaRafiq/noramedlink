@@ -21,7 +21,7 @@ test.describe("doctor access to a patient file", () => {
     const patientContext = await browser.newContext();
     const patientPage = await patientContext.newPage();
     await signInAs(patientPage, users.patient);
-    await patientPage.goto("/dashboard/patient");
+    await patientPage.goto("/dashboard/patient#care-team");
     await patientPage.getByRole("button", { name: "Generate code" }).click();
     const code = (await patientPage.getByText(/^\d{6}$/).textContent())?.trim() ?? "";
     expect(code).toMatch(/^\d{6}$/);
@@ -198,7 +198,7 @@ test.describe("prescribing with the medication-safety check", () => {
     const patientContext = await browser.newContext();
     const patientPage = await patientContext.newPage();
     await signInAs(patientPage, users.patient);
-    await patientPage.goto("/dashboard/patient");
+    await patientPage.goto("/dashboard/patient#prescriptions");
     const mine = patientPage.locator("#prescriptions");
     await expect(mine.getByRole("heading", { name: "Prescriptions from your doctors" })).toBeVisible();
     await expect(mine).toContainText(users.doctorWithAccess.fullName);

@@ -6,7 +6,7 @@ import { expectNoHorizontalScroll, signInAs } from "./support/session";
 test.describe("weight and height", () => {
   test("a patient records, corrects and removes readings; the profile shows the latest values", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#body-measurements");
     const card = page.locator("#body-measurements");
     await expect(card.getByRole("heading", { name: "Weight and height" })).toBeVisible({ timeout: 30_000 });
 
@@ -53,7 +53,7 @@ test.describe("weight and height", () => {
     const profile = page.getByRole("region", { name: "Weight and height" });
     await expect(profile.getByText("73 kg")).toBeVisible({ timeout: 30_000 });
     await expect(profile.getByText("170 cm")).toBeVisible();
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#body-measurements");
 
     // Remove both readings, with a confirmation.
     const again = page.locator("#body-measurements");
@@ -73,7 +73,7 @@ test.describe("weight and height", () => {
 
   test("a patient sets the pregnancy status", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#body-measurements");
     const status = page.locator("#body-measurements").getByRole("region", { name: "Pregnancy status" });
     await expect(status.getByText("Not recorded.")).toBeVisible({ timeout: 30_000 });
     await status.getByLabel("Status").selectOption("not_pregnant");
@@ -91,7 +91,7 @@ test.describe("weight and height", () => {
     const patientContext = await browser.newContext();
     const patientPage = await patientContext.newPage();
     await signInAs(patientPage, users.patient);
-    await patientPage.goto("/dashboard/patient");
+    await patientPage.goto("/dashboard/patient#body-measurements");
     const mine = patientPage.locator("#body-measurements");
     await expect(mine.getByRole("heading", { name: "Weight and height" })).toBeVisible({ timeout: 30_000 });
     const patientForm = mine.getByRole("form", { name: "Add a reading" });
@@ -125,7 +125,7 @@ test.describe("weight and height", () => {
     const againContext = await browser.newContext();
     const againPage = await againContext.newPage();
     await signInAs(againPage, users.patient);
-    await againPage.goto("/dashboard/patient");
+    await againPage.goto("/dashboard/patient#body-measurements");
     const seen = againPage.locator("#body-measurements").getByRole("region", { name: "Weight and height history" });
     await expect(seen.getByText("Added by your doctor")).toBeVisible({ timeout: 30_000 });
     // The patient can correct their own reading but not the doctor's.
@@ -157,7 +157,7 @@ test.describe("weight and height", () => {
 
   test("weight and height fit a phone screen @mobile", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#body-measurements");
     await expect(page.locator("#body-measurements").getByRole("heading", { name: "Weight and height" })).toBeVisible({ timeout: 30_000 });
     await expectNoHorizontalScroll(page);
   });

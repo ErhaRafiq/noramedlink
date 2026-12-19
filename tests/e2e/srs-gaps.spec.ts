@@ -40,7 +40,7 @@ test.describe("text size control (SRS UI-9)", () => {
 test.describe("family history (Module 2)", () => {
   test("a patient records a relative's condition, and it is not described as usable by the medicine check", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#health-record");
     const card = page.locator("#health-record");
     await expect(card.getByRole("heading", { name: "My health record" })).toBeVisible({ timeout: 30_000 });
     const form = card.getByRole("form", { name: "Add to the health record" });
@@ -116,7 +116,7 @@ test.describe("link for an online visit (SRS FR-4.2)", () => {
 
     const patientPage = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await signInAs(patientPage, patient);
-    await patientPage.goto("/dashboard/patient");
+    await patientPage.goto("/dashboard/patient#appointments");
     const card = patientPage.locator("#appointments");
     await expect(card.getByText("The Join button appears 15 minutes before the start.")).toBeVisible({ timeout: 30_000 });
     await expect(card.getByRole("link", { name: "Join the online visit" })).toHaveCount(0); // not yet: days away

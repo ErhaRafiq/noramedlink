@@ -193,16 +193,29 @@ export function WorkspaceHeader({
 }
 
 /** The page title: 28px, one line of description underneath. */
-export function PageIntro({ firstName }: { firstName: string }) {
+export function PageIntro({ title, description }: { title: string; description: string }) {
   return (
     <div>
-      <h1 className="text-[28px] font-bold leading-tight text-ink">Overview</h1>
-      <p className="mt-1 text-[15px] text-ink-muted">
-        {firstName ? `${firstName}, your reports, vitals and medicines in one place` : "Your reports, vitals and medicines in one place"}
-      </p>
+      <h1 className="text-[28px] font-bold leading-tight text-ink">{title}</h1>
+      <p className="mt-1 text-[15px] text-ink-muted">{description}</p>
     </div>
   );
 }
+
+/** One line under each page title. */
+export const VIEW_DESCRIPTIONS: Record<string, string> = {
+  dashboard: "Your reports, vitals and medicines in one place",
+  "care-team": "Give a doctor one-time access to your file",
+  vitals: "Add a reading and see how it changes over time",
+  medications: "What to take today, and your prescriptions",
+  reports: "Upload reports and read their plain-language summaries",
+  insights: "Results above or below the usual range, found by fixed rules",
+  "health-record": "Allergies, conditions, medicines and surgeries",
+  "access-history": "Everyone who opened or changed your record",
+  appointments: "Your upcoming and past visits",
+  reminders: "Medicine reminders and their times",
+  settings: "Your account and privacy",
+};
 
 export function QuickLinks() {
   return (

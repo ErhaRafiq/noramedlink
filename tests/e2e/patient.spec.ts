@@ -45,7 +45,7 @@ test.describe("patient dashboard", () => {
   test("lists the patient's reports and filters them with search", async ({ page }) => {
     const { users, run } = fixtures();
     await signInAs(page, users.patient);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#recent-reports");
     const report = page.getByRole("button", { name: new RegExp(`^phase0-test-e2e blood panel ${run}`) });
     await expect(report).toBeVisible();
     // Its validation status is SAFE, which only means no rule raised an alert (AGENTS.md 6.2).
@@ -65,16 +65,18 @@ test.describe("patient dashboard", () => {
 
   test("a new patient sees honest empty states", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#reports");
     await expect(page.getByText("No reports uploaded yet.")).toBeVisible();
+    await page.goto("/dashboard/patient#vitals");
     await expect(page.getByText("No vitals recorded yet.")).toBeVisible();
+    await page.goto("/dashboard/patient#insights");
     await expect(page.getByText("The app's checks have not marked anything in your reports.")).toBeVisible();
   });
 
   test("health flags come from the fixed rules, in everyday words, with no AI risk levels", async ({ page }) => {
     const { users, attentionReportId } = fixtures();
     await signInAs(page, users.patient);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#insights");
     const card = page.locator("#insights");
     await expect(card.getByRole("heading", { name: "Health flags" })).toBeVisible();
     await expect(card.getByText("Needs prompt attention", { exact: true })).toBeVisible();
@@ -83,14 +85,14 @@ test.describe("patient dashboard", () => {
     await card.getByRole("link", { name: /e2e attention panel/ }).click();
     await expect(page).toHaveURL(new RegExp(`/dashboard/patient/reports/${attentionReportId}$`));
     // The AI-set risk levels and the old doctor summary are no longer on the patient's dashboard.
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#dashboard");
     await expect(page.getByRole("heading", { name: "Health summary" })).toHaveCount(0);
     await expect(page.getByText("Risk & Health Flags")).toHaveCount(0);
   });
 
   test("vitals: both values are required, then the reading is listed", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#vitals");
     const save = page.getByRole("button", { name: "Save Vitals" });
     await save.click();
     await expect(page.getByText("Enter both blood pressure and sugar level.")).toBeVisible();
@@ -104,7 +106,7 @@ test.describe("patient dashboard", () => {
 
   test("generates a one-time code for a doctor", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#care-team");
     await page.getByRole("button", { name: "Generate code" }).click();
     await expect(page.getByText("One-time code", { exact: true })).toBeVisible();
     await expect(page.getByText(/^\d{6}$/)).toBeVisible();
@@ -114,7 +116,7 @@ test.describe("patient dashboard", () => {
   test("uploading a report saves it and says honestly whether its text was read", async ({ page }) => {
     test.skip(fixtures().aiKeySet, "would call an LLM (paid service)");
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#report-upload");
     await page.locator("input[type=file]").first().setInputFiles({ name: "e2e-scan.png", mimeType: "image/png", buffer: tinyPng() });
     await page.getByLabel("Report title").fill("phase0-test e2e upload");
     await page.getByRole("button", { name: "Upload 1 File(s)" }).click();
