@@ -122,6 +122,8 @@ FASTAPI_PATIENT_ROUTES = [
     ("PATCH", "/api/backend/patient/cycle/periods/1"),
     ("DELETE", "/api/backend/patient/cycle/periods/1"),
     ("GET", "/api/backend/patient/cycle/calendar?month=2026-01"),
+    ("GET", "/api/backend/patient/cycle/insights"),
+    ("POST", "/api/backend/patient/cycle/late-choice"),
     ("GET", "/api/backend/patient/cycle/logs/2026-01-01"),
     ("PUT", "/api/backend/patient/cycle/logs/2026-01-01"),
     ("DELETE", "/api/backend/patient/cycle/data"),
@@ -3096,6 +3098,8 @@ def cycle_tracking_checks() -> None:
         check(f"{label} patient: starting a period -> 403", call("POST", f"{base}/periods/start", token).status_code == 403)
         check(f"{label} patient: logging a day -> 403", call("PUT", f"{base}/logs/{iso(today)}", token, {"flow": "light"}).status_code == 403)
         check(f"{label} patient: deleting data -> 403", call("DELETE", f"{base}/data", token).status_code == 403)
+        check(f"{label} patient: insights -> 403", call("GET", f"{base}/insights", token).status_code == 403)
+        check(f"{label} patient: late-period answer -> 403", call("POST", f"{base}/late-choice", token, {"choice": "forgot"}).status_code == 403)
     check("nothing was stored for the male patient", rows("cycle_settings", man) == 0)
 
     # -- set up
@@ -3118,8 +3122,42 @@ def cycle_tracking_checks() -> None:
            and date.fromisoformat(p["ovulation"]) - date.fromisoformat(p["fertile_start"]) == timedelta(days=5)
            and date.fromisoformat(p["fertile_end"]) - date.fromisoformat(p["ovulation"]) == timedelta(days=1))(body["prediction"]))
 
+    # -- goal, discreet mode, insights and the late-period answer
+    goal = call("PUT", f"{base}/settings", t_w, {**settings_body, "goal": "conceive", "discreet": True}).json()
+    check("goal and discreet mode are saved", goal["settings"]["goal"] == "conceive" and goal["settings"]["discreet"] is True)
+    check("an unknown goal -> 422", call("PUT", f"{base}/settings", t_w, {**settings_body, "goal": "win"}).status_code == 422)
+    check("a settings update without a goal keeps it",
+          call("PUT", f"{base}/settings", t_w, settings_body).json()["settings"]["goal"] == "conceive")
+    insights = call("GET", f"{base}/insights", t_w)
+    check("insights: lengths, symptoms by phase and tips", insights.status_code == 200
+          and isinstance(insights.json()["cycle_lengths"], list) and "luteal" in insights.json()["tips"])
+    # She is about 12 days late here (last period 40 days ago, usual cycle 28): the answer is accepted.
+    answered = call("POST", f"{base}/late-choice", t_w, {"choice": "forgot"})
+    check("the late-period answer is accepted when the period is 7+ days late",
+          answered.status_code == 200 and answered.json()["settings"]["late_choice"] == "forgot")
+    check("an unknown late-period answer -> 422", call("POST", f"{base}/late-choice", t_w, {"choice": "later"}).status_code == 422)
+    extras_day = iso(today - timedelta(days=3))
+    saved_log = call("PUT", f"{base}/logs/{extras_day}", t_w, {"discharge": "creamy", "sex": True, "sleep": "good", "energy": "high", "lh_test": "negative"})
+    check("a day log keeps discharge, sex, sleep, energy and LH test",
+          saved_log.status_code == 200 and saved_log.json()["discharge"] == "creamy" and saved_log.json()["sex"] is True
+          and saved_log.json()["lh_test"] == "negative")
+    check("an unknown energy value -> 422", call("PUT", f"{base}/logs/{extras_day}", t_w, {"energy": "extreme"}).status_code == 422)
+    check("a log with only extras can be removed again",
+          call("PUT", f"{base}/logs/{extras_day}", t_w, {}).status_code == 200 and call("GET", f"{base}/logs/{extras_day}", t_w).json() is None)
+    flagged = call("POST", f"{base}/periods", t_w, {"start_date": iso(today - timedelta(days=400)), "end_date": iso(today - timedelta(days=396)), "gap_flag": "illness"})
+    check("a period can carry a gap flag", flagged.status_code == 201 and flagged.json()["gap_flag"] == "illness")
+    check("an unknown gap flag -> 422",
+          call("POST", f"{base}/periods", t_w, {"start_date": iso(today - timedelta(days=380)), "gap_flag": "bored"}).status_code == 422)
+    call("DELETE", f"{base}/periods/{flagged.json()['id']}", t_w)
+
     # -- periods
     check("start a period today", call("POST", f"{base}/periods/start", t_w).status_code == 200)
+    flagged_now = call("GET", f"{base}/periods", t_w).json()["items"]
+    check("the next logged period carries the 'forgot' flag and the answer is cleared",
+          any(p["gap_flag"] == "forgot" for p in flagged_now)
+          and call("GET", f"{base}/overview", t_w).json()["settings"]["late_choice"] is None)
+    check("the late-period answer when the period is not late -> 409",
+          call("POST", f"{base}/late-choice", t_w, {"choice": "forgot"}).status_code == 409)
     check("start again on the same day -> 409 (overlap)", call("POST", f"{base}/periods/start", t_w).status_code == 409)
     today_card = call("GET", f"{base}/overview", t_w).json()["today"]
     check("today card says Period · day 1", today_card["headline"] == "Period · day 1")

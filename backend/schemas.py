@@ -1243,17 +1243,41 @@ class CycleSettingsIn(BaseModel):
     usual_period_length: int = Field(ge=1, le=15)
     last_period_start: date | None = None  # optional; only used while no period is logged yet
     share_with_doctors: bool | None = None  # None leaves it as it is (off for a new setup)
+    goal: str | None = None  # track, conceive or health; None leaves it as it is
+    discreet: bool | None = None  # hide the word "period" on the dashboard tile; None leaves it as it is
+
+    @field_validator("goal")
+    @classmethod
+    def known_goal(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        if value not in cycle_rules.GOALS:
+            raise ValueError("Choose track, conceive or health.")
+        return value
 
 
 class CycleSettingsOut(BaseModel):
     usual_cycle_length: int
     usual_period_length: int
     share_with_doctors: bool
+    goal: str | None = None
+    discreet: bool = False
+    late_choice: str | None = None
 
 
 class CyclePeriodIn(BaseModel):
     start_date: date
     end_date: date | None = None
+    gap_flag: str | None = None  # missed, forgot, illness or stress: the gap before this period is not a cycle
+
+    @field_validator("gap_flag")
+    @classmethod
+    def known_flag(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        if value not in cycle_rules.GAP_FLAGS:
+            raise ValueError("Choose missed, forgot, illness or stress.")
+        return value
 
 
 class CyclePeriodOut(BaseModel):
@@ -1262,6 +1286,18 @@ class CyclePeriodOut(BaseModel):
     end_date: date | None
     length_days: int | None  # None while ongoing
     ongoing: bool
+    gap_flag: str | None = None
+
+
+class CycleLateChoiceIn(BaseModel):
+    choice: str
+
+    @field_validator("choice")
+    @classmethod
+    def known_choice(cls, value: str) -> str:
+        if value not in cycle_rules.LATE_CHOICES:
+            raise ValueError("Choose missed, forgot or pregnant_possible.")
+        return value
 
 
 class CycleDayLogIn(BaseModel):
@@ -1270,6 +1306,26 @@ class CycleDayLogIn(BaseModel):
     moods: list[str] = Field(default_factory=list, max_length=8)
     temperature_c: float | None = Field(default=None, ge=34, le=42)
     note: str | None = Field(default=None, max_length=500)
+    discharge: str | None = None
+    sex: bool | None = None
+    sleep: str | None = None
+    energy: str | None = None
+    lh_test: str | None = None
+
+    @field_validator("discharge", "sleep", "energy", "lh_test")
+    @classmethod
+    def known_choice(cls, value: str | None, info) -> str | None:
+        if value in (None, ""):
+            return None
+        allowed = {
+            "discharge": cycle_rules.DISCHARGE,
+            "sleep": cycle_rules.SLEEP,
+            "energy": cycle_rules.ENERGY,
+            "lh_test": cycle_rules.LH_TEST,
+        }[info.field_name]
+        if value not in allowed:
+            raise ValueError(f"Choose one of: {', '.join(allowed)}.")
+        return value
 
     @field_validator("flow")
     @classmethod
@@ -1302,6 +1358,20 @@ class CycleDayLogOut(BaseModel):
     moods: list[str]
     temperature_c: float | None
     note: str | None
+    discharge: str | None = None
+    sex: bool | None = None
+    sleep: str | None = None
+    energy: str | None = None
+    lh_test: str | None = None
+
+
+class CycleInsightsOut(BaseModel):
+    paused: bool = False
+    cycle_lengths: list[dict] = Field(default_factory=list)  # {start, length, counted}
+    symptoms_by_phase: dict[str, list[dict]] = Field(default_factory=dict)  # phase -> [{symptom, days}]
+    tips: dict[str, str] = Field(default_factory=dict)
+    current_phase: str | None = None
+    note: str | None = None
 
 
 class CyclePredictionOut(BaseModel):

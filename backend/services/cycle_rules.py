@@ -58,6 +58,13 @@ SYMPTOMS = (
     "constipation",
 )
 MOODS = ("happy", "calm", "energetic", "sensitive", "anxious", "irritable", "sad", "mood_swings")
+GAP_FLAGS = ("missed", "forgot", "illness", "stress")  # why the gap before a period is not a real cycle
+LATE_CHOICES = ("missed", "forgot", "pregnant_possible")
+GOALS = ("track", "conceive", "health")
+DISCHARGE = ("dry", "sticky", "creamy", "watery", "egg_white")
+SLEEP = ("poor", "okay", "good")
+ENERGY = ("low", "okay", "high")
+LH_TEST = ("negative", "positive")
 MIN_TEMPERATURE_C = 34.0
 MAX_TEMPERATURE_C = 42.0
 MAX_NOTE_LENGTH = 500
@@ -83,12 +90,15 @@ class PeriodSpan:
 
     start: date
     end: date | None = None
+    # The gap before this period was not a real cycle (missed, forgot, illness, stress): never used in an average.
+    flag: str | None = None
 
 
 @dataclass(frozen=True)
 class Cycle:
     start: date  # first day of the period that began this cycle
     length: int  # days until the first day of the next period
+    flag: str | None = None  # set when the period that ended this cycle was flagged
 
 
 @dataclass(frozen=True)
@@ -153,7 +163,7 @@ def merge_periods(periods: list[PeriodSpan]) -> list[PeriodSpan]:
         if merged and (period.start - merged[-1].start).days < MIN_CYCLE_DAYS:
             previous = merged[-1]
             ends = [e for e in (previous.end, period.end) if e is not None]
-            merged[-1] = PeriodSpan(previous.start, max(ends) if ends else None)
+            merged[-1] = PeriodSpan(previous.start, max(ends) if ends else None, previous.flag)
             continue
         merged.append(period)
     return merged
@@ -162,12 +172,13 @@ def merge_periods(periods: list[PeriodSpan]) -> list[PeriodSpan]:
 def cycles_from(periods: list[PeriodSpan]) -> list[Cycle]:
     """Every gap between two period starts, oldest first, including gaps that are not valid cycles."""
     ordered = merge_periods(periods)
-    return [Cycle(a.start, (b.start - a.start).days) for a, b in itertools.pairwise(ordered)]
+    return [Cycle(a.start, (b.start - a.start).days, b.flag) for a, b in itertools.pairwise(ordered)]
 
 
 def valid_cycles(periods: list[PeriodSpan]) -> list[Cycle]:
-    """Cycles of 15 to 90 days. Shorter or longer gaps are missed logs and are ignored."""
-    return [c for c in cycles_from(periods) if MIN_CYCLE_DAYS <= c.length <= MAX_CYCLE_DAYS]
+    """Cycles of 15 to 90 days. Shorter or longer gaps are missed logs and are ignored, and so is a gap she flagged
+    (missed, forgot to log, illness, stress)."""
+    return [c for c in cycles_from(periods) if MIN_CYCLE_DAYS <= c.length <= MAX_CYCLE_DAYS and c.flag is None]
 
 
 def weighted_average(lengths: list[int]) -> float | None:
@@ -470,3 +481,57 @@ def calendar_marks(
         )
         for d, m in marks.items()
     }
+
+
+# --- insights: symptoms by phase and a tip for each phase ------------------------------------------------------------
+
+PHASE_TIPS = {
+    "menstrual": "Rest when you can, keep warm, and drink water. Iron-rich foods can help if your flow is heavy.",
+    "follicular": "Energy often rises in this phase. It is a good time for exercise you enjoy and for new plans.",
+    "fertile": "Your body is in its fertile window. Predictions are estimates and are not a way to prevent or plan a pregnancy.",
+    "ovulation": "Ovulation is estimated, not measured. Some people feel a mild one-sided ache or see clearer discharge.",
+    "luteal": "Tiredness, cravings and mood changes are common before a period. Sleep, gentle movement and regular meals can help.",
+    "late": "A late period has many possible causes. If it is a week or more late, consider a pregnancy test.",
+}
+
+
+def phase_on(day: date, periods: list[PeriodSpan], usual_cycle: int | None, usual_period: int | None) -> str | None:
+    """Which phase a past or present day was in, counted from the latest period that started on or before it. The
+    cycle length is the real one when the next period is logged, otherwise her usual length."""
+    ordered = merge_periods(periods)
+    before = [p for p in ordered if p.start <= day]
+    if not before:
+        return None
+    start = before[-1]
+    index = ordered.index(start)
+    following = ordered[index + 1] if index + 1 < len(ordered) else None
+    length = (following.start - start.start).days if following else usual_cycle
+    if not length or length < MIN_CYCLE_DAYS or length > MAX_CYCLE_DAYS:
+        length = usual_cycle
+    if not length:
+        return None
+    number = (day - start.start).days + 1
+    bleeding = period_length(start) or usual_period or 5
+    if number <= bleeding:
+        return "menstrual"
+    ovulation_day = length - LUTEAL_DAYS + 1  # day number of ovulation in this cycle
+    if number == ovulation_day:
+        return "ovulation"
+    if ovulation_day - FERTILE_BEFORE <= number <= ovulation_day + FERTILE_AFTER:
+        return "fertile"
+    return "follicular" if number < ovulation_day else "luteal"
+
+
+def symptoms_by_phase(
+    logs: list[tuple[date, list[str]]], periods: list[PeriodSpan], usual_cycle: int | None, usual_period: int | None
+) -> dict[str, list[tuple[str, int]]]:
+    """For each phase, her most logged symptoms with how many days each was logged, most common first (top 4)."""
+    counts: dict[str, dict[str, int]] = {}
+    for day, symptoms in logs:
+        phase = phase_on(day, periods, usual_cycle, usual_period)
+        if phase is None:
+            continue
+        for symptom in symptoms:
+            counts.setdefault(phase, {}).setdefault(symptom, 0)
+            counts[phase][symptom] += 1
+    return {phase: sorted(found.items(), key=lambda item: (-item[1], item[0]))[:4] for phase, found in counts.items()}

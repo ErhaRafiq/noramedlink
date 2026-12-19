@@ -363,3 +363,46 @@ def test_high_variation_uses_the_median():
     periods = at(0, 22, 52, 80, 118, 146)  # 22, 30, 28, 38, 28: SD above 4
     p = r.predict(periods, None)
     assert p.cycle_length == 28
+
+
+# --- Part B support: gap flags, phases and symptoms by phase ------------------------------------------------------------
+
+
+def test_a_flagged_gap_is_never_a_cycle():
+    periods = [
+        r.PeriodSpan(D0),
+        r.PeriodSpan(D0 + timedelta(days=28)),
+        r.PeriodSpan(D0 + timedelta(days=56)),
+        r.PeriodSpan(D0 + timedelta(days=100), flag="illness"),  # a 44-day gap she flagged
+        r.PeriodSpan(D0 + timedelta(days=128)),
+    ]
+    assert [c.length for c in r.valid_cycles(periods)] == [28, 28, 28]
+    assert r.predict(periods, None).cycle_length == 28
+
+
+def test_phase_on_counts_from_the_latest_period():
+    periods = [r.PeriodSpan(D0, D0 + timedelta(days=4)), r.PeriodSpan(D0 + timedelta(days=28), D0 + timedelta(days=32))]
+    assert r.phase_on(D0 + timedelta(days=1), periods, 28, 5) == "menstrual"
+    assert r.phase_on(D0 + timedelta(days=8), periods, 28, 5) == "follicular"
+    assert r.phase_on(D0 + timedelta(days=14), periods, 28, 5) == "ovulation"  # day 15 of 28 (28 - 14 + 1)
+    assert r.phase_on(D0 + timedelta(days=11), periods, 28, 5) == "fertile"
+    assert r.phase_on(D0 + timedelta(days=20), periods, 28, 5) == "luteal"
+    assert r.phase_on(D0 - timedelta(days=3), periods, 28, 5) is None  # before any period
+
+
+def test_symptoms_by_phase_ranks_by_days_logged():
+    periods = [r.PeriodSpan(D0, D0 + timedelta(days=4)), r.PeriodSpan(D0 + timedelta(days=28), D0 + timedelta(days=32))]
+    logs = [
+        (D0 + timedelta(days=1), ["cramps", "headache"]),
+        (D0 + timedelta(days=2), ["cramps"]),
+        (D0 + timedelta(days=20), ["bloating"]),
+    ]
+    found = r.symptoms_by_phase(logs, periods, 28, 5)
+    assert found["menstrual"][0] == ("cramps", 2)
+    assert found["luteal"] == [("bloating", 1)]
+
+
+def test_every_phase_has_an_advisory_tip_that_makes_no_medical_promise():
+    for phase in ("menstrual", "follicular", "fertile", "ovulation", "luteal", "late"):
+        assert r.PHASE_TIPS[phase]
+    assert "prevent or plan a pregnancy" in r.PHASE_TIPS["fertile"]
