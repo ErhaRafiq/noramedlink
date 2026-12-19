@@ -239,7 +239,7 @@ export function SettingsStrip({ onSignOut }: { onSignOut: () => void }) {
             <LockKeyhole className="h-5 w-5" aria-hidden />
           </span>
           <div>
-            <h2 className="text-base font-semibold text-ink">Who can see your records</h2>
+            <h2 className="text-[17px] font-semibold text-ink">Who can see your records</h2>
             <p className="mt-0.5 max-w-2xl text-sm leading-6 text-ink-muted">
               Only you, and a doctor while you have given them a one-time code. Doctor access ends when the consultation is ended
               or the code&apos;s access expires.

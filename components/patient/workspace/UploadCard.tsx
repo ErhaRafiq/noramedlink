@@ -34,7 +34,7 @@ export function UploadCard({ upload, onAllUploaded }: { upload: UploadQueue; onA
   return (
     <DashCard>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-semibold text-ink">Upload &amp; Understand with AI</h2>
+        <h2 className="text-[17px] font-semibold text-ink">Upload &amp; Understand with AI</h2>
         <span className="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-full border border-blue-100">Max 10 MB each</span>
       </div>
 

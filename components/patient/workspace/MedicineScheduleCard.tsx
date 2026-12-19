@@ -28,7 +28,7 @@ export function MedicineScheduleCard({
       <DashCard>
         <div className="flex items-center justify-between mb-1">
           <div>
-            <h2 className="text-base font-semibold text-ink">Today&apos;s Medicine Schedule</h2>
+            <h2 className="text-[17px] font-semibold text-ink">Today&apos;s Medicine Schedule</h2>
             <ReminderPopupStatus permission={permission} onEnable={onEnablePopups} />
           </div>
           <button type="button" onClick={onSeeAll} className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition">
@@ -43,12 +43,12 @@ export function MedicineScheduleCard({
               const display = getReminderDisplay(r);
               const name = r.medication?.medicine_name ?? "Medication";
               return (
-                <div key={r.id} className="flex items-center gap-4 p-3 rounded-2xl bg-slate-50 border border-slate-100 hover:border-blue-100 transition">
-                  <p className="text-xs font-semibold text-slate-500 w-14 flex-shrink-0 text-center">{formatTime(r.reminder_time)}</p>
+                <div key={r.id} className="flex items-center gap-4 p-3 rounded-control bg-white border border-line hover:border-line-strong transition">
+                  <p className="text-sm font-semibold text-slate-600 w-14 flex-shrink-0 text-center">{formatTime(r.reminder_time)}</p>
                   <div className="h-7 w-px bg-slate-200 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-ink truncate">{name}</p>
-                    <p className="text-xs text-slate-400">{r.frequency}</p>
+                    <p className="text-sm text-ink-muted">{r.frequency}</p>
                   </div>
                   <span className={cn("text-xs font-semibold px-3 py-1 rounded-full flex-shrink-0", display.tone)}>{display.label}</span>
                   <div className="flex gap-1.5">
@@ -56,17 +56,17 @@ export function MedicineScheduleCard({
                       type="button"
                       onClick={() => onMark(r.id, "taken")}
                       aria-label={`Mark ${name} as taken`}
-                      className="h-7 w-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-emerald-600 hover:bg-emerald-50 hover:border-emerald-200 transition"
+                      className="h-11 w-11 rounded-control bg-white border border-line flex items-center justify-center text-emerald-600 hover:bg-emerald-50 hover:border-emerald-200 transition"
                     >
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="h-5 w-5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => onMark(r.id, "skip")}
                       aria-label={`Skip ${name}`}
-                      className="h-7 w-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:bg-slate-50 transition"
+                      className="h-11 w-11 rounded-control bg-white border border-line flex items-center justify-center text-slate-500 hover:bg-slate-50 transition"
                     >
-                      <Minus className="h-3.5 w-3.5" />
+                      <Minus className="h-5 w-5" />
                     </button>
                   </div>
                 </div>
@@ -77,7 +77,7 @@ export function MedicineScheduleCard({
         <button
           type="button"
           onClick={onSeeAll}
-          className="mt-4 w-full py-2.5 rounded-xl border border-blue-100 bg-blue-50/50 text-sm font-semibold text-blue-600 hover:bg-blue-50 transition"
+          className="mt-4 min-h-[44px] w-full py-2.5 rounded-control border border-blue-100 bg-blue-50/50 text-sm font-semibold text-blue-600 hover:bg-blue-50 transition"
         >
           View full schedule
         </button>

@@ -75,10 +75,10 @@ export function VitalsSection({
   }
 
   return (
-    <section id="vitals" className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
+    <section id="vitals" className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
       {trend.length >= 2 ? (
         <DashCard className="xl:col-span-2">
-          <h2 className="text-base font-medium text-ink">Blood pressure trend</h2>
+          <h2 className="text-[17px] font-semibold text-ink">Blood pressure trend</h2>
           <p className="mb-4 mt-0.5 text-sm text-ink-muted">Your last {trend.length} readings, in mmHg. Sugar level is below.</p>
           <TrendChart
             rows={trend}
@@ -94,12 +94,12 @@ export function VitalsSection({
       ) : null}
       <DashCard>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-medium text-ink">Add Vitals</h2>
+          <h2 className="text-[17px] font-semibold text-ink">Add Vitals</h2>
           <Activity className="h-5 w-5 text-ink-muted" />
         </div>
-        <form className="space-y-3" onSubmit={handleSubmit}>
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
           <div>
-            <label htmlFor="vitals-bp" className="text-sm font-medium text-ink-muted">Blood pressure</label>
+            <label htmlFor="vitals-bp" className="text-sm font-semibold text-ink">Blood pressure</label>
             <input
               id="vitals-bp"
               value={form.bloodPressure}
@@ -109,7 +109,7 @@ export function VitalsSection({
             />
           </div>
           <div>
-            <label htmlFor="vitals-sugar" className="text-sm font-medium text-ink-muted">Sugar level</label>
+            <label htmlFor="vitals-sugar" className="text-sm font-semibold text-ink">Sugar level</label>
             <input
               id="vitals-sugar"
               value={form.sugarLevel}
@@ -118,24 +118,24 @@ export function VitalsSection({
               placeholder="110 mg/dL"
             />
           </div>
-          <button type="submit" className="primary-button w-full" disabled={save.pending}>
+          <button type="submit" className="primary-button w-full sm:col-span-2" disabled={save.pending}>
             {save.pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             {save.pending ? "Saving..." : "Save Vitals"}
           </button>
         </form>
       </DashCard>
       <DashCard>
-        <h2 className="text-base font-medium text-ink">Vitals History</h2>
+        <h2 className="text-[17px] font-semibold text-ink">Vitals History</h2>
         <p className="text-sm text-ink-muted mt-0.5 mb-3">
           Your latest readings. Your doctor sees them during an unlocked consultation.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-line text-sm text-ink-muted">
-                <th className="py-2 pr-4">Date</th>
-                <th className="py-2 pr-4">Blood pressure</th>
-                <th className="py-2">Sugar level</th>
+              <tr className="border-b border-line-divider text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                <th className="py-3 pr-4">Date</th>
+                <th className="py-3 pr-4">Blood pressure</th>
+                <th className="py-3">Sugar level</th>
               </tr>
             </thead>
             <tbody>
@@ -145,10 +145,10 @@ export function VitalsSection({
                 </tr>
               ) : (
                 history.map((v) => (
-                  <tr key={v.id} className="border-b border-slate-50 last:border-0">
-                    <td className="py-2 pr-4 font-mono text-xs text-ink-muted tabular-nums">{formatDateTime(v.created_at)}</td>
-                    <td className="py-2 pr-4 font-semibold text-ink">{v.blood_pressure}</td>
-                    <td className="py-2 font-semibold text-ink">{v.sugar_level}</td>
+                  <tr key={v.id} className="border-b border-line-divider last:border-0">
+                    <td className="py-3 pr-4 text-sm text-ink-muted tabular-nums">{formatDateTime(v.created_at)}</td>
+                    <td className="py-3 pr-4 font-semibold text-ink">{v.blood_pressure}</td>
+                    <td className="py-3 font-semibold text-ink">{v.sugar_level}</td>
                   </tr>
                 ))
               )}

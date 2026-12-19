@@ -26,7 +26,7 @@ export function AppointmentsSection({ appointments }: { appointments: Appointmen
     <section id="appointments">
       <DashCard>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink">{upcoming.length ? "Upcoming appointments" : "Appointments"}</h2>
+          <h2 className="text-[17px] font-semibold text-ink">{upcoming.length ? "Upcoming appointments" : "Appointments"}</h2>
           <CalendarDays className="h-5 w-5 text-violet-500" aria-hidden />
         </div>
         {shown.length === 0 ? (

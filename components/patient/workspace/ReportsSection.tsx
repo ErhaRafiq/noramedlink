@@ -29,7 +29,7 @@ export function HealthCategoriesCard({
     <section id="reports">
       <DashCard>
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold text-ink">Health Categories</h2>
+          <h2 className="text-[17px] font-semibold text-ink">Health Categories</h2>
         </div>
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
           {DEPARTMENTS.map((department) => {
@@ -102,7 +102,7 @@ export function RecentReportsCard({
   return (
     <DashCard id="recent-reports">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h2 className="text-base font-semibold text-ink">
+        <h2 className="text-[17px] font-semibold text-ink">
           {filtered ? "Matching Reports" : "Recent Reports"}
           {activeDepartment && <span className="font-semibold text-slate-400"> · {getDepartmentMeta(activeDepartment).label}</span>}
           {!list.isLoading && <span className="font-semibold text-slate-400"> · {list.total}</span>}
