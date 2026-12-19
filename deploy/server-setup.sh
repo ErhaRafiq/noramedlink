@@ -6,7 +6,7 @@
 # and sets a nightly database backup. It does not touch /opt/nora/.env.
 set -euo pipefail
 
-PUBKEY="${1:?pass the deploy user's SSH public key as the first argument}"
+PUBKEY="${1:?pass the SSH public key of the deploy user as the first argument}"
 
 apt-get update
 apt-get install -y ca-certificates curl ufw fail2ban unattended-upgrades
