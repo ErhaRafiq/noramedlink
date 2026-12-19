@@ -6,7 +6,7 @@ import { expectNoHorizontalScroll, signInAs } from "./support/session";
 test.describe("health record", () => {
   test("a patient adds, resolves and removes entries, and is told which words the medication check cannot use", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#health-record");
     const card = page.locator("#health-record");
     await expect(card.getByRole("heading", { name: "My health record" })).toBeVisible({ timeout: 30_000 });
     await expect(card.getByText("No allergy recorded.")).toBeVisible();
@@ -69,12 +69,13 @@ test.describe("health record", () => {
     const patientContext = await browser.newContext();
     const patientPage = await patientContext.newPage();
     await signInAs(patientPage, users.patient);
-    await patientPage.goto("/dashboard/patient");
+    await patientPage.goto("/dashboard/patient#health-record");
     const mine = patientPage.locator("#health-record");
     const shellfish = mine.getByRole("region", { name: "Allergies" });
     await expect(shellfish.getByText("shellfish").first()).toBeVisible({ timeout: 30_000 });
     await expect(shellfish.getByText(`Added by ${users.doctorWithAccess.fullName}`)).toBeVisible();
 
+    await patientPage.goto("/dashboard/patient#access-history");
     const history = patientPage.locator("#access-history");
     await expect(history.getByRole("heading", { name: "Who has seen my record" })).toBeVisible();
     await expect(history.getByText(users.doctorWithAccess.fullName).first()).toBeVisible();
@@ -85,13 +86,13 @@ test.describe("health record", () => {
 
   test("a patient with no one having opened their record sees an honest empty history", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#access-history");
     await expect(page.locator("#access-history").getByText("No doctor or administrator has opened or changed your record yet.")).toBeVisible({ timeout: 30_000 });
   });
 
   test("the patient's record and access history fit a phone screen @mobile", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#health-record");
     await expect(page.locator("#health-record").getByRole("heading", { name: "My health record" })).toBeVisible({ timeout: 30_000 });
     await expectNoHorizontalScroll(page);
   });

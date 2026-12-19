@@ -87,7 +87,7 @@ export function NotificationBell({ className, label = false }: { className?: str
           <span
             aria-hidden
             className={cn(
-              "grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold leading-none text-white",
+              "grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-xs font-semibold leading-none text-white",
               label ? "ml-auto" : "absolute -right-0.5 -top-0.5",
             )}
           >

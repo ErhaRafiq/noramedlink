@@ -39,14 +39,14 @@ export function DoctorAccessCard({ notify }: { notify: Notify }) {
   return (
     <section id="care-team" className="scroll-mt-24">
       <DashCard>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-control bg-teal-50 text-teal-700">
-              <KeyRound className="h-5 w-5" aria-hidden />
+        <div className="flex flex-col items-center gap-5 py-4 text-center">
+          <div className="flex flex-col items-center gap-3">
+            <span className="grid h-14 w-14 flex-shrink-0 place-items-center rounded-card bg-brand-blue-soft text-brand-blue">
+              <KeyRound className="h-6 w-6" strokeWidth={1.75} aria-hidden />
             </span>
             <div>
-              <h2 className="text-base font-semibold text-ink">Share your records with a doctor</h2>
-              <p className="mt-0.5 max-w-xl text-sm leading-6 text-ink-muted">
+              <h2 className="text-[17px] font-semibold text-ink">Share your records with a doctor</h2>
+              <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-ink-muted">
                 Give your doctor a one-time code. It opens your vitals, reports and medicines for one consultation.
               </p>
             </div>
@@ -56,13 +56,13 @@ export function DoctorAccessCard({ notify }: { notify: Notify }) {
           </Button>
         </div>
         {otp && (
-          <div className="mt-4 flex flex-col gap-3 rounded-control border border-teal-100 bg-teal-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mx-auto mt-2 flex max-w-md flex-col items-center gap-3 rounded-card border border-[#d9dcfb] bg-brand-blue-soft p-5 text-center">
             <div>
-              <p className="text-xs font-medium text-teal-800">One-time code</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tracking-[0.3em] text-ink">{otp.code}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-blue-dark">One-time code</p>
+              <p className="mt-1 font-mono text-4xl font-semibold tracking-[0.3em] text-ink">{otp.code}</p>
               <p className="mt-1 text-xs text-ink-muted">Expires {formatDateTime(otp.expiresAt)}</p>
             </div>
-            <Button variant="secondary" size="sm" icon={<Copy className="h-4 w-4" />} onClick={() => void copyCode()} className="self-start sm:self-center">
+            <Button variant="secondary" size="sm" icon={<Copy className="h-4 w-4" />} onClick={() => void copyCode()} className="self-center">
               Copy
             </Button>
           </div>

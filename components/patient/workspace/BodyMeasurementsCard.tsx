@@ -14,7 +14,7 @@ export function BodyMeasurementsCard() {
           <Scale className="h-4 w-4" aria-hidden />
         </span>
         <div>
-          <h2 className="text-base font-semibold text-ink">Weight and height</h2>
+          <h2 className="text-[17px] font-semibold text-ink">Weight and height</h2>
           <p className="text-xs text-ink-muted">Dated readings, BMI and pregnancy status</p>
         </div>
       </div>

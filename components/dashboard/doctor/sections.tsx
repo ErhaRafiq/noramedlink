@@ -188,7 +188,7 @@ export function PatientFileCard({
                   <article key={report.id} className="rounded-control border border-line bg-white p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-sm font-semibold text-ink">{report.title}</p>
-                      <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${validationTone(report.validationStatus)}`}>
+                      <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${validationTone(report.validationStatus)}`}>
                         {validationLabel(report.validationStatus)}
                       </span>
                     </div>
@@ -202,7 +202,7 @@ export function PatientFileCard({
                     )}
                   </article>
                 ))}
-                <p className="text-[11px] leading-5 text-slate-400">Summaries are AI-generated and advisory only. Verify against the original report.</p>
+                <p className="text-xs leading-5 text-slate-400">Summaries are AI-generated and advisory only. Verify against the original report.</p>
               </div>
             ) : (
               <p className="text-sm text-slate-500">The patient has not uploaded any reports.</p>

@@ -6,7 +6,7 @@ import { expectNoHorizontalScroll, signInAs } from "./support/session";
 test.describe("cycle tracking", () => {
   test("a patient with no sex recorded sees no tile and is told it is not available", async ({ page }) => {
     await signInAs(page, fixtures().users.patientEmpty);
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#vitals");
     await expect(page.getByRole("heading", { name: "Weight and height" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("link", { name: /Cycle tracking/ })).toHaveCount(0);
 
@@ -19,7 +19,7 @@ test.describe("cycle tracking", () => {
     await signInAs(page, fixtures().users.cycleWoman);
 
     // The tile appears on her dashboard and leads to the page.
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#cycle-tracking");
     await page.getByRole("link", { name: /Cycle tracking/ }).click({ timeout: 30_000 });
     await expect(page).toHaveURL(/\/dashboard\/patient\/cycle/);
 

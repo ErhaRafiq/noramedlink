@@ -90,7 +90,7 @@ export function RemindersSection({
     <section id="reminders">
       <DashCard>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-ink">Create Reminder</h2>
+          <h2 className="text-[17px] font-semibold text-ink">Create Reminder</h2>
           <Bell className="h-5 w-5 text-rose-500" />
         </div>
         <form className="space-y-3" onSubmit={handleReminderSubmit}>

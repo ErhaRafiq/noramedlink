@@ -8,7 +8,7 @@ test.describe("health tracker", () => {
     await signInAs(page, fixtures().users.vitalsPatient);
 
     // The dashboard tile leads to the tracker.
-    await page.goto("/dashboard/patient");
+    await page.goto("/dashboard/patient#health-tracker");
     await page.getByRole("link", { name: /Health tracker/ }).click({ timeout: 30_000 });
     await expect(page).toHaveURL(/\/dashboard\/patient\/vitals/);
     await expect(page.getByText("No readings yet. Log your first one below.")).toBeVisible({ timeout: 30_000 });

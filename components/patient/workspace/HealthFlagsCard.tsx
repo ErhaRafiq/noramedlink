@@ -17,7 +17,7 @@ export function HealthFlagsCard({ flags, onRetry }: { flags: HealthFlags | null;
   return (
     <DashCard id="insights">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-ink">Health flags</h2>
+        <h2 className="text-[17px] font-semibold text-ink">Health flags</h2>
         {flags && !showAll && flags.reports.length > RISKS_PREVIEW && (
           <button type="button" onClick={() => setShowAll(true)} className="flex items-center gap-1 text-xs font-semibold text-brand-blue transition hover:underline">
             View all ({flags.reports.length}) <ArrowRight className="h-3 w-3" aria-hidden />

@@ -34,8 +34,8 @@ export function UploadCard({ upload, onAllUploaded }: { upload: UploadQueue; onA
   return (
     <DashCard>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-semibold text-ink">Upload &amp; Understand with AI</h2>
-        <span className="text-[11px] bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-full border border-blue-100">Max 10 MB each</span>
+        <h2 className="text-[17px] font-semibold text-ink">Upload &amp; Understand with AI</h2>
+        <span className="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-full border border-blue-100">Max 10 MB each</span>
       </div>
 
       <div
@@ -64,7 +64,7 @@ export function UploadCard({ upload, onAllUploaded }: { upload: UploadQueue; onA
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-700">Drag &amp; drop files here</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">PDF, Word (.docx), photos (JPG, PNG, WEBP, iPhone HEIC) and TIFF — multiple files supported; large photos are shrunk</p>
+            <p className="text-xs text-slate-400 mt-0.5">PDF, Word (.docx), photos (JPG, PNG, WEBP, iPhone HEIC) and TIFF — multiple files supported; large photos are shrunk</p>
           </div>
           <span className="px-4 py-2 rounded-xl bg-white border border-blue-200 text-sm font-semibold text-blue-600 hover:bg-blue-50 transition shadow-sm">
             Choose Files
@@ -160,7 +160,7 @@ function UploadQueueRow({ item, onRemove }: { item: FileQueueItem; onRemove: () 
         ) : item.step === "error" ? (
           <AlertCircle className="h-4 w-4" />
         ) : (
-          <span className="text-[9px] font-semibold">{ext}</span>
+          <span className="text-xs font-semibold">{ext}</span>
         )}
       </div>
 
@@ -169,19 +169,19 @@ function UploadQueueRow({ item, onRemove }: { item: FileQueueItem; onRemove: () 
         <div className="flex items-center gap-2 mt-0.5">
           <span className="text-xs text-slate-400">{sizeStr}</span>
           {isActive && (
-            <span className="text-[11px] text-blue-600 font-semibold flex items-center gap-1">
+            <span className="text-xs text-blue-600 font-semibold flex items-center gap-1">
               <Loader2 className="h-3 w-3 animate-spin" />
               Uploading and reading...
             </span>
           )}
           {item.step === "done" &&
             (textNotRead ? (
-              <span className="text-[11px] text-amber-700 font-semibold">Saved · text not read</span>
+              <span className="text-xs text-amber-700 font-semibold">Saved · text not read</span>
             ) : (
-              <span className="text-[11px] text-emerald-600 font-semibold">Saved · text read</span>
+              <span className="text-xs text-emerald-600 font-semibold">Saved · text read</span>
             ))}
           {item.step === "error" && (
-            <span className="text-[11px] text-rose-600 font-semibold truncate max-w-[160px]">{item.error ?? "Upload failed"}</span>
+            <span className="text-xs text-rose-600 font-semibold truncate max-w-[160px]">{item.error ?? "Upload failed"}</span>
           )}
         </div>
         {isActive && (
@@ -202,7 +202,7 @@ function UploadQueueRow({ item, onRemove }: { item: FileQueueItem; onRemove: () 
               <p className="text-xs font-semibold text-slate-800">{origin.label}</p>
             </div>
             <p className="max-h-60 overflow-y-auto whitespace-pre-line text-xs leading-relaxed text-slate-600">{item.report.patient_summary}</p>
-            <p className="mt-1.5 text-[11px] text-ink-muted">
+            <p className="mt-1.5 text-xs text-ink-muted">
               {origin.note}
             </p>
           </div>

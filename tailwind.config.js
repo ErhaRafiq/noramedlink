@@ -9,38 +9,42 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Midnight Navy / Slate Blue / Muted Ice Blue palette. The same values are CSS variables in app/globals.css.
+        // One indigo accent on calm green-grey neutrals. The same values are CSS variables in app/globals.css.
         brand: {
-          blue: "#83BCEB", // muted ice blue: the accent for links, active states, primary buttons
-          teal: "#55C6B0", // muted teal: success
-          "teal-deep": "#83BCEB",
-          lavender: "#A9A5D6", // dusty lavender: secondary highlight
-          navy: "#101D38", // midnight navy: main structure
-          "navy-soft": "#263B60", // slate blue: surfaces
+          blue: "#4F46E5", // the accent: links, active states, primary buttons
+          "blue-dark": "#3730A3",
+          "blue-soft": "#EEF0FF",
+          "blue-end": "#6366F1",
+          teal: "#4F46E5", // kept as an alias of the accent (one accent only)
+          "teal-deep": "#4F46E5",
+          lavender: "#4F46E5",
+          navy: "#3730A3", // the darker accent: banners and the sign-in side panel
+          "navy-soft": "#4F46E5",
         },
         ink: {
-          DEFAULT: "#F2F5FA", // soft white
-          muted: "#B4C0D6", // AA on the navy backgrounds
+          DEFAULT: "#0F1F1E",
+          muted: "#5B6B6A",
         },
         surface: {
-          DEFAULT: "#263B60",
-          soft: "rgba(131, 188, 235, 0.08)",
-          page: "transparent", // the background on <body> shows through
-          glass: "rgba(38, 59, 96, 0.55)",
-          "glass-strong": "rgba(38, 59, 96, 0.72)",
+          DEFAULT: "#FFFFFF",
+          soft: "#F0F4F3", // neutral chip / muted fill
+          page: "#F5F8F7",
+          glass: "#FFFFFF",
+          "glass-strong": "#FFFFFF",
         },
         line: {
-          DEFAULT: "rgba(168, 200, 235, 0.16)",
-          strong: "rgba(131, 188, 235, 0.4)",
+          DEFAULT: "#E5ECEB",
+          strong: "#D5DFDE",
+          divider: "#EEF3F2",
         },
         calm: {
-          background: "#111B30",
-          text: "#F2F5FA",
-          muted: "#B4C0D6",
-          lavender: "#A9A5D6",
-          success: "#55C6B0",
-          warning: "#E9B44C",
-          error: "#F08080",
+          background: "#F5F8F7",
+          text: "#0F1F1E",
+          muted: "#5B6B6A",
+          lavender: "#4F46E5",
+          success: "#1F9D6B",
+          warning: "#E0862F",
+          error: "#D14343",
         },
       },
       fontFamily: {
@@ -56,15 +60,15 @@ module.exports = {
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       borderRadius: {
-        card: "20px",
+        card: "16px",
         control: "12px",
       },
       boxShadow: {
-        calm: "0 8px 28px rgba(4, 10, 24, 0.35)",
-        card: "0 8px 28px rgba(4, 10, 24, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07)",
-        "card-hover": "0 12px 34px rgba(4, 10, 24, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1)",
-        glow: "0 4px 16px rgba(131, 188, 235, 0.25)",
-        focus: "0 0 0 3px rgba(131, 188, 235, 0.4)",
+        calm: "0 1px 2px rgba(15, 40, 38, 0.04), 0 12px 32px -18px rgba(15, 40, 38, 0.18)",
+        card: "0 1px 2px rgba(15, 40, 38, 0.04), 0 12px 32px -18px rgba(15, 40, 38, 0.18)",
+        "card-hover": "0 1px 2px rgba(15, 40, 38, 0.06), 0 16px 36px -18px rgba(15, 40, 38, 0.24)",
+        glow: "0 1px 2px rgba(55, 48, 163, 0.2)",
+        focus: "0 0 0 3px rgba(79, 70, 229, 0.25)",
       },
     },
   },

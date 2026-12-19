@@ -19,7 +19,7 @@ export function AccessHistoryCard() {
           <Eye className="h-4 w-4" aria-hidden />
         </span>
         <div>
-          <h2 className="text-base font-semibold text-ink">Who has seen my record</h2>
+          <h2 className="text-[17px] font-semibold text-ink">Who has seen my record</h2>
           <p className="text-xs text-ink-muted">Doctors and administrators who opened or changed it</p>
         </div>
       </div>

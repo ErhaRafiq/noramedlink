@@ -14,7 +14,7 @@ export function PrescriptionsCard({ prescriptions, onRetry }: { prescriptions: P
         <span className="grid h-9 w-9 place-items-center rounded-control bg-teal-50 text-teal-700">
           <Pill className="h-4 w-4" aria-hidden />
         </span>
-        <h2 className="text-base font-semibold text-ink">Prescriptions from your doctors</h2>
+        <h2 className="text-[17px] font-semibold text-ink">Prescriptions from your doctors</h2>
       </div>
       {prescriptions === null ? (
         <p role="status" className="rounded-control border border-line bg-surface-soft p-3 text-sm text-ink-muted">

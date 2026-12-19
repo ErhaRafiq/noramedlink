@@ -77,7 +77,7 @@ export function CycleCalendar({ version, selected, onSelect }: { version: number
         <Skeleton className="h-64 w-full" />
       ) : (
         <>
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-ink-muted" aria-hidden>
+          <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-ink-muted" aria-hidden>
             {WEEKDAYS.map((name) => (
               <span key={name}>{name}</span>
             ))}
