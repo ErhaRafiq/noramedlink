@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
@@ -15,11 +15,11 @@ import type { CycleCalendar as Calendar, CycleCalendarDay } from "@/lib/types";
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function dayClass(day: CycleCalendarDay) {
-  if (day.period) return "bg-rose-500 text-white";
-  if (day.ovulation) return "bg-teal-500 text-white";
-  if (day.fertile) return "bg-teal-100 text-teal-900";
-  if (day.predicted_period) return "border border-dashed border-rose-300 bg-rose-50 text-rose-700";
-  return "bg-white text-ink";
+  if (day.period) return "bg-[var(--cy-rose)] text-white";
+  if (day.ovulation) return "bg-[var(--cy-lavender)] text-[#2a1a4a]";
+  if (day.fertile) return "bg-[var(--cy-mint)] text-[#12382c]";
+  if (day.predicted_period) return "border-2 border-dashed border-[var(--cy-rose)] bg-[var(--cy-peach)] text-[#5a2a1a]";
+  return "bg-[var(--cy-blush)] text-ink";
 }
 
 function dayLabel(day: CycleCalendarDay) {
@@ -60,7 +60,7 @@ export function CycleCalendar({ version, selected, onSelect }: { version: number
   const lead = data ? (new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1).getDay() + 6) % 7 : 0;
 
   return (
-    <Card>
+    <div className="cy-card">
       <CardHeader
         eyebrow="Calendar"
         title={monthTitle(month)}
@@ -95,9 +95,9 @@ export function CycleCalendar({ version, selected, onSelect }: { version: number
                 aria-pressed={selected === day.day}
                 onClick={() => onSelect(day.day)}
                 className={cn(
-                  "relative grid aspect-square min-w-0 place-items-center rounded-control text-sm font-medium transition-colors disabled:opacity-40",
+                  "relative grid aspect-square min-w-0 place-items-center rounded-2xl text-sm font-bold transition-colors disabled:opacity-40",
                   dayClass(day),
-                  selected === day.day && "ring-2 ring-brand-blue ring-offset-1",
+                  selected === day.day && "ring-2 ring-[var(--cy-text)] ring-offset-1",
                   day.day === today && !day.period && "font-bold underline underline-offset-2",
                 )}
               >
@@ -107,10 +107,10 @@ export function CycleCalendar({ version, selected, onSelect }: { version: number
             ))}
           </div>
           <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-muted" aria-label="Calendar key">
-            <Key swatch="bg-rose-500">Logged period</Key>
-            <Key swatch="border border-dashed border-rose-300 bg-rose-50">Predicted period</Key>
-            <Key swatch="bg-teal-100">Fertile window</Key>
-            <Key swatch="bg-teal-500">Estimated ovulation</Key>
+            <Key swatch="bg-[var(--cy-rose)]">Logged period</Key>
+            <Key swatch="border-2 border-dashed border-[var(--cy-rose)] bg-[var(--cy-peach)]">Predicted period</Key>
+            <Key swatch="bg-[var(--cy-mint)]">Fertile window</Key>
+            <Key swatch="bg-[var(--cy-lavender)]">Estimated ovulation</Key>
             <li className="flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-ink-muted" aria-hidden /> Day logged
             </li>
@@ -118,7 +118,7 @@ export function CycleCalendar({ version, selected, onSelect }: { version: number
           {data.paused ? <p className="mt-3 text-xs text-ink-muted">Predictions are paused while your profile says you are pregnant.</p> : null}
         </>
       )}
-    </Card>
+    </div>
   );
 }
 

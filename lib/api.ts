@@ -46,6 +46,8 @@ import type {
   CycleCalendar,
   CycleDayLog,
   CycleDayLogInput,
+  CycleInsights,
+  CycleLateChoice,
   CycleDoctorSummary,
   CycleOverview,
   CyclePeriod,
@@ -345,7 +347,7 @@ export const api = {
   cyclePeriods(page: PageQuery = {}) {
     return apiRequest<Page<CyclePeriod>>(withPage("/patient/cycle/periods", page));
   },
-  addCyclePeriod(input: { start_date: string; end_date?: string | null }) {
+  addCyclePeriod(input: { start_date: string; end_date?: string | null; gap_flag?: string | null }) {
     return apiRequest<CyclePeriod>("/patient/cycle/periods", { method: "POST", body: JSON.stringify(input) });
   },
   changeCyclePeriod(id: number, input: { start_date: string; end_date?: string | null }) {
@@ -362,6 +364,12 @@ export const api = {
   },
   saveCycleLog(day: string, input: CycleDayLogInput) {
     return apiRequest<CycleDayLog | null>(`/patient/cycle/logs/${day}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  cycleInsights() {
+    return apiRequest<CycleInsights>("/patient/cycle/insights");
+  },
+  cycleLateChoice(choice: CycleLateChoice) {
+    return apiRequest<CycleOverview>("/patient/cycle/late-choice", { method: "POST", body: JSON.stringify({ choice }) });
   },
   deleteAllCycleData() {
     return apiRequest<{ message: string }>("/patient/cycle/data", { method: "DELETE" });

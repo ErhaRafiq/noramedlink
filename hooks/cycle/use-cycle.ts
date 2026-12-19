@@ -3,32 +3,32 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
-import type { CycleOverview } from "@/lib/types";
+import type { CycleLateChoice, CycleOverview } from "@/lib/types";
 
-export type ActionResult = { ok: true; message?: string } | { ok: false; message: string };
+export type ActionResult = { ok: true; message?: string; data?: unknown } | { ok: false; message: string };
 
 function messageOf(err: unknown, fallback: string) {
   return err instanceof Error ? err.message : fallback;
 }
 
-/** Just whether the signed-in patient can use cycle tracking (for the dashboard tile). Fails closed: no tile. */
-export function useCycleAvailable(): boolean {
-  const [available, setAvailable] = useState(false);
+/** Whether the signed-in patient can use cycle tracking, and whether discreet mode is on (for the dashboard tile). Fails closed: no tile. */
+export function useCycleAvailable(): { available: boolean; discreet: boolean } {
+  const [state, setState] = useState({ available: false, discreet: false });
   useEffect(() => {
     let current = true;
     api
       .cycleOverview()
       .then((data) => {
-        if (current) setAvailable(data.available);
+        if (current) setState({ available: data.available, discreet: Boolean(data.settings?.discreet) });
       })
       .catch(() => {
-        if (current) setAvailable(false);
+        if (current) setState({ available: false, discreet: false });
       });
     return () => {
       current = false;
     };
   }, []);
-  return available;
+  return state;
 }
 
 /** The cycle page's overview with one action per button. Every action returns the new overview. */
@@ -65,7 +65,7 @@ export function useCycle() {
       else setLoadCount((n) => n + 1);
       setVersion((n) => n + 1);
       const message = answer && typeof answer === "object" && "message" in answer ? String((answer as { message: unknown }).message) : undefined;
-      return { ok: true, message };
+      return { ok: true, message, data: answer };
     } catch (err) {
       return { ok: false, message: messageOf(err, "That did not work. Please try again.") };
     } finally {
@@ -83,10 +83,11 @@ export function useCycle() {
     setUp: (input: Parameters<typeof api.saveCycleSettings>[0]) => run("settings", () => api.saveCycleSettings(input)),
     startToday: () => run("start", () => api.startPeriodToday()),
     endToday: () => run("end", () => api.endPeriodToday()),
-    addPeriod: (input: { start_date: string; end_date?: string | null }) => run("period", () => api.addCyclePeriod(input)),
+    addPeriod: (input: { start_date: string; end_date?: string | null; gap_flag?: string | null }) => run("period", () => api.addCyclePeriod(input)),
     changePeriod: (id: number, input: { start_date: string; end_date?: string | null }) => run("period", () => api.changeCyclePeriod(id, input)),
     removePeriod: (id: number) => run("period", () => api.removeCyclePeriod(id)),
     saveLog: (day: string, input: Parameters<typeof api.saveCycleLog>[1]) => run("log", () => api.saveCycleLog(day, input)),
+    lateChoice: (choice: CycleLateChoice) => run("late", () => api.cycleLateChoice(choice)),
     deleteAll: () => run("delete", () => api.deleteAllCycleData()),
   };
 }

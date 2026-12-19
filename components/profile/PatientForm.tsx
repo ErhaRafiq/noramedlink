@@ -85,7 +85,13 @@ export function PatientForm({
       </section>
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit} noValidate>
         <TextField label="Date of birth" type="date" max={today} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} error={errors.birthDate} />
-        <SelectField label="Gender" value={gender} onChange={(e) => setGender(e.target.value)}>
+        <SelectField
+          label="Gender"
+          value={gender}
+          onChange={(e) => setGender(e.target.value)}
+          hint={GENDERS.includes(gender) ? undefined : "Not set. Cycle tracking appears only for women, and we never guess it. Set it here if you want it."}
+        >
+          {GENDERS.includes(gender) ? null : <option value="">Not recorded</option>}
           {GENDERS.map((option) => (
             <option key={option} value={option}>
               {option}
