@@ -27,8 +27,8 @@ def codes(found: list[r.Warning]) -> set[str]:
 
 
 def test_cycles_ignore_missed_logs():
-    periods = starts(28, 10, 29, 120, 27)  # 10 and 120 days are not real cycles
-    assert [c.length for c in r.cycles_from(periods)] == [28, 10, 29, 120, 27]
+    periods = starts(28, 29, 120, 27)  # a 120-day gap is a missed log, not a cycle
+    assert [c.length for c in r.cycles_from(periods)] == [28, 29, 120, 27]
     assert [c.length for c in r.valid_cycles(periods)] == [28, 29, 27]
 
 
@@ -66,11 +66,19 @@ def test_prediction_falls_back_to_usual_length_with_low_confidence():
 
 
 def test_confidence_bands():
-    assert r.confidence_for([28, 28]) == "low"
-    assert r.confidence_for([28, 28, 28]) == "medium"
-    assert r.confidence_for([28, 28, 28, 28, 28]) == "high"
-    assert r.confidence_for([20, 30, 28, 28, 28]) == "low"  # spread of 10
-    assert r.confidence_for([25, 32, 28, 28, 28]) == "high"  # spread of 7
+    assert r.confidence_for([28])[0] == "low"
+    assert r.confidence_for([28, 28])[0] == "medium"  # 2 cycles, no spread
+    assert r.confidence_for([28, 28, 28])[0] == "high"  # 3 cycles, SD 0
+    assert r.confidence_for([28, 28, 28, 28, 28])[0] == "high"
+    assert r.confidence_for([20, 36, 28, 31, 25])[0] == "low"  # SD about 6
+    assert r.confidence_for([26, 30, 28, 29])[0] == "high"  # SD about 1.7
+    assert r.confidence_for([25, 31, 28, 29])[0] == "medium"  # SD about 2.5
+    assert r.confidence_for([])[0] == "low"
+
+
+def test_confidence_comes_with_a_reason():
+    assert r.confidence_for([28])[1] == "Low: only 1 cycle logged"
+    assert r.confidence_for([28, 28, 28])[1].startswith("High:")
 
 
 def test_future_predictions_count_on():
@@ -258,3 +266,100 @@ def test_calendar_marks():
     assert marks[p.ovulation].ovulation and marks[p.ovulation].fertile
     assert marks[p.fertile_start].fertile and marks[p.fertile_end].fertile
     assert (p.fertile_end + timedelta(days=1)) not in marks or not marks[p.fertile_end + timedelta(days=1)].fertile
+
+
+# --- Part A: the prediction cases from the bug report -----------------------------------------------------------------
+
+
+def period_starts(*starts_: date) -> list[r.PeriodSpan]:
+    return [r.PeriodSpan(d, d + timedelta(days=4)) for d in starts_]
+
+
+def at(*offsets: int) -> list[r.PeriodSpan]:
+    return period_starts(*[D0 + timedelta(days=n) for n in offsets])
+
+
+def test_six_regular_28_day_cycles_predict_plus_28_with_high_confidence():
+    periods = at(*[28 * i for i in range(7)])  # 7 starts = 6 cycles
+    p = r.predict(periods, None)
+    assert p.next_period == periods[-1].start + timedelta(days=28)
+    assert p.confidence == "high"
+    assert p.ovulation == p.next_period - timedelta(days=14)
+    assert (p.fertile_start, p.fertile_end) == (p.ovulation - timedelta(days=5), p.ovulation + timedelta(days=1))
+    assert (p.range_end - p.next_period).days == 2  # at least 2 days either side
+
+
+def test_regular_32_day_cycles():
+    periods = at(*[32 * i for i in range(6)])
+    p = r.predict(periods, None)
+    assert p.next_period == periods[-1].start + timedelta(days=32)
+    assert p.confidence == "high"
+
+
+def test_irregular_25_to_35_uses_a_wide_range_and_low_or_medium_confidence():
+    periods = at(0, 25, 60, 88, 120, 147, 180)  # 25, 35, 28, 32, 27, 33
+    p = r.predict(periods, None)
+    assert p.confidence in ("low", "medium")
+    assert (p.range_end - p.next_period).days >= 4  # range is about 1.5 x SD, not a tight guess
+    assert 28 <= p.cycle_length <= 32  # none of these is dropped as an outlier
+
+
+def test_one_missed_period_never_enters_the_average():
+    # 28-day cycles, but one period was not logged: a 56-day gap.
+    periods = at(0, 28, 56, 112, 140, 168)
+    p = r.predict(periods, None)
+    assert p.cycle_length == 28
+    assert p.next_period == periods[-1].start + timedelta(days=28)
+
+
+def test_a_forgotten_log_shows_as_a_double_gap_and_is_left_out():
+    periods = at(0, 30, 60, 120, 150, 180)  # 30-day cycles, one 60-day gap
+    assert r.predict(periods, None).cycle_length == 30
+
+
+def test_duplicate_and_overlapping_entries_are_merged():
+    periods = at(0, 28, 28, 31, 56, 84, 112)  # day 28 twice, and day 31 as a second piece of the same period
+    assert [c.length for c in r.cycles_from(periods)] == [28, 28, 28, 28]
+    assert r.predict(periods, None).cycle_length == 28
+
+
+def test_dates_are_whole_days_so_a_time_zone_cannot_move_them():
+    # A date has no time of day: the cycle length is the same whatever the local midnight is.
+    a, b = date(2026, 3, 31), date(2026, 4, 28)  # across a month end
+    assert r.cycles_from(period_starts(a, b))[0].length == 28
+    assert r.predict(period_starts(a, b), None).next_period == date(2026, 5, 26)
+
+
+def test_only_one_cycle_gives_low_confidence_with_a_reason():
+    p = r.predict(at(0, 28), None)
+    assert p.confidence == "low"
+    assert p.confidence_reason == "Low: only 1 cycle logged"
+    assert p.cycle_length == 28
+
+
+def test_late_period_is_counted_but_the_prediction_is_kept():
+    periods = at(*[28 * i for i in range(4)])
+    last = periods[-1].start
+    status = r.today_status(periods, None, None, last + timedelta(days=28 + 3))
+    assert status.kind == "period_late"
+    assert status.headline == "Period 3 days late"
+    assert status.late_needs_answer is False
+    assert r.predict(periods, None).next_period == last + timedelta(days=28)
+
+
+def test_seven_days_late_asks_what_happened():
+    periods = at(*[28 * i for i in range(4)])
+    status = r.today_status(periods, None, None, periods[-1].start + timedelta(days=28 + 8))
+    assert status.headline == "Period 8 days late"
+    assert status.late_needs_answer is True
+
+
+def test_a_period_logged_after_a_long_gap_does_not_pull_the_next_prediction_toward_it():
+    periods = at(0, 28, 56, 84, 140, 168)  # a missed one (56-day gap) in the middle
+    assert r.predict(periods, None).cycle_length == 28
+
+
+def test_high_variation_uses_the_median():
+    periods = at(0, 22, 52, 80, 118, 146)  # 22, 30, 28, 38, 28: SD above 4
+    p = r.predict(periods, None)
+    assert p.cycle_length == 28

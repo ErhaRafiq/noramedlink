@@ -1314,6 +1314,7 @@ class CyclePredictionOut(BaseModel):
     cycle_length: int
     confidence: str  # low, medium or high
     based_on_cycles: int
+    confidence_reason: str = ""
 
 
 class CycleTodayOut(BaseModel):
@@ -1322,6 +1323,7 @@ class CycleTodayOut(BaseModel):
     cycle_day: int | None
     phase: str | None
     days: int | None
+    late_needs_answer: bool = False
 
 
 class CycleAveragesOut(BaseModel):
