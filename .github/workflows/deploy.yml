@@ -97,6 +97,8 @@ jobs:
           # Strip Windows line endings (a key pasted from Windows breaks with "error in libcrypto") and end with one newline.
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          # Fail here, with a clear message, if the secret is not a usable private key.
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null || { echo "::error title=VPS_SSH_KEY is not a valid private key::Set it from the key file, not by copy-paste."; exit 1; }
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Copy the stack files
         if: steps.ssh.outputs.ready == 'true'
