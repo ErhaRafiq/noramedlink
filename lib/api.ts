@@ -1,4 +1,10 @@
 import type {
+  ConsultAssessment,
+  Consultation,
+  ConsultationInput,
+  ConsultHistory,
+  ConsultRun,
+  IcdCode,
   Appointment,
   CheckoutResponse,
   Payment,
@@ -285,6 +291,40 @@ export const api = {
   },
   deleteAllVitalsData() {
     return apiRequest<{ message: string }>("/patient/vitals-tracker/data", { method: "DELETE" });
+  },
+  /** Consultation decision support (doctor with an active grant). Nothing here creates a prescription. */
+  consultHistory(patientId: number) {
+    return apiRequest<ConsultHistory>(`/doctor/patients/${patientId}/consult/history`);
+  },
+  startConsultation(patientId: number, input: ConsultationInput) {
+    return apiRequest<Consultation>(`/doctor/patients/${patientId}/consultations`, { method: "POST", body: JSON.stringify(input) });
+  },
+  updateConsultation(patientId: number, id: number, input: ConsultationInput) {
+    return apiRequest<Consultation>(`/doctor/patients/${patientId}/consultations/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  decideDiagnosis(patientId: number, id: number, diagnosisId: number, action: "confirm" | "reject") {
+    return apiRequest<Consultation>(`/doctor/patients/${patientId}/consultations/${id}/diagnoses/${diagnosisId}/${action}`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  },
+  addDiagnosis(patientId: number, id: number, code: string) {
+    return apiRequest<Consultation>(`/doctor/patients/${patientId}/consultations/${id}/diagnoses`, { method: "POST", body: JSON.stringify({ code }) });
+  },
+  searchIcd10(query: string, signal?: AbortSignal) {
+    return apiRequest<{ items: IcdCode[]; note: string }>(`/doctor/icd10/search?q=${encodeURIComponent(query)}`, { signal });
+  },
+  runMedicineOptions(patientId: number, id: number, diagnosisId: number, assessment: ConsultAssessment) {
+    return apiRequest<ConsultRun>(`/doctor/patients/${patientId}/consultations/${id}/candidates`, {
+      method: "POST",
+      body: JSON.stringify({ diagnosis_id: diagnosisId, assessment }),
+    });
+  },
+  decideMedicineOption(patientId: number, id: number, runId: number, body: { group: string; decision: "select" | "reject"; reason?: string; confirmed: string[] }) {
+    return apiRequest<ConsultRun>(`/doctor/patients/${patientId}/consultations/${id}/candidates/${runId}/decision`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
   },
   patientVitalsSummary(patientId: number) {
     return apiRequest<VitalsDoctorSummary>(`/doctor/patients/${patientId}/vitals-summary`);

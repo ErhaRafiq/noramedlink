@@ -1437,3 +1437,126 @@ export type VitalsDoctorSummary = {
   days: number | null;
   note: string | null;
 };
+
+// --- consultation decision support (doctor only) ---------------------------------------------------------------------
+export type ConsultGap = { code: string; text: string };
+export type ConsultItem = { name?: string; test?: string; date?: string | null; since?: string | null; source?: string; status?: string; text?: string };
+export type ConsultHistory = {
+  patient_id: number;
+  history: {
+    demographics: Record<string, unknown>;
+    diagnoses: ConsultItem[];
+    medicines: { active: ConsultItem[]; discontinued: ConsultItem[] };
+    allergies: ConsultItem[];
+    allergy_status: string;
+    labs: (ConsultItem & { value?: string | number | null; unit?: string | null; outdated?: boolean })[];
+    notes: ConsultItem[];
+    treatment_responses: ConsultItem[];
+    gaps: ConsultGap[];
+  };
+  note: string;
+};
+export type ConsultSymptomInput = { text: string; duration?: string | null; severity?: "mild" | "moderate" | "severe" | null };
+export type ConsultVitalsInput = {
+  temperature_c?: number | null;
+  pulse?: number | null;
+  respiratory_rate?: number | null;
+  spo2?: number | null;
+  systolic?: number | null;
+  diastolic?: number | null;
+};
+export type ConsultationInput = {
+  symptoms: ConsultSymptomInput[];
+  observations?: string | null;
+  findings: { examination?: string | null; vitals: ConsultVitalsInput };
+};
+export type ConsultDiagnosis = {
+  id: number;
+  status: string;
+  source: string;
+  entity_name: string | null;
+  code: string;
+  description: string;
+  words_found: number | null;
+  uncertainty: string | null;
+  matched_text: string | null;
+  evidence: string[];
+  note: string | null;
+  decided_at: string | null;
+};
+export type Consultation = {
+  id: number;
+  patient_id: number;
+  status: string;
+  symptoms: ConsultSymptomInput[];
+  extraction: { assessment?: { sufficient: boolean; needs: string[] } };
+  diagnoses: ConsultDiagnosis[];
+  diagnosis_blocked: { needs?: string[] } | null;
+  classifier: { installed: boolean; note: string };
+  diagnosis_confirmed: boolean;
+  note: string;
+};
+export type IcdCode = { code: string; description: string; words_found: number; uncertainty: string; matched_text: string };
+export type ConsultSafety = {
+  status: string;
+  label: string;
+  blocked: boolean;
+  alerts: { rule_id: string; kind: string; severity: string; title: string; effect: string; management: string; component: string }[];
+  missing: string[];
+  not_checked: string[];
+  notes: string[];
+};
+export type ConsultSource = { role: string; organisation: string; title: string; reference: string; date: string; url: string; quote: string; tier: string; review_status: string };
+export type ConsultDrap = {
+  status: "verified" | "partly_verified" | "not_verified" | "not_applicable";
+  text: string;
+  products: { generic: string; brand: string; strength: string; form: string; drap_registration_no: string; verified_date: string }[];
+  disclaimer: string;
+};
+export type ConsultOption = {
+  group: string;
+  name: string;
+  kind: string;
+  components: string[];
+  icd10: string;
+  eligibility: "eligible" | "insufficient_information" | "excluded";
+  tier?: string;
+  tier_class?: string;
+  why?: string[];
+  missing?: string[];
+  reasons?: string[];
+  doctor_confirms?: string[];
+  sources: ConsultSource[];
+  safety?: ConsultSafety;
+  drap?: ConsultDrap;
+  ranking?: { score: number; rank?: number; factors: { factor: string; value: number; weight: number; contribution: number; reason: string }[] } | null;
+};
+export type ConsultResult = {
+  outcome: string;
+  message: string;
+  code: string;
+  pathway: { id: string; title: string; population: string; guideline: string } | null;
+  notes: { message?: string }[];
+  gates: { message?: string }[];
+  candidates: ConsultOption[];
+  blocked: ConsultOption[];
+  needs_information: ConsultOption[];
+  not_offered: ConsultOption[];
+  kb: { version: string; notice: string };
+  ranking_note: string;
+  disclaimer: string;
+  creates_prescription: boolean;
+};
+export type ConsultRun = {
+  id: number;
+  run_no: number;
+  consultation_id: number;
+  code: string;
+  outcome: string;
+  result: ConsultResult;
+  decisions: { group: string; decision: "select" | "reject"; reason?: string | null; name?: string }[];
+  current: boolean;
+  policy: string[];
+  next_step: string;
+};
+export type ConsultAssessment = Record<string, number | boolean | string>;

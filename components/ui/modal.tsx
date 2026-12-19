@@ -51,7 +51,7 @@ export function Modal({
       }}
       aria-labelledby={titleId}
       className={cn(
-        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] overflow-hidden rounded-card border border-line bg-white p-0 shadow-calm backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm",
+        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] overflow-hidden rounded-card border border-line bg-[rgba(22,35,63,0.94)] p-0 shadow-card backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm",
         wide ? "max-w-2xl" : "max-w-md",
       )}
     >

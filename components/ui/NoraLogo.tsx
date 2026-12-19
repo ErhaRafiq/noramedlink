@@ -4,8 +4,8 @@ export function NoraLogo({ inverse = false }: { inverse?: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-3" aria-label="Nora MedLink home">
       <span className={`relative flex h-9 w-9 items-center justify-center rounded-[10px] bg-brand-blue`}>
-        <span className="absolute h-5 w-[7px] rounded-full bg-white" />
-        <span className="absolute h-[7px] w-5 rounded-full bg-white" />
+        <span className="absolute h-5 w-[7px] rounded-full bg-[#fff]" />
+        <span className="absolute h-[7px] w-5 rounded-full bg-[#fff]" />
       </span>
       <span>
         <span className={`block text-lg font-semibold leading-none ${inverse ? "text-white" : "text-ink"}`}>

@@ -119,3 +119,7 @@ with no problem. The source texts are not in the repository; the script says how
 Every knowledge-base row against the current guideline and local availability and resistance data; the choice of pathways; the
 wording of tiers and exclusions; the safety tables; the ranking weights; the thresholds (an eGFR older than 90 days is not used); and
 the policy of what a doctor must confirm. None of this has been reviewed by a clinician.
+
+## DRAP registration numbers
+
+Each option carries a `drap` view from `consult_drap_registrations.csv`. The file has no numbers yet: `status` is `not_verified` (text "DRAP registration not verified"), `not_applicable` for a class or regimen, or `verified` once a person has entered brand, strength, form, number, date and their name from DRAP's Registered Drugs Index. The Index is never scraped (no published download, API or licence; DRAP calls it provisional and takes no responsibility for it), and DRAP's disclaimer travels with every view. A number is never guessed or copied from another source.

@@ -218,3 +218,5 @@ found, not an independent tier. Its PDF is a scan: the text was read by OCR, so 
 the page image. Not every medicine is on either list (trimethoprim alone, pivmecillinam, bismuth and tetracycline have no
 listing row: none was found). A guideline that is updated after the date above is a reason to review the row. Re-check every
 quote with `scripts/verify_consult_sources.py`.
+
+- **consult_drap_registrations.csv** (`generic`, `brand`, `strength`, `form`, `drap_registration_no`, `verified_date`, `verified_by`, `source`): one row per single-ingredient medicine in `consult_medicines.csv`. It ships **empty of numbers** and every option reads "DRAP registration not verified". DRAP's Registered Drugs Index (`DRAP-RDI` in `sources.csv`) is a provisional list with no published download, API or reuse licence, so it is never scraped: a person looks each product up on eapp.dra.gov.pk and fills in all six columns of a row, or leaves all six empty. A number without a brand, date and verifier is refused by a test. DRAP's disclaimer is shown beside any registration (`services/consult/drap_registry.py`).

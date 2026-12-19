@@ -117,7 +117,7 @@ A phase is finished only when every exit check passes. The next phase does not s
 
 - **Medicine safety moved to phase 8.** The medication check is `POST /doctor/patients/{id}/medication-check`, a doctor-only
   endpoint, so its result screens belong with the doctor app. Nothing in the patient app judges medicines.
-- **Symptom checker** (Doctors tab). Posts the words to `/symptoms/check`. A red flag shows only the emergency notice,
+- **Recommend a specialist** (Doctors tab; formerly "Symptom checker"). Posts the words to `/symptoms/check`. A red flag shows only the emergency notice,
   the warning signs found and a "Call 1122" button: no doctors, no booking. Otherwise it names the kind of doctor to see
   first, the words that pointed there, approved doctors of that kind, and the server's advisory (not a diagnosis). The
   result never says "safe".
