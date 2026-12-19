@@ -94,7 +94,8 @@ jobs:
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          # Strip Windows line endings (a key pasted from Windows breaks with "error in libcrypto") and end with one newline.
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Copy the stack files
