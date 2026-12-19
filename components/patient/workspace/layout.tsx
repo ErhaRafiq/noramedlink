@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { TextSizeControl } from "@/components/ui/TextSizeControl";
 import {
   Activity,
@@ -44,6 +46,11 @@ export const NAV_ITEMS: Array<{ id: string; label: string; icon: LucideIcon }> =
   { id: "settings", label: "Account", icon: Settings },
 ];
 
+/** The cycle-tracking link: only for accounts the server says can use it, and worded neutrally in discreet mode. */
+export type CycleLink = { available: boolean; discreet: boolean };
+const CYCLE_HREF = "/dashboard/patient/cycle";
+const cycleLabel = (cycle: CycleLink) => (cycle.discreet ? "Wellness log" : "Cycle tracking");
+
 /** The sidebar groups: the same sections as NAV_ITEMS, under small uppercase labels. */
 const NAV_GROUPS: Array<{ label: string | null; ids: string[] }> = [
   { label: null, ids: ["dashboard"] },
@@ -64,10 +71,12 @@ export function WorkspaceSidebar({
   activeNav,
   onNavigate,
   userName,
+  cycle,
 }: {
   activeNav: string;
   onNavigate: (id: string) => void;
   userName: string | null;
+  cycle: CycleLink;
 }) {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-white xl:flex">
@@ -100,6 +109,15 @@ export function WorkspaceSidebar({
                   </button>
                 );
               })}
+              {group.label === "Health" && cycle.available ? (
+                <Link
+                  href={CYCLE_HREF}
+                  className="flex min-h-[44px] w-full items-center gap-3 rounded-control px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-surface-soft hover:text-ink"
+                >
+                  <HeartPulse className="h-[18px] w-[18px] flex-shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
+                  {cycleLabel(cycle)}
+                </Link>
+              ) : null}
             </div>
           </div>
         ))}
@@ -125,12 +143,14 @@ export function WorkspaceHeader({
   onSearchChange,
   attentionCount,
   onNavigate,
+  cycle,
 }: {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   /** Medicines due plus critical flags: what the patient should look at now. */
   attentionCount: number;
   onNavigate: (id: string) => void;
+  cycle: CycleLink;
 }) {
   return (
     <header id="dashboard" className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
@@ -187,6 +207,15 @@ export function WorkspaceHeader({
             {item.label}
           </button>
         ))}
+        {cycle.available ? (
+          <Link
+            href={CYCLE_HREF}
+            className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-line-strong hover:text-ink"
+          >
+            <HeartPulse className="h-3.5 w-3.5" aria-hidden />
+            {cycleLabel(cycle)}
+          </Link>
+        ) : null}
       </nav>
     </header>
   );

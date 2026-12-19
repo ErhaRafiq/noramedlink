@@ -12,6 +12,7 @@ import { EmailVerifyBanner } from "@/components/auth/EmailVerifyBanner";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { useNotificationPermission, useScheduledNotifications } from "@/hooks/use-browser-notifications";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useCycleAvailable } from "@/hooks/cycle/use-cycle";
 import { useToast } from "@/hooks/use-toast";
 import { usePatientWorkspaceData } from "@/hooks/patient/use-patient-workspace-data";
 import { useReportList } from "@/hooks/patient/use-report-list";
@@ -70,6 +71,7 @@ export function PatientWorkspace({
   const user = auth.status === "ready" ? auth.user : null;
 
   const { toast, notify } = useToast();
+  const cycle = useCycleAvailable();
   const { data, isLoading, refresh } = usePatientWorkspaceData(signedIn);
   const notifications = useNotificationPermission();
 
@@ -212,7 +214,7 @@ export function PatientWorkspace({
 
   return (
     <div className="flex min-h-screen bg-surface-page">
-      <WorkspaceSidebar activeNav={view} onNavigate={navigate} userName={user?.full_name ?? null} />
+      <WorkspaceSidebar activeNav={view} onNavigate={navigate} userName={user?.full_name ?? null} cycle={cycle} />
 
       {/* min-w-0: lets the column shrink to the screen instead of growing to fit the scrolling section pills. */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col xl:ml-[248px]">
@@ -223,6 +225,7 @@ export function PatientWorkspace({
             if (value.trim()) navigate("recent-reports");
           }}
           attentionCount={pendingReminderCount + criticalFlagCount}
+          cycle={cycle}
           onNavigate={navigate}
         />
 
