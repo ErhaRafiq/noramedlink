@@ -42,7 +42,7 @@ export function SafetyChecklist({
                       name={q.id}
                       checked={answers[q.id] === option.value}
                       onChange={() => onChange(q.id, option.value)}
-                      className="h-4 w-4 accent-[#83BCEB]"
+                      className="h-4 w-4 accent-[#4F46E5]"
                     />
                     {option.label}
                   </label>

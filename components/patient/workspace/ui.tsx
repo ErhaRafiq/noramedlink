@@ -10,7 +10,7 @@ import type { ToastState } from "@/hooks/use-toast";
 /** The dashboard card: same look as the shared Card component. */
 export function DashCard({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <div id={id} className={cn("min-w-0 scroll-mt-24 rounded-card border border-line bg-white p-5 shadow-card sm:p-6", className)}>
+    <div id={id} className={cn("min-w-0 scroll-mt-24 rounded-card border border-line bg-white p-6 shadow-card", className)}>
       {children}
     </div>
   );

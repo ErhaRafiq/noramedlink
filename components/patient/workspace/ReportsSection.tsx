@@ -153,7 +153,7 @@ export function RecentReportsCard({
                     {meta.label} · {formatDate(r.upload_date)}
                   </p>
                 </div>
-                <span className={cn("text-[11px] font-semibold px-2.5 py-1 rounded-full flex-shrink-0", badge.tone)}>{badge.label}</span>
+                <span className={cn("text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0", badge.tone)}>{badge.label}</span>
                 <button
                   type="button"
                   onClick={(event) => {

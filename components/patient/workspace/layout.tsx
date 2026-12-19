@@ -44,6 +44,15 @@ export const NAV_ITEMS: Array<{ id: string; label: string; icon: LucideIcon }> =
   { id: "settings", label: "Account", icon: Settings },
 ];
 
+/** The sidebar groups: the same sections as NAV_ITEMS, under small uppercase labels. */
+const NAV_GROUPS: Array<{ label: string | null; ids: string[] }> = [
+  { label: null, ids: ["dashboard"] },
+  { label: "Health", ids: ["vitals", "medications", "insights"] },
+  { label: "Records", ids: ["reports", "health-record"] },
+  { label: "Care", ids: ["appointments", "reminders", "care-team"] },
+  { label: "Privacy", ids: ["access-history", "settings"] },
+];
+
 const QUICK_LINKS: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/doctors", label: "Find a doctor", icon: Stethoscope },
   { href: "/summarize", label: "Summarize a report", icon: Sparkles },
@@ -61,35 +70,44 @@ export function WorkspaceSidebar({
   userName: string | null;
 }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-line bg-white xl:flex">
-      <div className="border-b border-line px-5 py-4">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-white xl:flex">
+      <div className="px-5 py-5">
         <NoraLogo />
       </div>
 
-      <nav aria-label="Dashboard sections" className="flex-1 space-y-1 overflow-y-auto p-3">
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeNav === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onNavigate(item.id)}
-              aria-current={isActive ? "true" : undefined}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-left text-sm font-medium transition-colors",
-                isActive ? "bg-blue-50 text-brand-blue" : "text-slate-600 hover:bg-surface-soft hover:text-ink",
-              )}
-            >
-              <item.icon className={cn("h-4 w-4 flex-shrink-0", isActive ? "text-brand-blue" : "text-slate-400")} aria-hidden />
-              {item.label}
-            </button>
-          );
-        })}
+      <nav aria-label="Dashboard sections" className="flex-1 space-y-5 overflow-y-auto px-3 pb-3">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label ?? "top"}>
+            {group.label ? <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">{group.label}</p> : null}
+            <div className="space-y-0.5">
+              {group.ids.map((id) => {
+                const item = NAV_ITEMS.find((entry) => entry.id === id);
+                if (!item) return null;
+                const isActive = activeNav === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onNavigate(item.id)}
+                    aria-current={isActive ? "true" : undefined}
+                    className={cn(
+                      "flex min-h-[44px] w-full items-center gap-3 rounded-control px-3 py-2.5 text-left text-sm font-medium transition-colors",
+                      isActive ? "bg-brand-blue-soft font-semibold text-brand-blue" : "text-slate-700 hover:bg-surface-soft hover:text-ink",
+                    )}
+                  >
+                    <item.icon className={cn("h-[18px] w-[18px] flex-shrink-0", isActive ? "text-brand-blue" : "text-ink-muted")} strokeWidth={1.75} aria-hidden />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      <div className="border-t border-line p-4">
-        <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-brand-navy text-sm font-medium text-white">
+      <div className="border-t border-line-divider p-4">
+        <div className="flex items-center gap-3 rounded-control bg-surface-soft p-3">
+          <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-brand-blue text-sm font-semibold text-white">
             {(userName ?? "P").slice(0, 1).toUpperCase()}
           </span>
           <div className="min-w-0">
@@ -103,13 +121,11 @@ export function WorkspaceSidebar({
 }
 
 export function WorkspaceHeader({
-  firstName,
   searchQuery,
   onSearchChange,
   attentionCount,
   onNavigate,
 }: {
-  firstName: string;
   searchQuery: string;
   onSearchChange: (value: string) => void;
   /** Medicines due plus critical flags: what the patient should look at now. */
@@ -117,46 +133,42 @@ export function WorkspaceHeader({
   onNavigate: (id: string) => void;
 }) {
   return (
-    <header id="dashboard" className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur-xl">
+    <header id="dashboard" className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
       <div className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between xl:px-8">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 lg:flex-1">
           <span className="xl:hidden">
             <NoraLogo />
           </span>
-          <div className="hidden xl:block">
-            <h1 className="text-lg font-medium text-ink">Overview</h1>
-            <p className="text-sm text-ink-muted">{firstName ? `${firstName}, your reports, vitals and medicines in one place` : "Your reports, vitals and medicines in one place"}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <TextSizeControl />
-          <NotificationLink />
-          <label className="relative flex-1 lg:w-80">
+          <label className="relative min-w-0 flex-1 lg:max-w-[420px]">
             <span className="sr-only">Search reports</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search reports by title, file or summary"
-              className="form-field h-10 py-0 pl-9"
+              className="form-field pl-9"
             />
           </label>
+        </div>
+        <div className="flex items-center justify-end gap-2">
+          <TextSizeControl />
+          <NotificationLink />
           <Button
             variant="secondary"
             size="sm"
-            className="relative h-10 w-10 flex-shrink-0 px-0"
+            className="relative h-11 w-11 flex-shrink-0 px-0"
             onClick={() => onNavigate("medications")}
             aria-label={attentionCount > 0 ? `${attentionCount} items need attention: show today's medicines` : "Nothing needs attention right now"}
             icon={<Pill className="h-4 w-4" />}
           >
             {attentionCount > 0 ? (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white">
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-xs font-semibold text-white">
                 {attentionCount}
               </span>
             ) : null}
           </Button>
-          <Button size="sm" className="h-10 flex-shrink-0" icon={<Plus className="h-4 w-4" />} onClick={() => onNavigate("appointments")}>
+          <Button className="flex-shrink-0" icon={<Plus className="h-4 w-4" />} onClick={() => onNavigate("appointments")}>
             <span className="hidden sm:inline">Book appointment</span>
             <span className="sm:hidden">Book</span>
           </Button>
@@ -177,6 +189,18 @@ export function WorkspaceHeader({
         ))}
       </nav>
     </header>
+  );
+}
+
+/** The page title: 28px, one line of description underneath. */
+export function PageIntro({ firstName }: { firstName: string }) {
+  return (
+    <div>
+      <h1 className="text-[28px] font-bold leading-tight text-ink">Overview</h1>
+      <p className="mt-1 text-[15px] text-ink-muted">
+        {firstName ? `${firstName}, your reports, vitals and medicines in one place` : "Your reports, vitals and medicines in one place"}
+      </p>
+    </div>
   );
 }
 

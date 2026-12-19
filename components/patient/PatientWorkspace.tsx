@@ -21,7 +21,7 @@ import { AppointmentsSection } from "./workspace/AppointmentsSection";
 import { DoctorAccessCard } from "./workspace/DoctorAccessCard";
 import { formatVitalCardValue, getUpcomingAppointment, isReminderPending, isToday, scrollToSection } from "./workspace/helpers";
 import { KpiRow } from "./workspace/KpiRow";
-import { NAV_ITEMS, QuickLinks, SettingsStrip, WorkspaceHeader, WorkspaceSidebar } from "./workspace/layout";
+import { NAV_ITEMS, PageIntro, QuickLinks, SettingsStrip, WorkspaceHeader, WorkspaceSidebar } from "./workspace/layout";
 import { MedicineScheduleCard } from "./workspace/MedicineScheduleCard";
 import { RemindersSection } from "./workspace/RemindersSection";
 import { AccessHistoryCard } from "./workspace/AccessHistoryCard";
@@ -154,9 +154,8 @@ export function PatientWorkspace({
       <WorkspaceSidebar activeNav={activeNav} onNavigate={navigate} userName={user?.full_name ?? null} />
 
       {/* min-w-0: lets the column shrink to the screen instead of growing to fit the scrolling section pills. */}
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col xl:ml-[264px]">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col xl:ml-[248px]">
         <WorkspaceHeader
-          firstName={user?.full_name?.split(" ")[0] ?? ""}
           searchQuery={searchQuery}
           onSearchChange={(value) => {
             setSearchQuery(value);
@@ -166,7 +165,9 @@ export function PatientWorkspace({
           onNavigate={navigate}
         />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 p-4 sm:p-6 xl:p-8">
+        <main className="mx-auto w-full max-w-[1240px] flex-1 space-y-6 p-4 sm:p-6 xl:p-8">
+          <PageIntro firstName={user?.full_name?.split(" ")[0] ?? ""} />
+
           <EmailVerifyBanner verified={user?.is_email_verified !== false} />
 
           <QuickLinks />

@@ -16,7 +16,7 @@ export function StatCard({
   icon: LucideIcon;
 }) {
   return (
-    <article className="min-w-0 glass-card p-5">
+    <article className="min-w-0 rounded-card border border-line bg-white p-6 shadow-card">
       <div className="flex items-center gap-3">
         <Icon className="h-4 w-4 flex-shrink-0 text-ink-muted" strokeWidth={1.5} aria-hidden />
         <p className="text-sm text-ink-muted">{label}</p>
@@ -29,7 +29,7 @@ export function StatCard({
 
 export function StatCardSkeleton() {
   return (
-    <div className="glass-card p-5">
+    <div className="rounded-card border border-line bg-white p-6 shadow-card">
       <div className="flex items-center gap-3">
         <Skeleton className="h-9 w-9" />
         <Skeleton className="h-3 w-24" />

@@ -140,7 +140,7 @@ export function RequestForm({
             { value: "choose" as const, label: "I will choose a doctor", hint: "You see doctors near you and send the request to one." },
           ].map((option) => (
             <label key={option.value} className="flex items-start gap-3 rounded-control border border-line px-3 py-3 text-sm">
-              <input type="radio" name="mode" checked={mode === option.value} onChange={() => setMode(option.value)} className="mt-1 h-4 w-4 accent-[#83BCEB]" />
+              <input type="radio" name="mode" checked={mode === option.value} onChange={() => setMode(option.value)} className="mt-1 h-4 w-4 accent-[#4F46E5]" />
               <span className="min-w-0">
                 <span className="block font-medium text-ink">{option.label}</span>
                 <span className="block text-xs leading-5 text-ink-muted">{option.hint}</span>

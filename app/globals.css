@@ -3,52 +3,52 @@
 @tailwind utilities;
 
 /*
- * Design tokens. Quiet graphite-tinted neutrals for every surface, one blue accent (#2563EB) for the primary
- * action and the selection, and the colour kept for the charts. tailwind.config.js exposes the same values as
- * `brand-*`, `ink`, `surface-*` and `line` utilities; prefer those in components.
+ * Design tokens. Calm green-grey neutrals, ONE indigo accent (#4F46E5), white cards with a hairline border and a
+ * soft shadow. tailwind.config.js exposes the same values as `brand-*`, `ink`, `surface-*` and `line` utilities;
+ * prefer those in components. Base text is 15px / 1.5 in Inter.
  */
 @layer base {
   :root {
-    --background: #111b30; /* deep blue-grey; also the fallback behind the gradient */
-    --background-gradient: radial-gradient(1200px 700px at 12% -10%, rgba(131, 188, 235, 0.13), transparent 60%),
-      radial-gradient(900px 600px at 100% 0%, rgba(169, 165, 214, 0.1), transparent 55%),
-      linear-gradient(180deg, #101d38 0%, #111b30 55%, #0e172a 100%);
-    --background-soft: #16233f;
-    --card: rgba(38, 59, 96, 0.55);
-    --card-soft: rgba(131, 188, 235, 0.08);
-    --glass-bg: rgba(38, 59, 96, 0.5);
-    --glass-bg-strong: rgba(38, 59, 96, 0.68);
-    --glass-border: rgba(168, 200, 235, 0.16);
-    --glass-blur: blur(14px) saturate(130%);
-    --glass-shadow: 0 8px 28px rgba(4, 10, 24, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    --primary-text: #f2f5fa;
-    --secondary-text: #b4c0d6;
-    --navy: #101d38;
-    --navy-soft: #263b60;
-    --primary-start: #83bceb;
-    --primary-end: #6aa9de;
-    --accent-text: #83bceb;
-    --on-accent: #0b1426; /* dark, readable text on ice blue */
-    --lavender: #a9a5d6;
-    --border-soft: rgba(168, 200, 235, 0.16);
-    --success: #55c6b0;
-    --warning: #e9b44c;
-    --error: #f08080;
+    --background: #f5f8f7;
+    --card: #ffffff;
+    --card-soft: #f0f4f3;
+    --primary-text: #0f1f1e;
+    --secondary-text: #5b6b6a;
+    --accent: #4f46e5;
+    --accent-dark: #3730a3;
+    --accent-soft: #eef0ff;
+    --accent-end: #6366f1;
+    --border: #e5ecEb;
+    --border-input: #d5dfde;
+    --border-button: #dce5e4;
+    --divider: #eef3f2;
+    --input-bg: #fbfcfc;
+    --warn-bg: #fff3e0;
+    --warn-text: #8a4b00;
+    --warn-dot: #e0862f;
+    --neutral-bg: #f0f4f3;
+    --neutral-text: #3d4f4e;
+    --danger-border: #f3c9b5;
+    --danger-text: #a23b0c;
+    --shadow-card: 0 1px 2px rgba(15, 40, 38, 0.04), 0 12px 32px -18px rgba(15, 40, 38, 0.18);
+    --success: #1f9d6b;
+    --warning: #e0862f;
+    --error: #d14343;
   }
 
   html {
-    color-scheme: dark;
     scroll-behavior: smooth;
     background: var(--background);
   }
 
   body {
     background-color: var(--background);
-    background-image: var(--background-gradient);
-    background-attachment: fixed;
-    min-height: 100vh;
+    background-image: radial-gradient(900px 520px at 100% 0%, var(--accent-soft), transparent 70%);
+    background-repeat: no-repeat;
     color: var(--primary-text);
     font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
@@ -62,7 +62,7 @@
 
   /* Visible focus for keyboard users only; mouse clicks stay clean. */
   :where(a, button, [role="button"], summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--accent-text);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
     border-radius: 8px;
   }
@@ -73,104 +73,68 @@
   }
 
   ::selection {
-    background: rgba(131, 188, 235, 0.35);
-    color: #f2f5fa;
+    background: rgba(79, 70, 229, 0.18);
+    color: #0f1f1e;
   }
 }
 
 @layer components {
   /* ── Surfaces ────────────────────────────────────────────────────────────── */
-
   .floating-card {
-    @apply transition duration-200 ease-out hover:-translate-y-px hover:border-line-strong hover:shadow-card-hover;
+    @apply transition duration-200 ease-out hover:border-line-strong hover:shadow-card-hover;
   }
 
-  /* Frosted glass: cards, panels, dialogs. Content cards use the stronger tint so text stays AA. */
-  .glass-card {
-    background: var(--glass-bg-strong);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-border);
-    border-radius: 20px;
-    box-shadow: var(--glass-shadow);
-  }
-
-  /* Lighter glass for chrome that sits over the gradient: nav bars, inputs, chips (the exact 0.25 tint). */
-  .glass-chrome {
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
-  }
-
-  /* ── Buttons ─────────────────────────────────────────────────────────────── */
+  /* ── Buttons (44px minimum height) ───────────────────────────────────────── */
   .gradient-button,
   .primary-button {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
-    color: var(--on-accent);
-    background: linear-gradient(180deg, #93c6ee, var(--primary-start));
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: 0 4px 16px rgba(131, 188, 235, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-5 py-2.5 text-sm font-semibold text-white transition duration-150 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    background: var(--accent);
   }
   .gradient-button:hover,
   .primary-button:hover {
-    background: linear-gradient(180deg, #a3d0f2, #8cc2ee);
-    box-shadow: 0 8px 22px rgba(131, 188, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  }
-  .gradient-button:active,
-  .primary-button:active {
-    box-shadow: 0 1px 4px rgba(131, 188, 235, 0.25), inset 0 2px 4px rgba(11, 20, 38, 0.2);
+    background: var(--accent-dark);
   }
 
   .secondary-button {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink transition duration-200 ease-out hover:-translate-y-px hover:border-line-strong hover:bg-white/10 active:translate-y-0 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60;
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-shadow);
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control border bg-white px-5 py-2.5 text-sm font-semibold text-ink transition duration-150 ease-out hover:bg-surface-soft active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
+    border-color: var(--border-button);
   }
 
-  /* ── Form controls ───────────────────────────────────────────────────────── */
+  /* ── Form controls (46px tall) ───────────────────────────────────────────── */
   .form-field {
-    @apply w-full rounded-control border border-line px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-brand-blue focus:shadow-focus disabled:cursor-not-allowed disabled:opacity-70;
-    background: rgba(16, 29, 56, 0.55);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: inset 0 1px 2px rgba(4, 10, 24, 0.3);
+    @apply min-h-[46px] w-full rounded-control border px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-slate-500 focus:border-brand-blue focus:shadow-focus disabled:cursor-not-allowed disabled:opacity-70;
+    border-color: var(--border-input);
+    background: var(--input-bg);
   }
 
   /* ── Typography ──────────────────────────────────────────────────────────── */
   .section-eyebrow {
-    @apply text-sm font-medium text-ink-muted;
+    @apply text-xs font-semibold uppercase tracking-wide text-ink-muted;
   }
 
   .section-title {
-    @apply text-2xl font-medium tracking-tight text-ink sm:text-3xl;
+    @apply text-2xl font-bold tracking-tight text-ink sm:text-[28px];
   }
 
   /* ── Badges ──────────────────────────────────────────────────────────────── */
   .soft-badge {
-    @apply inline-flex items-center rounded-full border border-line bg-white/5 px-2.5 py-0.5 text-xs font-medium text-slate-700;
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    background: var(--neutral-bg);
+    color: var(--neutral-text);
   }
 
-  /* ── Sidebar (admin and doctor) ──────────────────────────────────────────── */
+  /* ── Sidebar (admin and doctor): dark accent with white text ─────────────── */
   .nm-sidebar {
-    /* Dark frosted glass: its white text, inverse logo and text-size control keep their contrast. */
-    @apply rounded-[20px] border border-white/40 p-4 text-white;
-    background: rgba(16, 29, 56, 0.82);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-shadow);
+    @apply rounded-[16px] p-4 text-white;
+    background: var(--accent-dark);
   }
 
   .nm-sidebar-item {
-    @apply flex min-h-[36px] items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-slate-200 transition-colors duration-150 hover:bg-white/10 hover:text-white;
+    @apply flex min-h-[40px] items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-indigo-100 transition-colors duration-150 hover:bg-white/10 hover:text-white;
   }
 
   .nm-sidebar-item-active {
-    @apply bg-brand-blue/15 text-brand-blue;
-    box-shadow: inset 2px 0 0 #83bceb;
+    @apply bg-white/15 text-white;
   }
 
   /* ── Public pages backdrop ───────────────────────────────────────────────── */
@@ -186,7 +150,6 @@
   .ambient-grid {
     display: none;
   }
-
 }
 
 /* Scroll reveal (components/landing/Reveal.tsx): only set by JavaScript, so content is
@@ -251,87 +214,22 @@
 }
 
 
-/* ── Midnight glass theme ────────────────────────────────────────────────────────────────────────────────
-   Many feature components were written with light-theme utilities (bg-white, text-slate-700, bg-rose-50 ...).
-   Remapping those utilities here restyles all of them at once without touching their markup. Clinical severity
-   always keeps its words and icons: the colour is only a second signal. */
-.bg-white,
-.bg-white\/80,
-.bg-white\/90 {
-  background-color: rgba(38, 59, 96, 0.55);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-.bg-\[\#fff\] { background-color: #fff; }
-.bg-white\/10, .bg-white\/15 { background-color: rgba(255, 255, 255, 0.1); }
 
-/* text */
-.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600 { color: #e1e8f3; }
-.text-slate-500, .text-slate-400 { color: #b4c0d6; }
-.text-slate-300, .text-slate-200 { color: #c9d4e6; }
-.text-rose-950, .text-rose-900, .text-rose-800, .text-rose-700, .text-rose-600, .text-rose-500 { color: #ffa3a3; }
-.text-amber-950, .text-amber-900, .text-amber-800, .text-amber-700, .text-amber-600, .text-amber-500, .text-amber-400 { color: #f2c46d; }
-.text-emerald-950, .text-emerald-900, .text-emerald-900\/70, .text-emerald-800, .text-emerald-800\/80, .text-emerald-700, .text-emerald-600, .text-emerald-500,
-.text-teal-950, .text-teal-900, .text-teal-900\/80, .text-teal-800, .text-teal-700, .text-teal-600, .text-teal-300 { color: #7fdcc9; }
-.text-blue-950, .text-blue-900, .text-blue-800, .text-blue-700, .text-blue-600, .text-blue-500 { color: #a9d3f5; }
-.text-violet-700, .text-violet-500 { color: #bcb8e6; }
-.fill-amber-400 { fill: #f2c46d; }
-.text-brand-blue { color: #83bceb; }
-/* white text on an ice-blue fill is unreadable: use the dark text colour there */
-.bg-brand-blue.text-white { color: var(--on-accent); }
-.secondary-button.text-brand-navy { color: var(--primary-text); }
+/* ── Status colours: one set for every alert, chip and flag ───────────────────────────────────────────────
+   Tailwind's blue becomes the single accent; amber becomes the warning palette. Severity always keeps its words. */
+.bg-blue-50, .bg-blue-50\/80, .bg-blue-50\/60, .bg-blue-50\/50, .bg-blue-50\/40, .bg-blue-50\/30, .bg-blue-100 { background-color: var(--accent-soft); }
+.border-blue-100, .border-blue-200, .border-blue-300, .border-blue-400 { border-color: #d9dcfb; }
+.text-blue-950, .text-blue-900, .text-blue-800, .text-blue-700, .text-blue-600, .text-blue-500 { color: var(--accent-dark); }
+.bg-amber-50, .bg-amber-50\/40 { background-color: var(--warn-bg); }
+.text-amber-950, .text-amber-900, .text-amber-800, .text-amber-700 { color: var(--warn-text); }
+.text-amber-600, .text-amber-500 { color: var(--warn-dot); }
+.border-amber-100, .border-amber-200, .border-amber-300 { border-color: #f6d9ae; }
+.bg-slate-50, .bg-slate-50\/80, .bg-slate-100 { background-color: var(--neutral-bg); }
 
-/* tinted panels (alerts, notes, badges) */
-.bg-slate-50, .bg-slate-50\/80, .bg-slate-100 { background-color: rgba(255, 255, 255, 0.06); }
-.bg-slate-200, .bg-slate-200\/70 { background-color: rgba(255, 255, 255, 0.12); }
-.bg-blue-50, .bg-blue-50\/80, .bg-blue-50\/60, .bg-blue-50\/50, .bg-blue-50\/40, .bg-blue-50\/30, .bg-blue-100 { background-color: rgba(131, 188, 235, 0.12); }
-.bg-rose-50, .bg-rose-50\/80, .bg-rose-50\/40, .bg-rose-100 { background-color: rgba(240, 128, 128, 0.14); }
-.bg-amber-50, .bg-amber-50\/40 { background-color: rgba(233, 180, 76, 0.14); }
-.bg-emerald-50, .bg-emerald-50\/40, .bg-emerald-100, .bg-emerald-200,
-.bg-teal-50, .bg-teal-50\/70, .bg-teal-50\/60, .bg-teal-100 { background-color: rgba(85, 198, 176, 0.14); }
-.bg-violet-50 { background-color: rgba(169, 165, 214, 0.15); }
+/* Danger buttons (Sign out, Cancel): white with a warm border. */
+.border-rose-200.bg-rose-50.text-rose-700 { background-color: #fff; border-color: var(--danger-border); color: var(--danger-text); }
 
-/* borders */
-.border-slate-50, .border-slate-100, .border-slate-200, .border-slate-300 { border-color: rgba(168, 200, 235, 0.2); }
-.border-blue-100, .border-blue-200, .border-blue-300, .border-blue-400 { border-color: rgba(131, 188, 235, 0.35); }
-.border-rose-100, .border-rose-200, .border-rose-300, .border-rose-500 { border-color: rgba(240, 128, 128, 0.45); }
-.border-amber-100, .border-amber-200, .border-amber-300 { border-color: rgba(233, 180, 76, 0.45); }
-.border-emerald-100, .border-emerald-200, .border-teal-100 { border-color: rgba(85, 198, 176, 0.45); }
-
-/* dialogs sit on a darker scrim, so they get a more solid surface */
-dialog { color: #f2f5fa; background-color: rgba(22, 35, 63, 0.94) !important; }
-dialog::backdrop { background: rgba(5, 10, 22, 0.6); }
-
-/* Native form controls (select popups, date pickers) follow the dark scheme. */
-select option { background: #16233f; color: #f2f5fa; }
-
-/* Where backdrop-filter is unsupported, glass becomes a near-opaque surface so text stays readable. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root {
-    --glass-bg: rgba(31, 49, 84, 0.96);
-    --glass-bg-strong: rgba(31, 49, 84, 0.98);
-  }
-  .bg-white, .bg-white\/80, .bg-white\/90, .form-field, .secondary-button {
-    background-color: rgba(31, 49, 84, 0.97);
-  }
-}
-
-/* Visitors who ask for less transparency get solid surfaces. */
-@media (prefers-reduced-transparency: reduce) {
-  :root {
-    --glass-bg: rgba(31, 49, 84, 0.97);
-    --glass-bg-strong: rgba(31, 49, 84, 0.99);
-  }
-  .bg-white, .bg-white\/80, .bg-white\/90, .form-field {
-    background-color: rgba(31, 49, 84, 0.99);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-/* Printed pages stay plain black on white. */
+/* Printed pages stay plain. */
 @media print {
-  body { background-image: none !important; color: #111 !important; }
-  .glass-card, .glass-chrome, .bg-white, dialog { background: #fff !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  .text-ink, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400, .text-ink-muted { color: #111 !important; }
+  body { background-image: none !important; }
 }

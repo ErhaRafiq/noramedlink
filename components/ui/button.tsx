@@ -8,14 +8,14 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition duration-200 ease-out " +
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control font-semibold transition duration-200 ease-out " +
   "disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.99]";
 
 const variants: Record<Variant, string> = {
   primary: "gradient-button",
   secondary: "secondary-button",
-  ghost: "text-slate-700 hover:bg-white/10 hover:text-ink",
-  danger: "border border-rose-200 bg-rose-50/80 text-rose-700 backdrop-blur-xl hover:bg-rose-100",
+  ghost: "text-slate-600 hover:bg-surface-soft hover:text-ink",
+  danger: "border border-[#F3C9B5] bg-white text-[#A23B0C] hover:bg-[#FFF8F4]",
 };
 
 const sizes: Record<Size, string> = {
