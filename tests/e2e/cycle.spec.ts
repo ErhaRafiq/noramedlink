@@ -20,7 +20,11 @@ test.describe("cycle tracking", () => {
 
     // The tile appears on her dashboard and leads to the page.
     await page.goto("/dashboard/patient#cycle-tracking");
-    await page.getByRole("link", { name: /Cycle tracking/ }).click({ timeout: 30_000 });
+    const links = page.getByRole("link", { name: /Cycle tracking/ });
+    await expect(links.first()).toBeVisible({ timeout: 30_000 });
+    // The tile on Vitals and the sidebar / phone-menu link both lead to the page.
+    await expect(page.getByRole("navigation", { name: "Dashboard sections" }).getByRole("link", { name: "Cycle tracking" }).first()).toBeAttached();
+    await links.first().click();
     await expect(page).toHaveURL(/\/dashboard\/patient\/cycle/);
 
     // Three set-up cards; the lengths are checked before the server is asked.
@@ -88,8 +92,8 @@ test.describe("cycle tracking", () => {
     await page.getByRole("checkbox", { name: /Discreet mode/ }).click();
     await expect(page.getByRole("checkbox", { name: /Discreet mode/ })).toBeChecked({ timeout: 20_000 });
     await page.goto("/dashboard/patient#cycle-tracking");
-    await expect(page.getByRole("link", { name: /Wellness log/ })).toBeVisible({ timeout: 30_000 });
-    await page.getByRole("link", { name: /Wellness log/ }).click();
+    await expect(page.getByRole("link", { name: /Wellness log/ }).first()).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("link", { name: /Wellness log/ }).first().click();
 
     // Erase everything.
     await page.getByRole("button", { name: "More" }).click();
