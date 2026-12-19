@@ -1298,14 +1298,25 @@ export type ClinicPage = Page<ClinicListing> & {
 
 // --- Cycle tracking (female patients only; backend/routers/cycle.py) ---
 
-export type CycleSettings = { usual_cycle_length: number; usual_period_length: number; share_with_doctors: boolean };
+export type CycleGoal = "track" | "conceive" | "health";
+export type CycleLateChoice = "missed" | "forgot" | "pregnant_possible";
+export type CycleSettings = {
+  usual_cycle_length: number;
+  usual_period_length: number;
+  share_with_doctors: boolean;
+  goal: CycleGoal | null;
+  discreet: boolean;
+  late_choice: CycleLateChoice | null;
+};
 export type CycleSettingsInput = {
   usual_cycle_length: number;
   usual_period_length: number;
   share_with_doctors?: boolean;
+  goal?: CycleGoal | null;
+  discreet?: boolean;
   last_period_start?: string | null;
 };
-export type CyclePeriod = { id: number; start_date: string; end_date: string | null; length_days: number | null; ongoing: boolean };
+export type CyclePeriod = { id: number; start_date: string; end_date: string | null; length_days: number | null; ongoing: boolean; gap_flag: string | null };
 export type CyclePrediction = {
   next_period: string;
   range_start: string;
@@ -1316,8 +1327,9 @@ export type CyclePrediction = {
   cycle_length: number;
   confidence: "low" | "medium" | "high";
   based_on_cycles: number;
+  confidence_reason: string;
 };
-export type CycleToday = { kind: string; headline: string; cycle_day: number | null; phase: string | null; days: number | null };
+export type CycleToday = { kind: string; headline: string; cycle_day: number | null; phase: string | null; days: number | null; late_needs_answer: boolean };
 export type CycleAverages = {
   cycles_counted: number;
   cycle_length: number | null;
@@ -1358,6 +1370,19 @@ export type CycleDayLog = {
   symptoms: string[];
   moods: string[];
   temperature_c: number | null;
+  note: string | null;
+  discharge: string | null;
+  sex: boolean | null;
+  sleep: string | null;
+  energy: string | null;
+  lh_test: string | null;
+};
+export type CycleInsights = {
+  paused: boolean;
+  cycle_lengths: { start: string; length: number; counted: boolean }[];
+  symptoms_by_phase: Record<string, { symptom: string; days: number }[]>;
+  tips: Record<string, string>;
+  current_phase: string | null;
   note: string | null;
 };
 export type CycleDayLogInput = Omit<CycleDayLog, "log_date">;

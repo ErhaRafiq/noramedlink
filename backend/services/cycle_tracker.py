@@ -15,6 +15,7 @@ from dataclasses import asdict
 from datetime import date, timedelta
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from models import CycleDayLog, CyclePeriod, CycleSettings, User
@@ -24,6 +25,7 @@ from services.profiles import age_on
 NOT_AVAILABLE = "Cycle tracking is only available for female patients."
 NOT_SET_UP = "Set up cycle tracking first."
 ADVISORY_NOTE = cycle_rules.ADVISORY_NOTE
+EXTRA_KEYS = ("discharge", "sex", "sleep", "energy", "lh_test")
 PAUSED_NOTE = "Predictions and warnings are paused while your profile says you are pregnant."
 
 
@@ -62,7 +64,7 @@ def period_rows(db: Session, user_id: int) -> list[CyclePeriod]:
 
 
 def spans(rows: list[CyclePeriod]) -> list[cycle_rules.PeriodSpan]:
-    return [cycle_rules.PeriodSpan(r.start_date, r.end_date) for r in rows]
+    return [cycle_rules.PeriodSpan(r.start_date, r.end_date, r.gap_flag) for r in rows]
 
 
 def period_out(row: CyclePeriod) -> dict:
@@ -73,6 +75,7 @@ def period_out(row: CyclePeriod) -> dict:
         "end_date": row.end_date,
         "length_days": length,
         "ongoing": row.end_date is None,
+        "gap_flag": row.gap_flag,
     }
 
 
@@ -84,6 +87,7 @@ def log_out(row: CycleDayLog) -> dict:
         "moods": list(row.moods or []),
         "temperature_c": float(row.temperature_c) if row.temperature_c is not None else None,
         "note": row.note,
+        **{key: (row.extras or {}).get(key) for key in EXTRA_KEYS},
     }
 
 
@@ -144,6 +148,9 @@ def _settings_out(cfg: CycleSettings) -> dict:
         "usual_cycle_length": cfg.usual_cycle_length,
         "usual_period_length": cfg.usual_period_length,
         "share_with_doctors": cfg.share_with_doctors,
+        "goal": cfg.goal,
+        "discreet": cfg.discreet,
+        "late_choice": cfg.late_choice,
     }
 
 
@@ -204,6 +211,8 @@ def save_settings(
     period_length: int,
     last_period_start: date | None,
     share: bool | None,
+    goal: str | None = None,
+    discreet: bool | None = None,
 ) -> CycleSettings:
     """Opt in, or change the usual lengths and the sharing switch. A last period start is used only while
     nothing is logged yet. Caller commits."""
@@ -230,6 +239,10 @@ def save_settings(
                 target_type="cycle",
                 commit=False,
             )
+    if goal is not None:
+        cfg.goal = goal
+    if discreet is not None:
+        cfg.discreet = discreet
     if share and cfg.id is None:
         audit.record(db, user, "cycle.sharing_on", patient_id=user.id, target_type="cycle", commit=False)
     db.flush()
@@ -289,10 +302,18 @@ def _settings_required(db: Session, user: User) -> CycleSettings:
     return cfg
 
 
-def add_period(db: Session, user: User, start: date, end: date | None) -> CyclePeriod:
+def add_period(db: Session, user: User, start: date, end: date | None, gap_flag: str | None = None) -> CyclePeriod:
     cfg = _settings_required(db, user)
     _place(db, user.id, cfg.usual_period_length, start, end, clock.today())
-    row = CyclePeriod(user_id=user.id, start_date=start, end_date=end)
+    row = CyclePeriod(user_id=user.id, start_date=start, end_date=end, gap_flag=gap_flag)
+    # She said the late period was missed or forgotten: the next period after it ends a gap that is not a real cycle.
+    # A back-dated entry (older than one already logged) leaves her answer alone.
+    latest = db.query(func.max(CyclePeriod.start_date)).filter(CyclePeriod.user_id == user.id).scalar()
+    if latest is None or start > latest:
+        if row.gap_flag is None and cfg.late_choice in ("missed", "forgot"):
+            row.gap_flag = cfg.late_choice
+        cfg.late_choice = None
+        cfg.late_choice_for = None
     db.add(row)
     db.flush()
     return row
@@ -325,11 +346,15 @@ def _owned_period(db: Session, user: User, period_id: int) -> CyclePeriod:
     return row
 
 
-def update_period(db: Session, user: User, period_id: int, start: date, end: date | None) -> CyclePeriod:
+def update_period(
+    db: Session, user: User, period_id: int, start: date, end: date | None, gap_flag: str | None = None
+) -> CyclePeriod:
     cfg = _settings_required(db, user)
     row = _owned_period(db, user, period_id)
     _place(db, user.id, cfg.usual_period_length, start, end, clock.today(), exclude_id=row.id)
     row.start_date, row.end_date = start, end
+    if gap_flag is not None:
+        row.gap_flag = gap_flag
     db.flush()
     return row
 
@@ -358,13 +383,15 @@ def save_log(
     moods: list[str],
     temperature_c: float | None,
     note: str | None,
+    extras: dict | None = None,
 ) -> CycleDayLog | None:
     """Create or replace the log of one day. An empty log removes the day (returns None)."""
     if day > clock.today():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "You cannot log a day in the future.")
     note = (note or "").strip() or None
     row = get_log(db, user, day)
-    if flow is None and not symptoms and not moods and temperature_c is None and note is None:
+    extras = {k: v for k, v in (extras or {}).items() if k in EXTRA_KEYS and v is not None}
+    if flow is None and not symptoms and not moods and temperature_c is None and note is None and not extras:
         if row is not None:
             db.delete(row)
         return None
@@ -372,8 +399,64 @@ def save_log(
         row = CycleDayLog(user_id=user.id, log_date=day)
         db.add(row)
     row.flow, row.symptoms, row.moods, row.temperature_c, row.note = flow, symptoms, moods, temperature_c, note
+    row.extras = extras or None
     db.flush()
     return row
+
+
+# --- late period answer and insights --------------------------------------------------------------------------------
+
+
+def late_choice(db: Session, user: User, choice: str) -> CycleSettings:
+    """Her answer when the period is 7 or more days late. 'missed' and 'forgot' make the next logged period flag the
+    gap so it never enters the average. 'pregnant_possible' changes nothing in the numbers. Caller commits."""
+    cfg = _settings_required(db, user)
+    today = clock.today()
+    status_now = cycle_rules.today_status(
+        spans(period_rows(db, user.id)), cfg.usual_cycle_length, cfg.usual_period_length, today
+    )
+    if not status_now.late_needs_answer:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Your period is not 7 or more days late.")
+    prediction = cycle_rules.predict(
+        [p for p in spans(period_rows(db, user.id)) if p.start <= today], cfg.usual_cycle_length
+    )
+    cfg.late_choice = choice
+    cfg.late_choice_for = prediction.next_period if prediction else None
+    audit.record(db, user, "cycle.late_choice", patient_id=user.id, target_type="cycle", commit=False)
+    return cfg
+
+
+def insights(db: Session, user: User) -> dict:
+    """Cycle lengths for the chart, the symptoms she logs most in each phase, and a short tip per phase."""
+    today = clock.today()
+    cfg = _settings_required(db, user)
+    rows = period_rows(db, user.id)
+    periods = spans(rows)
+    paused = is_paused(user, today)
+    kept = {(c.start, c.length) for c in cycle_rules.valid_cycles(periods)}
+    lengths = [
+        {"start": c.start, "length": c.length, "counted": (c.start, c.length) in kept}
+        for c in cycle_rules.cycles_from(periods)
+        if cycle_rules.MIN_CYCLE_DAYS <= c.length <= cycle_rules.MAX_CYCLE_DAYS
+    ][-12:]
+    logs = [
+        (r.log_date, list(r.symptoms or []))
+        for r in db.query(CycleDayLog.log_date, CycleDayLog.symptoms).filter(CycleDayLog.user_id == user.id)
+        if r.symptoms
+    ]
+    found = cycle_rules.symptoms_by_phase(logs, periods, cfg.usual_cycle_length, cfg.usual_period_length)
+    phase = None if paused else cycle_rules.phase_on(today, periods, cfg.usual_cycle_length, cfg.usual_period_length)
+    status_now = cycle_rules.today_status(periods, cfg.usual_cycle_length, cfg.usual_period_length, today)
+    if status_now.kind == "period_late":
+        phase = "late"
+    return {
+        "paused": paused,
+        "cycle_lengths": lengths,
+        "symptoms_by_phase": {p: [{"symptom": s, "days": n} for s, n in items] for p, items in found.items()},
+        "tips": cycle_rules.PHASE_TIPS,
+        "current_phase": phase,
+        "note": PAUSED_NOTE if paused else ADVISORY_NOTE,
+    }
 
 
 # --- erase everything ----------------------------------------------------------------------------------------------

@@ -30,6 +30,7 @@ ACTIONS = {
     "cycle.sharing_off": "switched off sharing the cycle summary with doctors",
     "cycle.summary_view": "viewed the shared cycle summary",
     "cycle.delete_all": "erased all cycle tracking data",
+    "cycle.late_choice": "answered what happened to a late period",
     "vitals.sharing_on": "switched on sharing the blood pressure and sugar summary with doctors",
     "vitals.sharing_off": "switched off sharing the blood pressure and sugar summary with doctors",
     "vitals.summary_view": "viewed the blood pressure and sugar summary",

@@ -233,3 +233,126 @@
 @media print {
   body { background-image: none !important; }
 }
+
+/* ── Cycle tracking: rose / lavender palette, scoped to .cy (light) and .cy.cy-dark (plum). Nothing else changes. ── */
+@layer components {
+  .cy {
+    --accent: #e8467c;
+    --accent-dark: #c9356a;
+    --accent-soft: #ffe4ec;
+    --accent-end: #f45b8c;
+    --border-button: #f3c6d6;
+    --cy-bg: #fff7fa;
+    --cy-card: rgba(255, 255, 255, 0.78);
+    --cy-card-border: rgba(244, 91, 140, 0.16);
+    --cy-text: #3b1f3a;
+    --cy-muted: #7d5f79;
+    --cy-rose: #f45b8c;
+    --cy-blush: #ffe4ec;
+    --cy-lavender: #b8a4ff;
+    --cy-peach: #ffc9b5;
+    --cy-mint: #9ee6cf;
+    font-family: var(--font-cycle), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    color: var(--cy-text);
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    border-radius: 28px;
+    padding: 12px;
+    background: var(--cy-bg);
+  }
+  .cy::before,
+  .cy::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: 9999px;
+    filter: blur(60px);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .cy::before { width: 280px; height: 280px; top: -60px; right: -40px; background: var(--cy-lavender); }
+  .cy::after { width: 260px; height: 260px; bottom: 60px; left: -60px; background: var(--cy-peach); }
+  .cy.cy-dark {
+    --accent: #ff7fa8;
+    --accent-dark: #ff9bbb;
+    --accent-soft: #3a2140;
+    --border-button: #5a3a60;
+    --cy-bg: #1e1222;
+    --cy-card: rgba(58, 33, 64, 0.72);
+    --cy-card-border: rgba(255, 127, 168, 0.22);
+    --cy-text: #f8e9f3;
+    --cy-muted: #c9a9c4;
+    --cy-rose: #ff7fa8;
+    --cy-blush: #3a2140;
+    --cy-lavender: #a48df5;
+    --cy-peach: #ffb39a;
+    --cy-mint: #6fd6b8;
+    --input-bg: #2a1830;
+    --border-input: #5a3a60;
+    --neutral-bg: #3a2140;
+    --neutral-text: #f8e9f3;
+  }
+  .cy.cy-dark::before, .cy.cy-dark::after { opacity: 0.28; }
+  /* Shared building blocks that still use light utilities (history, privacy, dialogs) follow the dark palette. */
+  .cy.cy-dark .text-ink, .cy.cy-dark .text-slate-700, .cy.cy-dark .text-slate-600, .cy.cy-dark .text-slate-800 { color: var(--cy-text); }
+  .cy.cy-dark .text-ink-muted, .cy.cy-dark .text-slate-500 { color: var(--cy-muted); }
+  .cy.cy-dark .bg-white, .cy.cy-dark .bg-surface-soft, .cy.cy-dark .bg-slate-50 { background-color: var(--cy-blush); }
+  .cy.cy-dark .border-line, .cy.cy-dark .border-slate-200 { border-color: var(--cy-card-border); }
+  .cy.cy-dark .secondary-button { background: var(--cy-blush); color: var(--cy-text); }
+  .cy.cy-dark .form-field { color: var(--cy-text); }
+  .cy .text-ink { color: var(--cy-text); }
+  .cy .text-ink-muted { color: var(--cy-muted); }
+
+  .cy-card {
+    background: var(--cy-card);
+    border: 1px solid var(--cy-card-border);
+    border-radius: 24px;
+    padding: 20px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px -18px rgba(120, 40, 90, 0.35);
+    min-width: 0;
+  }
+  .cy .card-surface, .cy section.rounded-card {
+    border-radius: 24px;
+    background: var(--cy-card);
+    border-color: var(--cy-card-border);
+    backdrop-filter: blur(14px);
+  }
+  .cy-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 0 22px; border-radius: 9999px; font-weight: 800; font-size: 15px;
+    color: #fff; background: linear-gradient(180deg, var(--cy-rose), var(--accent-dark));
+    box-shadow: 0 6px 0 rgba(160, 30, 80, 0.35), 0 14px 24px -10px rgba(244, 91, 140, 0.55);
+    transition: transform 150ms ease, box-shadow 150ms ease;
+  }
+  .cy-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(160, 30, 80, 0.35), 0 6px 12px -8px rgba(244, 91, 140, 0.5); }
+  .cy-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .cy-btn-soft {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 18px; border-radius: 9999px; font-weight: 700; font-size: 14px;
+    color: var(--cy-text); background: var(--cy-blush); border: 1px solid var(--cy-card-border);
+    box-shadow: 0 3px 0 rgba(120, 40, 90, 0.12); transition: transform 150ms ease;
+  }
+  .cy-btn-soft:active { transform: translateY(2px); }
+  .cy-btn-soft:disabled { opacity: 0.6; cursor: not-allowed; }
+  .cy-chip {
+    min-height: 40px; padding: 0 14px; border-radius: 9999px; font-size: 14px; font-weight: 700;
+    color: var(--cy-text); background: var(--cy-blush); border: 1.5px solid transparent; transition: transform 150ms ease, background 150ms ease;
+  }
+  .cy-chip[aria-pressed="true"] { background: var(--cy-rose); color: #fff; transform: scale(1.04); }
+  .cy-tab { min-height: 44px; flex: 1; border-radius: 9999px; font-weight: 800; font-size: 14px; color: var(--cy-muted); }
+  .cy-tab[aria-current="page"] { background: var(--cy-card); color: var(--cy-text); box-shadow: 0 4px 14px -8px rgba(120, 40, 90, 0.4); }
+  .cy-sheet { margin: auto 0 0; width: 100%; max-width: 560px; max-height: 92vh; padding: 0; border: 0; border-radius: 28px 28px 0 0; background: var(--cy-bg); color: var(--cy-text); }
+  @media (min-width: 640px) { .cy-sheet { margin: auto; border-radius: 28px; } }
+  .cy-sheet::backdrop { background: rgba(30, 18, 34, 0.5); }
+  .cy-sheet[open] { animation: cy-rise 260ms ease-out; }
+  @keyframes cy-rise { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .cy-glow { filter: drop-shadow(0 0 8px var(--cy-rose)); }
+  .cy.cy-dark .cy-glow { filter: drop-shadow(0 0 10px rgba(255, 127, 168, 0.65)); }
+  @media (prefers-reduced-motion: reduce) {
+    .cy-btn, .cy-btn-soft, .cy-chip, .cy-sheet[open] { transition: none; animation: none; }
+    .cy-btn:active, .cy-btn-soft:active { transform: none; }
+  }
+}

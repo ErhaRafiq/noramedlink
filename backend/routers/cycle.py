@@ -21,6 +21,8 @@ from schemas import (
     CycleDayLogIn,
     CycleDayLogOut,
     CycleDoctorSummaryOut,
+    CycleInsightsOut,
+    CycleLateChoiceIn,
     CycleOverviewOut,
     CyclePeriodIn,
     CyclePeriodOut,
@@ -52,6 +54,8 @@ def save_settings(payload: CycleSettingsIn, user: User = Depends(female_patient)
         payload.usual_period_length,
         payload.last_period_start,
         payload.share_with_doctors,
+        goal=payload.goal,
+        discreet=payload.discreet,
     )
     db.commit()
     return cycle_tracker.overview(db, user)
@@ -80,7 +84,7 @@ def list_periods(
 
 @router.post("/patient/cycle/periods", response_model=CyclePeriodOut, status_code=status.HTTP_201_CREATED)
 def add_period(payload: CyclePeriodIn, user: User = Depends(female_patient), db: Session = Depends(get_db)):
-    row = cycle_tracker.add_period(db, user, payload.start_date, payload.end_date)
+    row = cycle_tracker.add_period(db, user, payload.start_date, payload.end_date, payload.gap_flag)
     db.commit()
     return cycle_tracker.period_out(row)
 
@@ -89,7 +93,7 @@ def add_period(payload: CyclePeriodIn, user: User = Depends(female_patient), db:
 def update_period(
     period_id: int, payload: CyclePeriodIn, user: User = Depends(female_patient), db: Session = Depends(get_db)
 ):
-    row = cycle_tracker.update_period(db, user, period_id, payload.start_date, payload.end_date)
+    row = cycle_tracker.update_period(db, user, period_id, payload.start_date, payload.end_date, payload.gap_flag)
     db.commit()
     return cycle_tracker.period_out(row)
 
@@ -120,11 +124,24 @@ def get_log(log_date: date, user: User = Depends(female_patient), db: Session = 
 def save_log(
     log_date: date, payload: CycleDayLogIn, user: User = Depends(female_patient), db: Session = Depends(get_db)
 ):
+    extras = {key: getattr(payload, key) for key in cycle_tracker.EXTRA_KEYS}
     row = cycle_tracker.save_log(
-        db, user, log_date, payload.flow, payload.symptoms, payload.moods, payload.temperature_c, payload.note
+        db, user, log_date, payload.flow, payload.symptoms, payload.moods, payload.temperature_c, payload.note, extras
     )
     db.commit()
     return cycle_tracker.log_out(row) if row else None
+
+
+@router.post("/patient/cycle/late-choice", response_model=CycleOverviewOut)
+def late_choice(payload: CycleLateChoiceIn, user: User = Depends(female_patient), db: Session = Depends(get_db)):
+    cycle_tracker.late_choice(db, user, payload.choice)
+    db.commit()
+    return cycle_tracker.overview(db, user)
+
+
+@router.get("/patient/cycle/insights", response_model=CycleInsightsOut)
+def insights(user: User = Depends(female_patient), db: Session = Depends(get_db)):
+    return cycle_tracker.insights(db, user)
 
 
 @router.delete("/patient/cycle/data", response_model=MessageOut)

@@ -90,3 +90,7 @@ data/
 # Reference drafts and archives: never committed
 reference/
 *.zip
+
+# SSH deploy keys must never be committed
+nora-deploy
+nora-deploy.pub

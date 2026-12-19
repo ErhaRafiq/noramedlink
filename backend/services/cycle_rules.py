@@ -12,7 +12,7 @@ app rules (demo), not clinical standards.
 from __future__ import annotations
 
 import itertools
-import math
+import statistics
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -23,6 +23,9 @@ MAX_CYCLE_DAYS = 90
 MAX_PERIOD_DAYS = 15
 MIN_USUAL_PERIOD_DAYS = 1
 RECENT_CYCLES = 6  # the weighted average uses at most this many of the latest valid cycles
+OUTLIER_DAYS = 7  # a cycle this many days or more from the median is treated as a missed log (needs 3+ cycles)
+HIGH_VARIATION_SD = 4.0  # above this standard deviation the prediction uses the median, not the weighted mean
+LATE_ASK_DAYS = 7  # this late: ask whether she missed it, forgot to log, or might be pregnant
 LUTEAL_DAYS = 14  # estimated ovulation = next period - 14 days
 FERTILE_BEFORE = 5  # fertile window: ovulation - 5 ... ovulation + 1
 FERTILE_AFTER = 1
@@ -55,6 +58,13 @@ SYMPTOMS = (
     "constipation",
 )
 MOODS = ("happy", "calm", "energetic", "sensitive", "anxious", "irritable", "sad", "mood_swings")
+GAP_FLAGS = ("missed", "forgot", "illness", "stress")  # why the gap before a period is not a real cycle
+LATE_CHOICES = ("missed", "forgot", "pregnant_possible")
+GOALS = ("track", "conceive", "health")
+DISCHARGE = ("dry", "sticky", "creamy", "watery", "egg_white")
+SLEEP = ("poor", "okay", "good")
+ENERGY = ("low", "okay", "high")
+LH_TEST = ("negative", "positive")
 MIN_TEMPERATURE_C = 34.0
 MAX_TEMPERATURE_C = 42.0
 MAX_NOTE_LENGTH = 500
@@ -80,12 +90,15 @@ class PeriodSpan:
 
     start: date
     end: date | None = None
+    # The gap before this period was not a real cycle (missed, forgot, illness, stress): never used in an average.
+    flag: str | None = None
 
 
 @dataclass(frozen=True)
 class Cycle:
     start: date  # first day of the period that began this cycle
     length: int  # days until the first day of the next period
+    flag: str | None = None  # set when the period that ended this cycle was flagged
 
 
 @dataclass(frozen=True)
@@ -99,6 +112,7 @@ class Prediction:
     cycle_length: int  # the length the prediction used
     confidence: str  # low, medium or high
     based_on_cycles: int  # valid recent cycles behind it (0 = only her usual length)
+    confidence_reason: str = ""  # one plain sentence saying why, e.g. "Low: only 1 cycle logged"
 
 
 @dataclass(frozen=True)
@@ -119,6 +133,7 @@ class TodayStatus:
     cycle_day: int | None
     phase: str | None  # menstrual, follicular, fertile, ovulation, luteal, late
     days: int | None  # days until the period, or days late, or the day of the period
+    late_needs_answer: bool = False  # 7 or more days late: ask missed / forgot to log / possibly pregnant
 
 
 @dataclass(frozen=True)
@@ -140,15 +155,30 @@ def sorted_periods(periods: list[PeriodSpan]) -> list[PeriodSpan]:
     return sorted(periods, key=lambda p: p.start)
 
 
+def merge_periods(periods: list[PeriodSpan]) -> list[PeriodSpan]:
+    """One entry per real period. Entries that start less than 15 days after the previous one (a duplicate, an
+    overlap, or one period logged in two pieces) are the same period: keep the earliest start and the latest end."""
+    merged: list[PeriodSpan] = []
+    for period in sorted_periods(periods):
+        if merged and (period.start - merged[-1].start).days < MIN_CYCLE_DAYS:
+            previous = merged[-1]
+            ends = [e for e in (previous.end, period.end) if e is not None]
+            merged[-1] = PeriodSpan(previous.start, max(ends) if ends else None, previous.flag)
+            continue
+        merged.append(period)
+    return merged
+
+
 def cycles_from(periods: list[PeriodSpan]) -> list[Cycle]:
     """Every gap between two period starts, oldest first, including gaps that are not valid cycles."""
-    ordered = sorted_periods(periods)
-    return [Cycle(a.start, (b.start - a.start).days) for a, b in itertools.pairwise(ordered)]
+    ordered = merge_periods(periods)
+    return [Cycle(a.start, (b.start - a.start).days, b.flag) for a, b in itertools.pairwise(ordered)]
 
 
 def valid_cycles(periods: list[PeriodSpan]) -> list[Cycle]:
-    """Cycles of 15 to 90 days. Shorter or longer gaps are missed logs and are ignored."""
-    return [c for c in cycles_from(periods) if MIN_CYCLE_DAYS <= c.length <= MAX_CYCLE_DAYS]
+    """Cycles of 15 to 90 days. Shorter or longer gaps are missed logs and are ignored, and so is a gap she flagged
+    (missed, forgot to log, illness, stress)."""
+    return [c for c in cycles_from(periods) if MIN_CYCLE_DAYS <= c.length <= MAX_CYCLE_DAYS and c.flag is None]
 
 
 def weighted_average(lengths: list[int]) -> float | None:
@@ -160,36 +190,60 @@ def weighted_average(lengths: list[int]) -> float | None:
     return sum(w * x for w, x in zip(weights, recent, strict=True)) / sum(weights)
 
 
-def confidence_for(lengths: list[int]) -> str:
-    """low: fewer than 3 cycles or a wide spread; high: 5 or more steady cycles; medium otherwise."""
+def clean_lengths(periods: list[PeriodSpan]) -> list[int]:
+    """The cycle lengths a prediction may use: merged entries, 15 to 90 days, and with 3 or more cycles no length
+    7 or more days from the median (a missed period or a forgotten log shows up as a gap of about twice the usual
+    one, and must never enter the average). Oldest first."""
+    lengths = [c.length for c in valid_cycles(periods)]
+    if len(lengths) >= 3:
+        median = statistics.median(lengths)
+        kept = [n for n in lengths if abs(n - median) < OUTLIER_DAYS]
+        if kept:
+            return kept
+    return lengths
+
+
+def spread_sd(lengths: list[int]) -> float:
+    return statistics.stdev(lengths) if len(lengths) >= 2 else 0.0
+
+
+def confidence_for(lengths: list[int]) -> tuple[str, str]:
+    """(level, reason). High: 3 or more cycles and a standard deviation of 2 days or less. Medium: 2 or more cycles
+    and 5 days or less. Otherwise low. App rules (demo), not clinical standards."""
     recent = lengths[-RECENT_CYCLES:]
-    if len(recent) < 3:
-        return "low"
-    spread = max(recent) - min(recent)
-    if spread > VARIATION_LIMIT_OTHER:
-        return "low"
-    if len(recent) >= 5 and spread <= VARIATION_LIMIT_PRIME_AGE:
-        return "high"
-    return "medium"
+    n = len(recent)
+    if n == 0:
+        return "low", "Low: no full cycle logged yet, using your usual length"
+    sd = spread_sd(recent)
+    if n >= 3 and sd <= 2:
+        return "high", f"High: {n} cycles with a steady length (varies by about {sd:.0f} days)"
+    if n >= 2 and sd <= 5:
+        return "medium", f"Medium: {n} cycles, length varies by about {sd:.0f} days"
+    if n < 2:
+        return "low", "Low: only 1 cycle logged"
+    return "low", f"Low: your cycle length varies a lot (about {sd:.0f} days)"
 
 
 def predict(periods: list[PeriodSpan], usual_cycle_length: int | None) -> Prediction | None:
     """The next period, its likely range, ovulation and the fertile window. None without a period to count from."""
-    ordered = sorted_periods(periods)
+    ordered = merge_periods(periods)
     if not ordered:
         return None
-    lengths = [c.length for c in valid_cycles(ordered)]
-    average = weighted_average(lengths)
-    if average is None:
+    lengths = clean_lengths(ordered)
+    recent = lengths[-RECENT_CYCLES:]
+    sd = spread_sd(recent)
+    if not recent:
         if not usual_cycle_length:
             return None
         length = int(usual_cycle_length)
+    elif sd > HIGH_VARIATION_SD:
+        length = round(statistics.median(recent))  # a wide spread: the middle value, not the mean
     else:
-        length = round(average)
-    recent = lengths[-RECENT_CYCLES:]
-    half_width = min(7, max(1, math.ceil((max(recent) - min(recent)) / 2))) if len(recent) >= 2 else 3
+        length = round(weighted_average(lengths) or recent[-1])
+    half_width = min(7, max(2, round(1.5 * sd))) if len(recent) >= 3 else 3
     next_period = add_days(ordered[-1].start, length)
     ovulation = add_days(next_period, -LUTEAL_DAYS)
+    confidence, reason = confidence_for(lengths)
     return Prediction(
         next_period=next_period,
         range_start=add_days(next_period, -half_width),
@@ -198,8 +252,9 @@ def predict(periods: list[PeriodSpan], usual_cycle_length: int | None) -> Predic
         fertile_start=add_days(ovulation, -FERTILE_BEFORE),
         fertile_end=add_days(ovulation, FERTILE_AFTER),
         cycle_length=length,
-        confidence=confidence_for(lengths),
+        confidence=confidence,
         based_on_cycles=len(recent),
+        confidence_reason=reason,
     )
 
 
@@ -225,6 +280,7 @@ def future_predictions(periods: list[PeriodSpan], usual_cycle_length: int | None
                 cycle_length=previous.cycle_length,
                 confidence="low" if previous.confidence == "low" else "medium",
                 based_on_cycles=previous.based_on_cycles,
+                confidence_reason=previous.confidence_reason,
             )
         )
     return out
@@ -296,7 +352,7 @@ def today_status(
         return TodayStatus("period_today", "Period expected today", cycle_day, phase, 0)
     late = -delta
     word = "day" if late == 1 else "days"
-    return TodayStatus("period_late", f"Period {late} {word} late", cycle_day, "late", late)
+    return TodayStatus("period_late", f"Period {late} {word} late", cycle_day, "late", late, late >= LATE_ASK_DAYS)
 
 
 def _within_last_year(cycle: Cycle, today: date) -> bool:
@@ -425,3 +481,57 @@ def calendar_marks(
         )
         for d, m in marks.items()
     }
+
+
+# --- insights: symptoms by phase and a tip for each phase ------------------------------------------------------------
+
+PHASE_TIPS = {
+    "menstrual": "Rest when you can, keep warm, and drink water. Iron-rich foods can help if your flow is heavy.",
+    "follicular": "Energy often rises in this phase. It is a good time for exercise you enjoy and for new plans.",
+    "fertile": "Your body is in its fertile window. Predictions are estimates and are not a way to prevent or plan a pregnancy.",
+    "ovulation": "Ovulation is estimated, not measured. Some people feel a mild one-sided ache or see clearer discharge.",
+    "luteal": "Tiredness, cravings and mood changes are common before a period. Sleep, gentle movement and regular meals can help.",
+    "late": "A late period has many possible causes. If it is a week or more late, consider a pregnancy test.",
+}
+
+
+def phase_on(day: date, periods: list[PeriodSpan], usual_cycle: int | None, usual_period: int | None) -> str | None:
+    """Which phase a past or present day was in, counted from the latest period that started on or before it. The
+    cycle length is the real one when the next period is logged, otherwise her usual length."""
+    ordered = merge_periods(periods)
+    before = [p for p in ordered if p.start <= day]
+    if not before:
+        return None
+    start = before[-1]
+    index = ordered.index(start)
+    following = ordered[index + 1] if index + 1 < len(ordered) else None
+    length = (following.start - start.start).days if following else usual_cycle
+    if not length or length < MIN_CYCLE_DAYS or length > MAX_CYCLE_DAYS:
+        length = usual_cycle
+    if not length:
+        return None
+    number = (day - start.start).days + 1
+    bleeding = period_length(start) or usual_period or 5
+    if number <= bleeding:
+        return "menstrual"
+    ovulation_day = length - LUTEAL_DAYS + 1  # day number of ovulation in this cycle
+    if number == ovulation_day:
+        return "ovulation"
+    if ovulation_day - FERTILE_BEFORE <= number <= ovulation_day + FERTILE_AFTER:
+        return "fertile"
+    return "follicular" if number < ovulation_day else "luteal"
+
+
+def symptoms_by_phase(
+    logs: list[tuple[date, list[str]]], periods: list[PeriodSpan], usual_cycle: int | None, usual_period: int | None
+) -> dict[str, list[tuple[str, int]]]:
+    """For each phase, her most logged symptoms with how many days each was logged, most common first (top 4)."""
+    counts: dict[str, dict[str, int]] = {}
+    for day, symptoms in logs:
+        phase = phase_on(day, periods, usual_cycle, usual_period)
+        if phase is None:
+            continue
+        for symptom in symptoms:
+            counts.setdefault(phase, {}).setdefault(symptom, 0)
+            counts[phase][symptom] += 1
+    return {phase: sorted(found.items(), key=lambda item: (-item[1], item[0]))[:4] for phase, found in counts.items()}

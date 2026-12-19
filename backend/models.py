@@ -1238,6 +1238,10 @@ class CycleSettings(Base):
     share_with_doctors: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=expression.false(), nullable=False
     )
+    goal: Mapped[str | None] = mapped_column(String(12), nullable=True)  # track, conceive or health
+    discreet: Mapped[bool] = mapped_column(Boolean, default=False, server_default=expression.false(), nullable=False)
+    late_choice: Mapped[str | None] = mapped_column(String(20), nullable=True)  # missed, forgot, pregnant_possible
+    late_choice_for: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -1256,6 +1260,8 @@ class CyclePeriod(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # null while ongoing
+    # The gap before this period was not a real cycle: missed, forgot, illness or stress. Left out of the average.
+    gap_flag: Mapped[str | None] = mapped_column(String(12), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -1274,6 +1280,7 @@ class CycleDayLog(Base):
     moods: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     temperature_c: Mapped[float | None] = mapped_column(Numeric(4, 2), nullable=True)
     note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    extras: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # discharge, sex, sleep, energy, lh_test
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
