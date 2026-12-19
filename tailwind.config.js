@@ -9,34 +9,38 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Brand tokens: the same values as the CSS variables in app/globals.css.
+        // Midnight Navy / Slate Blue / Muted Ice Blue palette. The same values are CSS variables in app/globals.css.
         brand: {
-          blue: "#2563EB",
-          teal: "#00BFA6",
-          navy: "#0F1115",
-          "navy-soft": "#171A20",
+          blue: "#83BCEB", // muted ice blue: the accent for links, active states, primary buttons
+          teal: "#55C6B0", // muted teal: success
+          "teal-deep": "#83BCEB",
+          lavender: "#A9A5D6", // dusty lavender: secondary highlight
+          navy: "#101D38", // midnight navy: main structure
+          "navy-soft": "#263B60", // slate blue: surfaces
         },
         ink: {
-          DEFAULT: "#111827",
-          muted: "#5B6475",
+          DEFAULT: "#F2F5FA", // soft white
+          muted: "#B4C0D6", // AA on the navy backgrounds
         },
         surface: {
-          DEFAULT: "#FFFFFF",
-          soft: "#F4F6F9",
-          page: "#F5F7FA",
+          DEFAULT: "#263B60",
+          soft: "rgba(131, 188, 235, 0.08)",
+          page: "transparent", // the background on <body> shows through
+          glass: "rgba(38, 59, 96, 0.55)",
+          "glass-strong": "rgba(38, 59, 96, 0.72)",
         },
         line: {
-          DEFAULT: "#E4E8EE",
-          strong: "#CDD3DD",
+          DEFAULT: "rgba(168, 200, 235, 0.16)",
+          strong: "rgba(131, 188, 235, 0.4)",
         },
         calm: {
-          background: "#F8FAFC",
-          text: "#111827",
-          muted: "#6B7280",
-          lavender: "#A78BFA",
-          success: "#22C55E",
-          warning: "#F59E0B",
-          error: "#EF4444",
+          background: "#111B30",
+          text: "#F2F5FA",
+          muted: "#B4C0D6",
+          lavender: "#A9A5D6",
+          success: "#55C6B0",
+          warning: "#E9B44C",
+          error: "#F08080",
         },
       },
       fontFamily: {
@@ -52,14 +56,15 @@ module.exports = {
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       borderRadius: {
-        card: "14px",
-        control: "10px",
+        card: "20px",
+        control: "12px",
       },
       boxShadow: {
-        calm: "0 8px 24px rgba(15, 23, 42, 0.06)",
-        card: "0 1px 2px rgba(15, 23, 42, 0.05)",
-        "card-hover": "0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.06)",
-        focus: "0 0 0 3px rgba(37, 99, 235, 0.16)",
+        calm: "0 8px 28px rgba(4, 10, 24, 0.35)",
+        card: "0 8px 28px rgba(4, 10, 24, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07)",
+        "card-hover": "0 12px 34px rgba(4, 10, 24, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1)",
+        glow: "0 4px 16px rgba(131, 188, 235, 0.25)",
+        focus: "0 0 0 3px rgba(131, 188, 235, 0.4)",
       },
     },
   },

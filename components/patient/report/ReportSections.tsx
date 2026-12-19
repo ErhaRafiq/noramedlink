@@ -52,7 +52,7 @@ export function ReportFilePreview({ report, fileUrl }: { report: MedicalDocument
       {fileUrl ? (
         <div className="overflow-hidden rounded-control border border-line bg-surface-soft">
           {isPdf ? (
-            <iframe src={fileUrl} title={report.title} className="h-[560px] w-full bg-white" />
+            <iframe src={fileUrl} title={report.title} className="h-[560px] w-full bg-[#fff]" />
           ) : (
             // Signed, short-lived link to a private file: next/image cannot optimise it.
             // eslint-disable-next-line @next/next/no-img-element

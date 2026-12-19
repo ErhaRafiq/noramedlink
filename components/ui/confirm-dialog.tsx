@@ -53,7 +53,7 @@ export function ConfirmDialog({
         if (event.target === ref.current && !pending) onCancel(); // click on the backdrop
       }}
       aria-labelledby={titleId}
-      className="w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-white p-0 shadow-calm backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm"
+      className="w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-[rgba(22,35,63,0.94)] p-0 shadow-card backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm"
     >
       <div className="p-6">
         <h2 id={titleId}className="text-lg font-semibold text-ink">

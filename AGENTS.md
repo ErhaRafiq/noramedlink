@@ -293,17 +293,20 @@ A change is done only when all of these hold:
 
 ## 15. UI and frontend conventions
 
-The look is a clean, calm clinical UI. **Keep the existing colours and theme**; improve layout,
-spacing and states, not the palette.
+The look is a **midnight glassmorphism theme** (approved Dec 2026, branch `feat/glass-theme`): deep blue-grey background #111B30, midnight navy
+#101D38 structure, slate blue #263B60 frosted surfaces, muted ice blue #83BCEB accent (buttons use dark text on it), dusty lavender
+#A9A5D6, muted teal #55C6B0 for success, soft white #F2F5FA text. Change it through the tokens in `tailwind.config.js` and
+`app/globals.css` (the end of that file remaps the old light utilities such as `bg-white` and `text-slate-700`), not per component.
+Severity is never colour alone: keep the words and icons.
 
 **Type and tokens**
-- One font: **Poppins**, loaded with `next/font` in `app/layout.tsx` (`--font-poppins`, Tailwind
+- One font: **Inter**, loaded with `next/font` in `app/layout.tsx` (`--font-sans`, Tailwind
   `font-sans`). Do not add other fonts.
 - Use the Tailwind tokens in `tailwind.config.js`, never new hex values: `brand.blue` #2563EB,
   `brand.teal` #00BFA6, `brand.navy`, `ink` / `ink-muted` for text, `surface` / `surface-soft` /
   `surface-page` for backgrounds, `line` for borders. Radius `rounded-card` (16px) and
   `rounded-control` (12px); shadows `shadow-card`, `shadow-card-hover`, `shadow-focus`.
-- The primary action is the blue→teal gradient (`Button variant="primary"`). One primary
+- The primary action is the blue→blue gradient (`Button variant="primary"`). One primary
   action per area; everything else is `secondary` or `ghost`. `danger` is for destructive actions.
 
 **Shared components (use these before writing new markup)**
