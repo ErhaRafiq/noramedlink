@@ -66,14 +66,14 @@ export function useDoctorDashboard(signedIn: boolean) {
     [applyOverview, signedIn],
   );
 
-  /** Unlocks a patient's file with the code they shared. Returns true on success. */
+  /** Unlocks a patient's file with the code they shared. Returns the patient's id on success, otherwise null. */
   const unlock = useCallback(
     async (code: string) => {
-      if (!signedIn || isUnlocking) return false;
+      if (!signedIn || isUnlocking) return null;
       const trimmed = code.trim();
       if (!trimmed) {
         setNotice({ tone: "error", text: "Enter the one-time code the patient shared with you." });
-        return false;
+        return null;
       }
       setIsUnlocking(true);
       setNotice(null);
@@ -81,10 +81,10 @@ export function useDoctorDashboard(signedIn: boolean) {
         const data = await api.unlockPatientDashboard(trimmed);
         setNotice({ tone: "success", text: data.message });
         await reload(data.patient.id);
-        return true;
+        return data.patient.id;
       } catch (error) {
         setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to unlock the patient file." });
-        return false;
+        return null;
       } finally {
         if (mountedRef.current) setIsUnlocking(false);
       }
@@ -94,7 +94,7 @@ export function useDoctorDashboard(signedIn: boolean) {
 
   const endAccess = useCallback(
     async (patientId: number) => {
-      if (!signedIn || endingPatientId !== null) return;
+      if (!signedIn || endingPatientId !== null) return false;
       setEndingPatientId(patientId);
       setNotice(null);
       try {
@@ -102,8 +102,10 @@ export function useDoctorDashboard(signedIn: boolean) {
         setNotice({ tone: "success", text: data.message });
         setSelectedPatientId(null);
         await reload(null);
+        return true;
       } catch (error) {
         setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to end the consultation." });
+        return false;
       } finally {
         if (mountedRef.current) setEndingPatientId(null);
       }

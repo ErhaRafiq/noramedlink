@@ -8,7 +8,7 @@ const INVALID_CODE = "Invalid or expired patient dashboard OTP.";
 test.describe("doctor access to a patient file", () => {
   test("a wrong code is refused", async ({ page }) => {
     await signInAs(page, fixtures().users.doctor);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/patients");
     await page.getByLabel("One-time code").fill("000000");
     await page.getByRole("button", { name: "Unlock file" }).click();
     await expect(alertWithText(page, INVALID_CODE)).toBeVisible();
@@ -30,28 +30,37 @@ test.describe("doctor access to a patient file", () => {
     const doctorContext = await browser.newContext();
     const page = await doctorContext.newPage();
     await signInAs(page, users.doctor);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/patients");
     await page.getByLabel("One-time code").fill(code);
     await page.getByRole("button", { name: "Unlock file" }).click();
 
-    // The patient's own report appears in the opened file.
-    await expect(page.getByText(new RegExp(`e2e blood panel ${run}`))).toBeVisible({ timeout: 30_000 });
+    // Unlocking opens the patient's own page; the report is on its Reports tab.
+    await expect(page).toHaveURL(new RegExp(`/dashboard/doctor/patients/${users.patient.id}$`), { timeout: 30_000 });
     await expect(page.getByText(users.patient.fullName).first()).toBeVisible();
+    await page.getByRole("link", { name: "Reports", exact: true }).click();
+    await expect(page.getByText(new RegExp(`e2e blood panel ${run}`)).first()).toBeVisible({ timeout: 30_000 });
 
     // The code works once.
+    await page.goto("/dashboard/doctor/patients");
     await page.getByLabel("One-time code").fill(code);
     await page.getByRole("button", { name: "Unlock file" }).click();
     await expect(alertWithText(page, INVALID_CODE)).toBeVisible();
 
+    // Ending the consultation sends the doctor back to the list, where the patient is gone.
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}`);
     await page.getByRole("button", { name: "End consultation" }).click();
-    await expect(page.getByText(new RegExp(`e2e blood panel ${run}`))).toHaveCount(0, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/dashboard\/doctor\/patients$/, { timeout: 30_000 });
+    await expect(page.getByText(users.patient.fullName)).toHaveCount(0, { timeout: 30_000 });
     await doctorContext.close();
   });
 
   test("the doctor dashboard fits a phone screen @mobile", async ({ page }) => {
     await signInAs(page, fixtures().users.doctor);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/patients");
     await expect(page.getByLabel("One-time code")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await page.goto("/dashboard/doctor");
+    await expect(page.getByRole("navigation", { name: "Main sections" })).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
 });
@@ -61,8 +70,7 @@ test.describe("clinical summary for the doctor", () => {
     test.skip(fixtures().aiKeySet, "regenerating asks the AI to word the key findings (paid service)");
     const { users } = fixtures();
     await signInAs(page, users.doctorWithAccess);
-    await page.goto("/dashboard/doctor");
-    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}`);
 
     const card = page.locator("#clinical-summary");
     await expect(card.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
@@ -89,8 +97,7 @@ test.describe("clinical summary for the doctor", () => {
     test.skip(fixtures().aiKeySet, "regenerating asks the AI to word the key findings (paid service)");
     const { users } = fixtures();
     await signInAs(page, users.doctorWithAccess);
-    await page.goto("/dashboard/doctor");
-    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}`);
     await expect(page.locator("#clinical-summary").getByText("Abnormal results")).toBeVisible({ timeout: 30_000 });
     await expectNoHorizontalScroll(page);
   });
@@ -130,8 +137,7 @@ test.describe("clinical summary for the doctor", () => {
   async function openSummary(page: import("@playwright/test").Page) {
     const { users } = fixtures();
     await signInAs(page, users.doctorWithAccess);
-    await page.goto("/dashboard/doctor");
-    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}`);
     return page.locator("#clinical-summary");
   }
 
@@ -174,8 +180,7 @@ test.describe("prescribing with the medication-safety check", () => {
     const doctorContext = await browser.newContext();
     const page = await doctorContext.newPage();
     await signInAs(page, users.doctorWithAccess);
-    await page.goto("/dashboard/doctor");
-    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}/medicines`);
 
     const card = page.locator("#prescribe");
     await card.getByRole("combobox", { name: "Add a medicine" }).fill("glucophag");
@@ -209,8 +214,7 @@ test.describe("prescribing with the medication-safety check", () => {
   test("a high-risk alert needs a written reason before the prescription is confirmed", async ({ page }) => {
     const { users } = fixtures();
     await signInAs(page, users.doctorWithAccess);
-    await page.goto("/dashboard/doctor");
-    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}/medicines`);
     const card = page.locator("#prescribe");
     await card.getByRole("combobox", { name: "Add a medicine" }).fill("brufen");
     await card.getByRole("option", { name: /Brufen/ }).click();
@@ -233,8 +237,7 @@ test.describe("prescribing with the medication-safety check", () => {
   test("the prescribing panel fits a phone screen @mobile", async ({ page }) => {
     const { users } = fixtures();
     await signInAs(page, users.doctorWithAccess);
-    await page.goto("/dashboard/doctor");
-    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}/medicines`);
     const card = page.locator("#prescribe");
     await card.getByRole("combobox", { name: "Add a medicine" }).fill("glucophag");
     await card.getByRole("option", { name: /Glucophage/ }).click();

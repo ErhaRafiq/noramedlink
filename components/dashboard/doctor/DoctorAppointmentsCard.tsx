@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { clinicDateTime } from "@/lib/datetime";
+import { ShowMore, usePaged } from "./pages/ListControls";
 import type { DoctorOverview } from "@/lib/types";
 
 type Appointment = DoctorOverview["appointments"][number];
@@ -80,17 +81,55 @@ export function DoctorAppointmentsCard({
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
   const live = appointments.filter((a) => a.status === "BOOKED").sort((a, b) => +new Date(a.date) - +new Date(b.date));
   const past = appointments.filter((a) => a.status !== "BOOKED");
-  const ordered = [...live, ...past];
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const ordered = [...live, ...past].filter(
+    (a) => (statusFilter === "ALL" || a.status === statusFilter) && a.patientName.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const paged = usePaged(ordered, 10);
 
   return (
     <Card id="appointments">
       <p className="section-eyebrow">Schedule</p>
       <h2 className="mb-4 mt-1.5 text-lg font-semibold text-ink">Appointments</h2>
-      {ordered.length === 0 ? (
+      {appointments.length > 0 ? (
+        <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_12rem]">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              paged.reset();
+            }}
+            aria-label="Search appointments by patient"
+            placeholder="Search by patient name"
+            className="form-field text-sm"
+          />
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              paged.reset();
+            }}
+            aria-label="Filter appointments by status"
+            className="form-field text-sm"
+          >
+            <option value="ALL">All statuses</option>
+            {Object.entries(LABEL).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+      {appointments.length > 0 && ordered.length === 0 ? (
+        <EmptyState title="No appointment matches" description="Try a different name or status." />
+      ) : ordered.length === 0 ? (
         <EmptyState title="No appointments yet" description="Appointments that patients book with you will appear here. Publish your weekly hours on your profile so they can." />
       ) : (
         <ul className="space-y-3">
-          {ordered.map((a) => {
+          {paged.visible.map((a) => {
             const started = new Date(a.date).getTime() <= now;
             const busy = changingId === a.id;
             return (
@@ -129,6 +168,7 @@ export function DoctorAppointmentsCard({
           })}
         </ul>
       )}
+      <ShowMore hasMore={paged.hasMore} remaining={paged.remaining} onClick={paged.showMore} />
       <ConfirmDialog
         open={cancelling !== null}
         title="Cancel this appointment?"

@@ -29,7 +29,7 @@ test.describe("appointments and notifications", () => {
     await expect(doctorPage.getByText("New appointment").first()).toBeVisible();
     await expect(doctorPage.getByRole("button", { name: /Notifications, \d+ unread/ })).toBeVisible(); // the bell shows the count
 
-    await doctorPage.goto("/dashboard/doctor");
+    await doctorPage.goto("/dashboard/doctor/appointments");
     const card = doctorPage.getByRole("region", { name: "Appointments" }).or(doctorPage.locator("#appointments"));
     const booked = card.locator("li").filter({ hasText: users.patientEmpty.fullName }).filter({ hasText: "Booked" }).first();
     await booked.getByRole("button", { name: "Cancel" }).click();

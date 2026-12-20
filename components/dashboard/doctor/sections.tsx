@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Activity, FileSearch, KeyRound, Pill } from "lucide-react";
 
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState as SharedEmptyState } from "@/components/ui/empty-state";
 import { validationLabel } from "@/lib/patient-dashboard";
+import { ShowMore, usePaged } from "./pages/ListControls";
 import type { DoctorOverview } from "@/lib/types";
 
 type Patient = DoctorOverview["patients"][number];
@@ -62,7 +64,6 @@ export function UnlockCard({ isUnlocking, onUnlock }: { isUnlocking: boolean; on
     event.preventDefault();
     if (await onUnlock(code)) {
       setCode("");
-      document.getElementById("patient-file")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
@@ -94,32 +95,47 @@ export function UnlockCard({ isUnlocking, onUnlock }: { isUnlocking: boolean; on
   );
 }
 
-export function ActivePatientsCard({
-  patients,
-  selectedPatientId,
-  onSelect,
-}: {
-  patients: Patient[];
-  selectedPatientId: number | null;
-  onSelect: (patientId: number) => void;
-}) {
+export function ActivePatientsCard({ patients }: { patients: Patient[] }) {
+  const [query, setQuery] = useState("");
+  const shown = patients.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const paged = usePaged(shown, 10);
   return (
-    <Card>
+    <Card id="patients-list">
       <SectionHeading eyebrow="Active consultations" title="Patients with access" aside={<span className="soft-badge">{patients.length} active</span>} />
       {patients.length > 0 ? (
-        <div className="space-y-3">
-          {patients.map((patient) => (
-            <button key={patient.id} type="button" onClick={() => onSelect(patient.id)} className={selectableClass(patient.id === selectedPatientId)}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-ink">{patient.name}</p>
-                <span className="text-xs font-medium text-slate-500">
-                  {patient.recordCount} report{patient.recordCount === 1 ? "" : "s"}
-                </span>
-              </div>
-              <p className="mt-1 text-xs font-medium text-slate-500">Access until {formatDateTime(patient.accessExpiresAt)}</p>
-            </button>
-          ))}
-        </div>
+        <>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              paged.reset();
+            }}
+            aria-label="Search patients by name"
+            placeholder="Search by name"
+            className="form-field mb-4 text-sm"
+          />
+          {shown.length === 0 ? (
+            <EmptyState title="No patient matches" text="Try a different name." />
+          ) : (
+            <ul className="space-y-3">
+              {paged.visible.map((patient) => (
+                <li key={patient.id}>
+                  <Link href={`/dashboard/doctor/patients/${patient.id}`} className={`block ${selectableClass(false)}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="break-words text-sm font-semibold text-ink">{patient.name}</p>
+                      <span className="text-xs font-medium text-slate-500">
+                        {patient.recordCount} report{patient.recordCount === 1 ? "" : "s"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-slate-500">Access until {formatDateTime(patient.accessExpiresAt)}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ShowMore hasMore={paged.hasMore} remaining={paged.remaining} onClick={paged.showMore} />
+        </>
       ) : (
         <EmptyState title="No active consultations" text="Patients appear here after you unlock their file with a one-time code." />
       )}
@@ -127,119 +143,100 @@ export function ActivePatientsCard({
   );
 }
 
-export function PatientFileCard({
-  patient,
-  selectedWithoutAccess,
-  reports,
-  medicines,
-  isEnding,
-  onEndAccess,
-}: {
-  patient: Patient | null;
-  /** Name of a patient picked from a list who has not granted access. */
-  selectedWithoutAccess: string | null;
-  reports: Report[];
-  medicines: Medicine[];
-  isEnding: boolean;
-  onEndAccess: (patientId: number) => void;
-}) {
+/** The top of a patient's page: the name, the access window and the button that ends the consultation. */
+export function PatientHeader({ patient, isEnding, onEndAccess }: { patient: Patient; isEnding: boolean; onEndAccess: (patientId: number) => void }) {
   return (
     <Card id="patient-file">
       <SectionHeading
         eyebrow="Patient file"
-        title={patient ? patient.name : (selectedWithoutAccess ?? "No patient open")}
+        title={patient.name}
         aside={
-          patient ? (
-            <Button variant="danger" size="sm" loading={isEnding} onClick={() => onEndAccess(patient.id)}>
-              {isEnding ? "Ending..." : "End consultation"}
-            </Button>
-          ) : null
+          <Button variant="danger" size="sm" loading={isEnding} onClick={() => onEndAccess(patient.id)}>
+            {isEnding ? "Ending..." : "End consultation"}
+          </Button>
         }
       />
+      <p className="break-words text-xs font-medium text-slate-500">
+        {patient.email ? `${patient.email} · ` : ""}Access until {formatDateTime(patient.accessExpiresAt)}
+      </p>
+    </Card>
+  );
+}
 
-      {patient ? (
-        <div className="space-y-5">
-          <p className="text-xs font-medium text-slate-500">
-            {patient.email ? `${patient.email} · ` : ""}Access until {formatDateTime(patient.accessExpiresAt)}
-          </p>
-
-          <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-muted">
-              <Activity className="h-3.5 w-3.5" /> Latest vitals
-            </p>
-            {patient.latestVitals ? (
-              <div className="grid gap-3 sm:grid-cols-3">
-                <VitalTile label="Blood pressure" value={patient.latestVitals.bloodPressure} />
-                <VitalTile label="Sugar level" value={patient.latestVitals.sugarLevel} />
-                <VitalTile label="Recorded" value={formatDateTime(patient.latestVitals.createdAt)} small />
-              </div>
-            ) : (
-              <p className="text-sm text-slate-500">The patient has not recorded any vitals.</p>
-            )}
-          </div>
-
-          <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-muted">
-              <FileSearch className="h-3.5 w-3.5" /> Reports ({reports.length})
-            </p>
-            {reports.length > 0 ? (
-              <div className="space-y-3">
-                {reports.slice(0, 5).map((report) => (
-                  <article key={report.id} className="rounded-control border border-line bg-white p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-ink">{report.title}</p>
-                      <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${validationTone(report.validationStatus)}`}>
-                        {validationLabel(report.validationStatus)}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs font-medium text-slate-500">
-                      {report.department} · {formatDateTime(report.createdAt)} · OCR {formatStatus(report.scanStatus)}
-                    </p>
-                    {report.summary || report.extractedText ? (
-                      <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{report.summary || report.extractedText}</p>
-                    ) : (
-                      <p className="mt-2 text-sm text-slate-500">No text was extracted from this report.</p>
-                    )}
-                  </article>
-                ))}
-                <p className="text-xs leading-5 text-slate-400">Summaries are AI-generated and advisory only. Verify against the original report.</p>
-              </div>
-            ) : (
-              <p className="text-sm text-slate-500">The patient has not uploaded any reports.</p>
-            )}
-          </div>
-
-          <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-muted">
-              <Pill className="h-3.5 w-3.5" /> Medicines ({medicines.length})
-            </p>
-            {medicines.length > 0 ? (
-              <div className="space-y-2">
-                {medicines.map((medicine) => (
-                  <div key={medicine.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface-soft px-4 py-3">
-                    <p className="text-sm font-semibold text-ink">
-                      {medicine.name}
-                      {medicine.dosage ? <span className="font-semibold text-slate-500"> · {medicine.dosage}</span> : null}
-                    </p>
-                    <span className="text-xs font-medium capitalize text-slate-500">{formatStatus(medicine.status)}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-slate-500">The patient has not added any medicines.</p>
-            )}
-          </div>
+export function LatestVitals({ patient }: { patient: Patient }) {
+  return (
+    <Card>
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
+        <Activity className="h-4 w-4" aria-hidden /> Latest vitals
+      </p>
+      {patient.latestVitals ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <VitalTile label="Blood pressure" value={patient.latestVitals.bloodPressure} />
+          <VitalTile label="Sugar level" value={patient.latestVitals.sugarLevel} />
+          <VitalTile label="Recorded" value={formatDateTime(patient.latestVitals.createdAt)} small />
         </div>
-      ) : selectedWithoutAccess ? (
-        <EmptyState
-          title="No access to this patient's records"
-          text={`Ask ${selectedWithoutAccess} to generate a one-time code on their dashboard and enter it under Unlock a patient file.`}
-        />
       ) : (
-        <EmptyState
-          title="No patient file open"
-          text="Enter a one-time code from a patient to open their vitals, reports and medicines for this consultation."
-        />
+        <p className="text-sm text-slate-500">The patient has not recorded any vitals.</p>
+      )}
+    </Card>
+  );
+}
+
+export function PatientReportsList({ reports }: { reports: Report[] }) {
+  const paged = usePaged(reports, 5);
+  return (
+    <Card id="patient-reports">
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
+        <FileSearch className="h-4 w-4" aria-hidden /> Reports ({reports.length})
+      </p>
+      {reports.length > 0 ? (
+        <div className="space-y-3">
+          {paged.visible.map((report) => (
+            <article key={report.id} className="rounded-control border border-line bg-white p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="break-words text-sm font-semibold text-ink">{report.title}</p>
+                <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${validationTone(report.validationStatus)}`}>{validationLabel(report.validationStatus)}</span>
+              </div>
+              <p className="mt-1 text-xs font-medium text-slate-500">
+                {report.department} · {formatDateTime(report.createdAt)} · OCR {formatStatus(report.scanStatus)}
+              </p>
+              {report.summary || report.extractedText ? (
+                <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{report.summary || report.extractedText}</p>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">No text was extracted from this report.</p>
+              )}
+            </article>
+          ))}
+          <ShowMore hasMore={paged.hasMore} remaining={paged.remaining} onClick={paged.showMore} />
+          <p className="text-xs leading-5 text-slate-400">Summaries are AI-generated and advisory only. Verify against the original report.</p>
+        </div>
+      ) : (
+        <p className="text-sm text-slate-500">The patient has not uploaded any reports.</p>
+      )}
+    </Card>
+  );
+}
+
+export function PatientMedicinesList({ medicines }: { medicines: Medicine[] }) {
+  return (
+    <Card id="patient-medicines">
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
+        <Pill className="h-4 w-4" aria-hidden /> Medicines ({medicines.length})
+      </p>
+      {medicines.length > 0 ? (
+        <div className="space-y-2">
+          {medicines.map((medicine) => (
+            <div key={medicine.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface-soft px-4 py-3">
+              <p className="break-words text-sm font-semibold text-ink">
+                {medicine.name}
+                {medicine.dosage ? <span className="font-semibold text-slate-500"> · {medicine.dosage}</span> : null}
+              </p>
+              <span className="text-xs font-medium capitalize text-slate-500">{formatStatus(medicine.status)}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-500">The patient has not added any medicines.</p>
       )}
     </Card>
   );
