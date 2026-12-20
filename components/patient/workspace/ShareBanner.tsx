@@ -16,7 +16,7 @@ export function ShareBanner({ onGenerate }: { onGenerate: () => void }) {
         </span>
         <div className="min-w-0">
           <h2 className="text-[17px] font-semibold">Share your records with a doctor</h2>
-          <p className="mt-0.5 text-sm text-indigo-50">A one-time code lets a doctor see your file for one consultation only.</p>
+          <p className="mt-0.5 text-sm text-rose-50">A one-time code lets a doctor see your file for one consultation only.</p>
         </div>
       </div>
       <button

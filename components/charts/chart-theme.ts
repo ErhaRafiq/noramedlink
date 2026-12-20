@@ -1,10 +1,10 @@
 /** One palette for every chart: the accent leads, everything else sits in neutral steps (unslop: one accent per chart). */
 export const CHART = {
-  accent: "#4F46E5",
-  neutral: "#9AA7A6",
-  neutralSoft: "#C9D4D3",
-  grid: "rgba(15, 31, 30, 0.08)",
-  label: "#5B6B6A",
+  accent: "#C42F7A",
+  neutral: "#B79BB3",
+  neutralSoft: "#E6D3E2",
+  grid: "rgba(120, 40, 90, 0.1)",
+  label: "#7D5F79",
 } as const;
 
 export const AXIS_PROPS = {
@@ -16,10 +16,10 @@ export const AXIS_PROPS = {
 export const TOOLTIP_STYLE = {
   contentStyle: {
     borderRadius: 10,
-    border: "1px solid #E5ECEB",
+    border: "1px solid #F3DDE6",
     background: "#FFFFFF",
-    color: "#0F1F1E",
-    boxShadow: "0 8px 24px rgba(15, 40, 38, 0.1)",
+    color: "#3B1F3A",
+    boxShadow: "0 8px 24px rgba(120, 40, 90, 0.14)",
     fontSize: 13,
     padding: "8px 12px",
   },
