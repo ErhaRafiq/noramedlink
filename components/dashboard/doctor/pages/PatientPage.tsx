@@ -1,5 +1,7 @@
 "use client";
 
+import { DiagnosesCard } from "@/components/dashboard/doctor/care/DiagnosesCard";
+import { TestsCard } from "@/components/dashboard/doctor/care/TestsCard";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
@@ -18,13 +20,15 @@ import { LatestVitals, PatientHeader, PatientMedicinesList, PatientReportsList }
 import { useDoctor } from "../DoctorContext";
 import { PageTitle } from "./PageTitle";
 
-// Only tabs that have something behind them: diagnoses, tests and notes are added when those features exist.
+// Only tabs that have something behind them: notes is added when that feature exists.
 export const PATIENT_TABS = [
   { id: "overview", label: "Overview" },
   { id: "vitals", label: "Vitals" },
   { id: "medicines", label: "Medicines" },
   { id: "reports", label: "Reports" },
   { id: "consultation", label: "Consultation" },
+  { id: "diagnoses", label: "Diagnoses" },
+  { id: "tests", label: "Tests" },
 ] as const;
 type TabId = (typeof PATIENT_TABS)[number]["id"];
 
@@ -118,6 +122,8 @@ export function PatientPage() {
           <HealthRecordCard key={`hr-${patient.id}`} patientId={patient.id} patientName={patient.name} />
         </>
       ) : null}
+      {tab === "diagnoses" ? <DiagnosesCard key={`dx-${patient.id}`} patientId={patient.id} patientName={patient.name} doctorId={user.id} /> : null}
+      {tab === "tests" ? <TestsCard key={`ts-${patient.id}`} patientId={patient.id} patientName={patient.name} /> : null}
       {tab === "consultation" ? <ConsultCard key={`co-${patient.id}`} patientId={patient.id} patientName={patient.name} /> : null}
     </>
   );

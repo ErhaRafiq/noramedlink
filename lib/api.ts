@@ -1,4 +1,11 @@
 import type {
+  CareSummary,
+  DiagnosisInput,
+  DoctorDiagnosis,
+  PatientDiagnosis,
+  TestCatalogue,
+  TestInput,
+  TestOrderItem,
   ConsultAssessment,
   Consultation,
   ConsultationInput,
@@ -318,6 +325,58 @@ export const api = {
   },
   addDiagnosis(patientId: number, id: number, code: string) {
     return apiRequest<Consultation>(`/doctor/patients/${patientId}/consultations/${id}/diagnoses`, { method: "POST", body: JSON.stringify({ code }) });
+  },
+  /** Part C: diagnoses and suggested tests. */
+  doctorDiagnoses(patientId: number) {
+    return apiRequest<Page<DoctorDiagnosis>>(withQuery(`/doctor/patients/${patientId}/diagnoses`, { limit: 50 }));
+  },
+  doctorDiagnosis(patientId: number, id: number) {
+    return apiRequest<DoctorDiagnosis>(`/doctor/patients/${patientId}/diagnoses/${id}`);
+  },
+  writeDiagnosis(patientId: number, input: DiagnosisInput) {
+    return apiRequest<DoctorDiagnosis>(`/doctor/patients/${patientId}/diagnoses`, { method: "POST", body: JSON.stringify(input) });
+  },
+  editDiagnosis(patientId: number, id: number, input: DiagnosisInput) {
+    return apiRequest<DoctorDiagnosis>(`/doctor/patients/${patientId}/diagnoses/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  publishDiagnosis(patientId: number, id: number) {
+    return apiRequest<DoctorDiagnosis>(`/doctor/patients/${patientId}/diagnoses/${id}/publish`, { method: "POST" });
+  },
+  resolveDiagnosis(patientId: number, id: number) {
+    return apiRequest<DoctorDiagnosis>(`/doctor/patients/${patientId}/diagnoses/${id}/resolve`, { method: "POST" });
+  },
+  doctorTests(patientId: number) {
+    return apiRequest<Page<TestOrderItem>>(withQuery(`/doctor/patients/${patientId}/tests`, { limit: 100 }));
+  },
+  suggestTests(patientId: number, tests: TestInput[]) {
+    return apiRequest<{ items: TestOrderItem[] }>(`/doctor/patients/${patientId}/tests`, { method: "POST", body: JSON.stringify({ tests }) });
+  },
+  cancelTest(patientId: number, id: number) {
+    return apiRequest<TestOrderItem>(`/doctor/patients/${patientId}/tests/${id}/cancel`, { method: "POST" });
+  },
+  testCatalogue() {
+    return apiRequest<TestCatalogue>("/doctor/test-catalogue");
+  },
+  careSummary() {
+    return apiRequest<CareSummary>("/patient/care-summary");
+  },
+  myDiagnoses() {
+    return apiRequest<Page<PatientDiagnosis>>(withQuery("/patient/diagnoses", { limit: 50 }));
+  },
+  myDiagnosis(id: number) {
+    return apiRequest<PatientDiagnosis>(`/patient/diagnoses/${id}`);
+  },
+  myTests() {
+    return apiRequest<Page<TestOrderItem>>(withQuery("/patient/tests", { limit: 100 }));
+  },
+  markTestsSeen() {
+    return apiRequest<{ ok: boolean }>("/patient/tests/seen", { method: "POST" });
+  },
+  markTestDone(id: number) {
+    return apiRequest<TestOrderItem>(`/patient/tests/${id}/done`, { method: "POST" });
+  },
+  attachTestResult(id: number, reportId: number) {
+    return apiRequest<TestOrderItem>(`/patient/tests/${id}/result`, { method: "POST", body: JSON.stringify({ report_id: reportId }) });
   },
   searchIcd10(query: string, signal?: AbortSignal) {
     return apiRequest<{ items: IcdCode[]; note: string }>(`/doctor/icd10/search?q=${encodeURIComponent(query)}`, { signal });

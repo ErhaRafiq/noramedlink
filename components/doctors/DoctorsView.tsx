@@ -34,6 +34,16 @@ export function DoctorsView() {
     [appointments.appointments],
   );
 
+  // "Book follow-up" on a diagnosis opens this page with ?book=<doctor's user id>: that doctor's booking opens once.
+  const [wanted] = useState(() => (typeof window === "undefined" ? 0 : Number(new URLSearchParams(window.location.search).get("book")) || 0));
+  const [dismissed, setDismissed] = useState(false);
+  const fromLink = wanted && isPatient && !dismissed ? (directory.doctors.find((d) => d.doctor_id === wanted) ?? null) : null;
+  const shown = booking ?? fromLink;
+  const closeBooking = () => {
+    setBooking(null);
+    setDismissed(true);
+  };
+
   function startBooking(doctor: AppointmentDoctor) {
     setNotice(null);
     if (!session) {
@@ -48,7 +58,7 @@ export function DoctorsView() {
   }
 
   async function booked(message: string) {
-    setBooking(null);
+    closeBooking();
     setNotice({ tone: "success", text: message });
     await Promise.all([appointments.reload(), directory.retry()]);
   }
@@ -119,7 +129,7 @@ export function DoctorsView() {
         <MyAppointments signedInAsPatient={isPatient} list={appointments} />
       </div>
 
-      <BookingDialog doctor={booking} busy={busyTimes} onClose={() => setBooking(null)} onBooked={(message) => void booked(message)} />
+      <BookingDialog doctor={shown} busy={busyTimes} onClose={closeBooking} onBooked={(message) => void booked(message)} />
     </PageContainer>
   );
 }

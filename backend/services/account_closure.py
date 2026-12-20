@@ -49,6 +49,8 @@ DELETE: frozenset[tuple[str, str]] = frozenset(
         ("vital_readings", "user_id"),
         ("vitals_settings", "user_id"),
         ("dashboard_otp_attempts", "actor_id"),
+        ("diagnoses", "patient_id"),
+        ("test_orders", "patient_id"),
         ("doctor_availability", "doctor_id"),
         ("doctor_summaries", "patient_id"),
         ("email_outbox", "user_id"),
@@ -103,6 +105,8 @@ KEEP: dict[tuple[str, str], str] = {
     ("consultation_candidate_runs", "created_by_id"): "an id on the recorded result, no identity in it",
     ("consultation_events", "actor_id"): "an id in the consultation log, no identity in it",
     ("consultations", "doctor_id"): "belongs to the patient's record",
+    ("diagnoses", "doctor_id"): "belongs to the patient's record",
+    ("diagnosis_versions", "edited_by_id"): "an id on the doctor's saved version, no identity in it",
     ("doctor_profiles", "pmdc_checked_by_id"): "an administrator's id",
     ("emergency_bookings", "doctor_id"): "belongs to another person's old booking",
     ("home_visit_offers", "doctor_id"): "an offer to a doctor, no identity in it",
@@ -112,6 +116,7 @@ KEEP: dict[tuple[str, str], str] = {
     ("patient_profiles", "pregnancy_status_set_by_id"): "belongs to another person's record",
     ("payments", "user_id"): "a financial record, kept; it holds no name once the user is anonymised",
     ("prescriptions", "doctor_id"): "belongs to the patient's record",
+    ("test_orders", "doctor_id"): "belongs to the patient's record",
     ("safety_overrides", "doctor_id"): "a clinical safety record of another person",
 }
 

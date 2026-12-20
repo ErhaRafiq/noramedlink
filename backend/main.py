@@ -28,6 +28,7 @@ from routers import (
     consultations,
     cycle,
     dashboard_access,
+    diagnoses,
     doctor,
     emergency,
     files,
@@ -169,6 +170,8 @@ app.include_router(doctor.router)
 app.include_router(clinical_summary.router)
 app.include_router(consultations.router)
 app.include_router(consultations.icd_router)
+app.include_router(diagnoses.doctor_router)
+app.include_router(diagnoses.patient_router)
 app.include_router(mscie.router)
 app.include_router(nlp.router)
 app.include_router(appointments.router)
