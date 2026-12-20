@@ -365,3 +365,29 @@ def purge_old(db: Session) -> int:
     )
     db.commit()
     return deleted
+
+
+# --- diagnoses and suggested tests ---------------------------------------------------------------------
+# The text never holds the diagnosis, a test name or a reason: it only says there is something to read.
+
+
+def diagnosis_shared(db: Session, patient_id: int, doctor_name: str, diagnosis_id: int, version: int = 1) -> None:
+    updated = version > 1
+    add(db, patient_id, "record_diagnosis", "Your doctor updated a diagnosis" if updated else "A new diagnosis for you",
+        f"{_dr(doctor_name)} shared "
+        + ("an update to a diagnosis" if updated else "a diagnosis")
+        + " with you. You can read it under My diagnoses.",
+        link="/dashboard/patient/diagnoses",
+        dedupe_key=f"diagnosis:{diagnosis_id}:v{version}")  # fmt: skip
+
+
+def tests_suggested(db: Session, patient_id: int, doctor_name: str, count: int, batch_key: str) -> None:
+    add(db, patient_id, "record_tests", "Tests to do" if count > 1 else "A test to do",
+        f"{_dr(doctor_name)} suggested {'some tests' if count > 1 else 'a test'} for you. See My tests for what to do and when.",
+        link="/dashboard/patient/tests", dedupe_key=f"tests:{batch_key}")  # fmt: skip
+
+
+def test_result_uploaded(db: Session, doctor_id: int, patient_id: int, test_id: int) -> None:
+    add(db, doctor_id, "record_test_result", "A test result was uploaded",
+        "A patient uploaded a result for a test you suggested. Open the patient's Tests tab to see it.",
+        link=f"/dashboard/doctor/patients/{patient_id}/tests", dedupe_key=f"test-result:{test_id}")  # fmt: skip

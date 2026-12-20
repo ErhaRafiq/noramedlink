@@ -1460,3 +1460,92 @@ class ConsultationCandidateRun(Base):
     outcome: Mapped[str] = mapped_column(String(30), nullable=False)
     result: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class Diagnosis(Base):
+    """A diagnosis a doctor wrote for a patient (Part C). Draft until published; the text lives in `diagnosis_versions`
+    (one row per save), so an edit never overwrites what was said before. Not a consultation candidate: nothing here is
+    suggested by a rule or a model."""
+
+    __tablename__ = "diagnoses"
+    __table_args__ = (
+        CheckConstraint("status IN ('draft', 'published', 'resolved')", name="ck_diagnoses_status"),
+        Index("diagnoses_patient_id_created_at_idx", "patient_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    doctor_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    status: Mapped[str] = mapped_column(String(12), default="draft", server_default="draft", nullable=False)
+    current_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    patient_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    versions: Mapped[list["DiagnosisVersion"]] = relationship(
+        back_populates="diagnosis", cascade="all, delete-orphan", order_by="DiagnosisVersion.version"
+    )
+
+
+class DiagnosisVersion(Base):
+    """One saved state of a diagnosis. Rows are only added."""
+
+    __tablename__ = "diagnosis_versions"
+    __table_args__ = (UniqueConstraint("diagnosis_id", "version", name="uq_diagnosis_versions_version"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    diagnosis_id: Mapped[int] = mapped_column(
+        ForeignKey("diagnoses.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    icd_code: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    severity: Mapped[str] = mapped_column(String(10), nullable=False)  # mild | moderate | severe
+    patient_summary: Mapped[str] = mapped_column(Text, nullable=False)  # the doctor's plain-language words
+    notes_doc: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)  # validated rich-text document
+    symptoms: Mapped[list] = mapped_column(JSON, default=list, nullable=False)  # list of short strings
+    advice: Mapped[str | None] = mapped_column(Text, nullable=True)
+    follow_up_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    prescription_ids: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    edited_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    change_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    diagnosis: Mapped[Diagnosis] = relationship(back_populates="versions")
+
+
+class TestOrder(Base):
+    """A test a doctor suggested to a patient. The patient marks it done or uploads the result as a report."""
+
+    __tablename__ = "test_orders"
+    __test__ = False  # a model, not a pytest class
+    __table_args__ = (
+        CheckConstraint("status IN ('suggested', 'done', 'cancelled')", name="ck_test_orders_status"),
+        CheckConstraint("urgency IN ('routine', 'soon', 'urgent')", name="ck_test_orders_urgency"),
+        Index("test_orders_patient_id_created_at_idx", "patient_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    doctor_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    diagnosis_id: Mapped[int | None] = mapped_column(ForeignKey("diagnoses.id", ondelete="SET NULL"), nullable=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    urgency: Mapped[str] = mapped_column(String(10), default="routine", server_default="routine", nullable=False)
+    prep: Mapped[str | None] = mapped_column(Text, nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="suggested", server_default="suggested", nullable=False)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    report_id: Mapped[int | None] = mapped_column(ForeignKey("patient_reports.id", ondelete="SET NULL"), nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    patient_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )

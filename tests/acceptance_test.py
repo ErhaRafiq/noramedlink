@@ -2525,6 +2525,7 @@ def run_tests() -> None:
     avatar_checks()
     help_chat_checks()
     consultation_checks()
+    diagnosis_checks()
 
 
 
@@ -3822,6 +3823,129 @@ def consultation_checks() -> None:
     check("after the grant ends the doctor is refused again -> 403",
           call("GET", f"{base(pat)}/consult/history", t_d).status_code == 403
           and call("GET", f"{base(pat)}/consultations/{body.get('id')}", t_d).status_code == 403)
+
+
+def diagnosis_checks() -> None:
+    """Part C: diagnoses with versions and suggested tests. Access, drafts, authorship, ownership and audit."""
+    print("\n== diagnoses and suggested tests ==")
+    base = lambda pid: f"/api/backend/doctor/patients/{pid}"  # noqa: E731
+    pat = create_user("dx-patient", "PATIENT")
+    other = create_user("dx-other", "PATIENT")
+    doc = create_user("dx-doctor", "DOCTOR")
+    doc2 = create_user("dx-doctor2", "DOCTOR")
+    nogrant = create_user("dx-doctor3", "DOCTOR")
+    adm = create_user("dx-admin", "ADMIN")
+    t_p, t_o, t_d, t_d2, t_n, t_a = (token_for(i) for i in (pat, other, doc, doc2, nogrant, adm))
+    notes = {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Rest", "marks": [{"type": "bold"}]}]}]}
+    body = {"title": "Seasonal flu", "severity": "mild", "patient_summary": "A common viral infection that gets better with rest.",
+            "notes_doc": notes, "symptoms": ["cough"], "advice": "Drink water.", "follow_up_date": str(date.today() + timedelta(days=7))}
+    test_body = {"tests": [{"name": "HbA1c", "reason": "Check long-term sugar", "urgency": "soon"}]}
+
+    for method, path, payload in [("GET", f"{base(pat)}/diagnoses", None), ("POST", f"{base(pat)}/diagnoses", body),
+                                  ("GET", f"{base(pat)}/tests", None), ("POST", f"{base(pat)}/tests", test_body)]:
+        check(f"{method} {path.split('/doctor/')[1].split('/', 2)[2]}: no token -> 401", call(method, path, None, payload).status_code == 401)
+        check(f"{method} {path.split('/doctor/')[1].split('/', 2)[2]}: patient -> 403", call(method, path, t_p, payload).status_code == 403)
+        check(f"{method} {path.split('/doctor/')[1].split('/', 2)[2]}: doctor with no grant -> 403", call(method, path, t_n, payload).status_code == 403)
+    check("the test list needs a doctor", call("GET", "/api/backend/doctor/test-catalogue", t_p).status_code == 403
+          and call("GET", "/api/backend/doctor/test-catalogue", t_d).json()["items"][0]["name"])
+    check("patient routes: no token -> 401", all(call("GET", f"/api/backend/patient/{p}", None).status_code == 401 for p in ("diagnoses", "tests", "care-summary")))
+    check("patient routes: a doctor -> 403", all(call("GET", f"/api/backend/patient/{p}", t_d).status_code == 403 for p in ("diagnoses", "tests", "care-summary")))
+
+    create_grant(doc, pat, expires_in=timedelta(hours=1))
+    create_grant(doc2, pat, expires_in=timedelta(hours=1))
+    bad = call("POST", f"{base(pat)}/diagnoses", t_d, {**body, "notes_doc": {"type": "doc", "content": [{"type": "script"}]}})
+    check("notes with anything outside headings, lists and bold -> 422", bad.status_code == 422)
+    check("a made-up severity -> 422", call("POST", f"{base(pat)}/diagnoses", t_d, {**body, "severity": "dire"}).status_code == 422)
+    check("a missing plain-language summary -> 422", call("POST", f"{base(pat)}/diagnoses", t_d, {**body, "patient_summary": ""}).status_code == 422)
+    check("a medicine that is not the doctor's confirmed prescription -> 422", call("POST", f"{base(pat)}/diagnoses", t_d, {**body, "prescription_ids": [999999999]}).status_code == 422)
+
+    made = call("POST", f"{base(pat)}/diagnoses", t_d, body)
+    draft = made.json() if made.status_code == 201 else {}
+    did = draft.get("id")
+    check("a diagnosis is saved as a draft (201)", made.status_code == 201 and draft.get("status") == "draft" and draft.get("version") == 1, f"got {made.status_code} {made.text[:200]}")
+    check("a draft is not shown to the patient", call("GET", "/api/backend/patient/diagnoses", t_p).json()["total"] == 0
+          and call("GET", f"/api/backend/patient/diagnoses/{did}", t_p).status_code == 404)
+    check("a draft is not shown to another doctor", call("GET", f"{base(pat)}/diagnoses", t_d2).json()["total"] == 0
+          and call("GET", f"{base(pat)}/diagnoses/{did}", t_d2).status_code == 404)
+    check("the author sees their draft", call("GET", f"{base(pat)}/diagnoses", t_d).json()["total"] == 1)
+    check("another doctor cannot publish it", call("POST", f"{base(pat)}/diagnoses/{did}/publish", t_d2).status_code == 404)
+
+    published = call("POST", f"{base(pat)}/diagnoses/{did}/publish", t_d)
+    check("the author publishes it", published.status_code == 200 and published.json()["status"] == "published")
+    check("publishing twice -> 409", call("POST", f"{base(pat)}/diagnoses/{did}/publish", t_d).status_code == 409)
+    check("the patient is notified, without the diagnosis in the text",
+          scalar("select count(*) from notifications where user_id = :u and kind = 'record_diagnosis' and body not like '%flu%'", u=pat) == 1)
+    care = call("GET", "/api/backend/patient/care-summary", t_p).json()
+    check("the Home tile counts one new diagnosis", care.get("new_diagnoses") == 1, f"got {care}")
+    mine = call("GET", "/api/backend/patient/diagnoses", t_p).json()
+    check("the patient sees it, marked new", mine["total"] == 1 and mine["items"][0]["is_new"] is True and mine["items"][0]["current"]["patient_summary"])
+    check("the patient list gives no author-only fields", "edited_by_id" not in mine["items"][0]["current"] and "change_note" not in mine["items"][0]["current"])
+    check("another patient cannot open it -> 404", call("GET", f"/api/backend/patient/diagnoses/{did}", t_o).status_code == 404)
+    opened = call("GET", f"/api/backend/patient/diagnoses/{did}", t_p)
+    check("opening it clears the new mark", opened.status_code == 200 and call("GET", "/api/backend/patient/care-summary", t_p).json()["new_diagnoses"] == 0)
+    check("another doctor with a grant can read it but not change it",
+          call("GET", f"{base(pat)}/diagnoses/{did}", t_d2).status_code == 200
+          and call("PUT", f"{base(pat)}/diagnoses/{did}", t_d2, body).status_code == 403
+          and call("POST", f"{base(pat)}/diagnoses/{did}/resolve", t_d2).status_code == 403)
+
+    edited = call("PUT", f"{base(pat)}/diagnoses/{did}", t_d, {**body, "title": "Seasonal flu (updated)", "change_note": "Added advice"})
+    check("an edit keeps the old version", edited.status_code == 200 and edited.json()["version"] == 2 and len(edited.json()["versions"]) == 2
+          and edited.json()["versions"][1]["title"] == "Seasonal flu")
+    check("the patient is told it was updated and sees it as new again",
+          scalar("select count(*) from notifications where user_id = :u and kind = 'record_diagnosis'", u=pat) == 2
+          and call("GET", "/api/backend/patient/care-summary", t_p).json()["new_diagnoses"] == 1)
+
+    with engine.begin() as conn:
+        rid = conn.execute(text("insert into prescriptions (patient_id, doctor_id, doctor_name, status, check_result, context_snapshot) values (:p, :d, 'x', 'confirmed', '[]', '{}') returning id"), {"p": pat, "d": doc}).scalar()
+    check("the doctor's own confirmed prescription can be linked", call("PUT", f"{base(pat)}/diagnoses/{did}", t_d, {**body, "prescription_ids": [rid]}).status_code == 200)
+    check("another doctor cannot link that prescription -> 422", call("POST", f"{base(pat)}/diagnoses", t_d2, {**body, "prescription_ids": [rid]}).status_code == 422)
+
+    resolved = call("POST", f"{base(pat)}/diagnoses/{did}/resolve", t_d)
+    check("the author marks it resolved", resolved.status_code == 200 and resolved.json()["status"] == "resolved")
+    check("a resolved diagnosis cannot be edited -> 409", call("PUT", f"{base(pat)}/diagnoses/{did}", t_d, body).status_code == 409)
+    check("it stays on the patient's list", call("GET", "/api/backend/patient/diagnoses", t_p).json()["items"][0]["status"] == "resolved")
+
+    one_shot = call("POST", f"{base(pat)}/diagnoses", t_d, {**body, "publish": True})
+    check("save and publish in one step", one_shot.status_code == 201 and one_shot.json()["status"] == "published")
+
+    # tests
+    made = call("POST", f"{base(pat)}/tests", t_d, {"tests": [{"name": "HbA1c", "reason": "Check long-term sugar", "urgency": "soon", "due_date": str(date.today() + timedelta(days=5))},
+                                                              {"name": "Lipid profile", "reason": "Cholesterol check", "urgency": "routine", "diagnosis_id": did}]})
+    items = made.json().get("items", []) if made.status_code == 201 else []
+    check("two tests are suggested together (201)", made.status_code == 201 and len(items) == 2, f"got {made.status_code} {made.text[:200]}")
+    check("a made-up urgency -> 422", call("POST", f"{base(pat)}/tests", t_d, {"tests": [{"name": "CBC", "reason": "Check", "urgency": "whenever"}]}).status_code == 422)
+    check("a test linked to a diagnosis that is not visible -> 404", call("POST", f"{base(pat)}/tests", t_d, {"tests": [{"name": "CBC", "reason": "Check", "diagnosis_id": 999999999}]}).status_code == 404)
+    check("one notification for the batch, with no test name in it",
+          scalar("select count(*) from notifications where user_id = :u and kind = 'record_tests' and body not like '%HbA1c%'", u=pat) == 1)
+    check("the Home tile counts two tests", call("GET", "/api/backend/patient/care-summary", t_p).json()["tests_to_do"] == 2)
+    tid = items[0]["id"] if items else 0
+    check("another patient cannot touch the test -> 404", call("POST", f"/api/backend/patient/tests/{tid}/done", t_o).status_code == 404)
+    check("another doctor with a grant cannot cancel it -> 403", call("POST", f"{base(pat)}/tests/{tid}/cancel", t_d2).status_code == 403)
+    check("a doctor with no grant cannot cancel it -> 403", call("POST", f"{base(pat)}/tests/{tid}/cancel", t_n).status_code == 403)
+    done = call("POST", f"/api/backend/patient/tests/{tid}/done", t_p)
+    check("the patient marks it done", done.status_code == 200 and done.json()["status"] == "done")
+    rid2 = create_record(pat, "dx result")
+    other_report = create_record(other, "not mine")
+    second = items[1]["id"] if len(items) > 1 else 0
+    check("a result must be the patient's own report -> 404", call("POST", f"/api/backend/patient/tests/{second}/result", t_p, {"report_id": other_report}).status_code == 404)
+    linked = call("POST", f"/api/backend/patient/tests/{second}/result", t_p, {"report_id": rid2})
+    check("the result is linked and the test is done", linked.status_code == 200 and linked.json()["report"]["id"] == rid2 and linked.json()["status"] == "done")
+    check("the doctor is notified of the result",
+          scalar("select count(*) from notifications where user_id = :u and kind = 'record_test_result'", u=doc) == 1)
+    listed = call("GET", f"{base(pat)}/tests", t_d).json()
+    check("the doctor sees the tests with the result link", listed["total"] >= 2 and any(t.get("report") for t in listed["items"]))
+    third = call("POST", f"{base(pat)}/tests", t_d, test_body).json()["items"][0]["id"]
+    cancelled = call("POST", f"{base(pat)}/tests/{third}/cancel", t_d)
+    check("the author cancels a test", cancelled.status_code == 200 and cancelled.json()["status"] == "cancelled")
+    check("a cancelled test cannot be marked done -> 409", call("POST", f"/api/backend/patient/tests/{third}/done", t_p).status_code == 409)
+
+    actions = {r[0] for r in engine.connect().execute(text("select action from audit_logs where patient_id = :p"), {"p": pat})}
+    check("creating, publishing, editing, resolving, viewing and suggesting are all audited",
+          {"diagnosis.create", "diagnosis.publish", "diagnosis.edit", "diagnosis.resolve", "diagnosis.view", "test.suggest", "test.cancel", "test.result_view", "record.view"} <= actions, f"got {sorted(actions)}")
+
+    create_grant(doc, pat, expires_in=timedelta(hours=-1))
+    check("after the grant ends the doctor is refused again -> 403",
+          call("GET", f"{base(pat)}/diagnoses", t_d).status_code == 403 and call("PUT", f"{base(pat)}/diagnoses/{did}", t_d, body).status_code == 403)
 
 
 def main() -> int:
