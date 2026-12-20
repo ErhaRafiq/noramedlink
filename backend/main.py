@@ -21,6 +21,7 @@ from routers import (
     appointments,
     audit,
     auth,
+    avatars,
     body_measurements,
     clinical_summary,
     consultations,
@@ -30,6 +31,7 @@ from routers import (
     emergency,
     files,
     health_record,
+    help_chat,
     home_visits,
     medications,
     medicine_reminders,
@@ -150,10 +152,12 @@ app.include_router(auth.router)
 app.include_router(auth.router, prefix="/api")
 app.include_router(account_email.router)
 app.include_router(account.router)
+app.include_router(avatars.router)
 app.include_router(admin.router)
 app.include_router(admin_pmdc.router)
 app.include_router(patient_insights.router)
 app.include_router(reports.router)
+app.include_router(help_chat.router)
 app.include_router(report_explain.router)
 app.include_router(doctor.router)
 app.include_router(clinical_summary.router)

@@ -36,7 +36,7 @@ PUBLIC = {
 WITHOUT_RESPONSE_MODEL = {
     "/appointments/{appointment_id}", "/patient/medicines/{medicine_id}", "/patient/reports/{report_id}",
     "/reminders/{reminder_id}", "/api/admin/dashboard-stats", "/api/admin/doctors/pending",
-    "/api/admin/recent-activity", "/doctor/dashboard", "/doctor/overview", "/files/{file_path:path}", "/health",
+    "/api/admin/recent-activity", "/doctor/dashboard", "/doctor/overview", "/files/{file_path:path}", "/avatars/{user_id}", "/health",
     "/health/database", "/patient/overview", "/api/admin/doctors/{doctor_id}/approve",
     "/api/admin/doctors/{doctor_id}/reject", "/doctor/access/end",
     "/doctor/access/unlock", "/emergency/requests", "/patient/dashboard-otp",
@@ -118,6 +118,8 @@ def test_no_route_takes_a_user_id_from_the_query_string():
 ANY_SIGNED_IN_ROLE = {
     "/auth/me": "the caller's own account",
     "/api/auth/me": "the caller's own account",
+    "/account/avatar": "the caller's own picture (add, replace, remove); images only, 2 MB, re-encoded",
+    "/avatars/{user_id}": "a picture, only to its owner, an admin, a patient looking at an approved doctor, or a doctor with an active grant; one 404 otherwise",
     "/account/change-password": "the caller's own password; needs the current password",
     "/account/change-email": "the caller's own email; needs the current password; confirmed by link",
     "/account/deactivate": "the caller's own account; needs the current password",

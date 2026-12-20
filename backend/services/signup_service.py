@@ -14,6 +14,7 @@ from config import settings
 from models import DoctorProfile, PatientProfile, User
 from schemas import SignupRequest, TokenResponse, UserOut
 from services import pmdc
+from services.avatars import avatar_url
 from services.sessions import start_session
 
 
@@ -52,6 +53,7 @@ def user_to_out(user: User) -> UserOut:
         is_email_verified=user.is_email_verified,
         is_identity_verified=user.is_identity_verified,
         verification_status=verification_status,
+        avatar_url=avatar_url(user),
     )
 
 
