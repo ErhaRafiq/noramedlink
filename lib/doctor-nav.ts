@@ -1,4 +1,4 @@
-import { CalendarDays, FileSearch, Home, LayoutDashboard, Settings, Users, CalendarClock, type LucideIcon } from "lucide-react";
+import { CalendarDays, FileSearch, Home, LayoutDashboard, Settings, Users, CalendarClock, Flame, type LucideIcon } from "lucide-react";
 
 export type DoctorNavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; bottom?: boolean };
 export type DoctorNavGroup = { label: string; items: DoctorNavItem[] };
@@ -12,6 +12,7 @@ export const DOCTOR_NAV_GROUPS: DoctorNavGroup[] = [
     items: [
       { href: BASE, label: "Home", icon: LayoutDashboard, exact: true, bottom: true },
       { href: `${BASE}/appointments`, label: "Appointments", icon: CalendarDays, bottom: true },
+      { href: `${BASE}/clinic`, label: "Today's clinic", icon: Flame },
       { href: `${BASE}/patients`, label: "My patients", icon: Users, bottom: true },
       { href: `${BASE}/reports`, label: "Reports to review", icon: FileSearch, bottom: true },
       { href: `${BASE}/home-visits`, label: "Home visits", icon: Home },
