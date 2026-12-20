@@ -4,6 +4,11 @@
 	reverse_proxy web:3000
 }
 
+# www goes to the main address (it needs its own DNS A record).
+www.{$WEB_DOMAIN} {
+	redir https://{$WEB_DOMAIN}{uri} permanent
+}
+
 # The mobile app calls the API directly, so it has its own address.
 {$API_DOMAIN} {
 	encode zstd gzip

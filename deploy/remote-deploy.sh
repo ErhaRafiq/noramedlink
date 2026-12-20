@@ -55,6 +55,8 @@ if ! compose pull; then
   exit 1
 fi
 compose up -d --remove-orphans
+# A changed Caddyfile is a bind mount, so the container does not restart by itself: ask Caddy to re-read it.
+compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
 
 if [ "$(sha256sum .env | cut -d' ' -f1)" != "$ENV_SUM" ]; then echo "WARNING: .env changed during the deploy."; fi
 
