@@ -61,6 +61,7 @@ export function updateStoredUser(user: AuthUser) {
   localStorage.setItem("userRole", user.role.toUpperCase());
   localStorage.setItem("userName", user.full_name);
   localStorage.setItem("userEmail", user.email);
+  announceSessionChange(); // the sidebar and the page must see a changed profile (a new picture) at once
 }
 
 export function clearSession() {

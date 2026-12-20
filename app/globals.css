@@ -34,6 +34,16 @@
     --success: #1f9d6b;
     --warning: #e0862f;
     --error: #d14343;
+    /* Font styles (components/ui/FontPicker.tsx sets html[data-font]). The default pairs Poppins headings with Nunito text. */
+    --font-body: var(--font-sans);
+    --font-heading: var(--font-poppins), var(--font-sans);
+  }
+  html[data-font="rounded"] { --font-heading: var(--font-sans); }
+  html[data-font="serif"] { --font-heading: var(--font-lora), Georgia, serif; }
+  html[data-font="readable"] { --font-body: var(--font-atkinson), var(--font-sans); --font-heading: var(--font-atkinson), var(--font-sans); }
+  html[data-font="system"] {
+    --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-heading: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
 
   html {
@@ -48,7 +58,7 @@
     background-repeat: no-repeat;
     background-attachment: fixed;
     color: var(--primary-text);
-    font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 15px;
     line-height: 1.5;
     overflow-x: hidden;
@@ -59,6 +69,7 @@
   h2,
   h3,
   h4 {
+    font-family: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
     text-wrap: balance;
   }
 

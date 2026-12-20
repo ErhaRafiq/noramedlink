@@ -1,5 +1,6 @@
 import { Award, CalendarPlus, Clock, Languages, MapPin, Wallet } from "lucide-react";
 
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,8 +27,11 @@ export function DoctorCard({ doctor, canBook, onBook }: { doctor: AppointmentDoc
   return (
     <article className="flex h-full flex-col rounded-card border border-line bg-white p-5 shadow-card transition-colors hover:border-line-strong">
       <div>
-        <h3 className="break-words text-base font-semibold text-ink">{doctor.name}</h3>
-        <p className="mt-0.5 text-sm font-medium text-brand-blue">
+        <div className="flex items-start gap-3">
+          <Avatar name={doctor.name} src={doctor.avatar_url} size="lg" />
+          <h3 className="min-w-0 break-words pt-1 text-base font-semibold text-ink">{doctor.name}</h3>
+        </div>
+        <p className="mt-2 text-sm font-medium text-brand-blue">
           {doctor.specialty}
           {doctor.gender ? <span className="font-normal text-ink-muted"> · {doctor.gender === "female" ? "Female" : "Male"} doctor</span> : null}
         </p>

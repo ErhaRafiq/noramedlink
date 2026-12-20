@@ -9,6 +9,8 @@ export type AuthUser = {
   is_email_verified: boolean;
   is_identity_verified: boolean;
   verification_status: "pending" | "verified" | "rejected" | string;
+  /** Path of the person's picture on the API (e.g. "avatars/12?v=..."), or null when there is none. */
+  avatar_url?: string | null;
 };
 
 /** What sign-in and sign-up return to the browser: the user only. The tokens stay in HttpOnly cookies. */
@@ -417,6 +419,7 @@ export type AppointmentDoctor = {
   id: number;
   doctor_id: number | null;
   name: string;
+  avatar_url?: string | null;
   specialty: string;
   location: string;
   /** Real average of patients' ratings; null until someone has rated. */
@@ -1093,6 +1096,18 @@ export type AskAnswer = {
   emergency: boolean;
   topics: string[];
   followups: string[];
+  disclaimer: string;
+};
+
+// --- Patient help chat ---
+export type HelpChatTurn = { role: "patient" | "assistant"; text: string };
+export type HelpChatLink = { label: string; href: string };
+export type HelpChatAnswer = {
+  answer: string;
+  /** "rules" for fixed wording, otherwise the name of the AI that wrote it. */
+  source: string;
+  emergency: boolean;
+  suggestions: HelpChatLink[];
   disclaimer: string;
 };
 

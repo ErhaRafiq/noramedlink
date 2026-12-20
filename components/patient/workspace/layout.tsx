@@ -1,7 +1,10 @@
 "use client";
 
+import { Avatar } from "@/components/ui/avatar";
+import { useStoredSession } from "@/hooks/use-stored-session";
 import Link from "next/link";
 
+import { FontPicker } from "@/components/ui/FontPicker";
 import { TextSizeControl } from "@/components/ui/TextSizeControl";
 import {
   Activity,
@@ -52,7 +55,7 @@ const CYCLE_HREF = "/dashboard/patient/cycle";
 const cycleLabel = (cycle: CycleLink) => (cycle.discreet ? "Wellness log" : "Cycle tracking");
 
 /** The sidebar groups: the same sections as NAV_ITEMS, under small uppercase labels. */
-const NAV_GROUPS: Array<{ label: string | null; ids: string[] }> = [
+export const NAV_GROUPS: Array<{ label: string | null; ids: string[] }> = [
   { label: null, ids: ["dashboard"] },
   { label: "Health", ids: ["vitals", "medications", "insights"] },
   { label: "Records", ids: ["reports", "health-record"] },
@@ -78,6 +81,7 @@ export function WorkspaceSidebar({
   userName: string | null;
   cycle: CycleLink;
 }) {
+  const { session } = useStoredSession();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-white xl:flex">
       <div className="px-5 py-5">
@@ -125,9 +129,7 @@ export function WorkspaceSidebar({
 
       <div className="border-t border-line-divider p-4">
         <div className="flex items-center gap-3 rounded-control bg-surface-soft p-3">
-          <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-brand-blue text-sm font-semibold text-white">
-            {(userName ?? "P").slice(0, 1).toUpperCase()}
-          </span>
+          <Avatar name={userName ?? "Patient"} src={session?.user.avatar_url} />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-ink">{userName ?? "Patient"}</p>
             <p className="text-xs text-ink-muted">Patient account</p>
@@ -173,6 +175,7 @@ export function WorkspaceHeader({
         </div>
         <div className="flex items-center justify-end gap-2">
           <TextSizeControl />
+          <FontPicker />
           <NotificationLink />
           <Button
             variant="secondary"

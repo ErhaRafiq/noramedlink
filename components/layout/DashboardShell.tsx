@@ -1,5 +1,8 @@
 "use client";
 
+import { Avatar } from "@/components/ui/avatar";
+import { useStoredSession } from "@/hooks/use-stored-session";
+import { FontPicker } from "@/components/ui/FontPicker";
 import { TextSizeControl } from "@/components/ui/TextSizeControl";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -36,6 +39,7 @@ export function DashboardShell({
   onSignOut: () => void;
   children: ReactNode;
 }) {
+  const { session } = useStoredSession();
   const [first, ...rest] = nav;
   const [active, setActive] = useScrollSpy(
     rest.map((item) => item.id),
@@ -66,9 +70,17 @@ export function DashboardShell({
           ))}
         </nav>
         <div className="border-t border-white/10 pt-4">
-          <p className="truncate text-sm font-semibold text-white">{userName}</p>
-          {userMeta ? <p className="truncate text-xs text-slate-300">{userMeta}</p> : null}
-          <TextSizeControl inverse className="mt-3" />
+          <div className="flex items-center gap-3">
+            <Avatar name={userName} src={session?.user.avatar_url} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-white">{userName}</p>
+              {userMeta ? <p className="truncate text-xs text-slate-300">{userMeta}</p> : null}
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <TextSizeControl inverse />
+            <FontPicker inverse align="left" />
+          </div>
           <NotificationLink label className="nm-sidebar-item mt-3 w-full justify-start text-left !text-slate-300 hover:!bg-white/10 hover:!text-white" />
           <Link href="/profile" className="nm-sidebar-item w-full text-left text-slate-300">
             <UserRound className="h-4 w-4" aria-hidden />
@@ -82,9 +94,9 @@ export function DashboardShell({
       </aside>
 
       <header className="site-chrome sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur-xl lg:hidden">
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <NoraLogo />
-          <div className="flex items-center gap-1">
+        <div className="flex items-center justify-between gap-2 px-3 py-3">
+          <NoraLogo compact />
+          <div className="flex items-center">
             <NotificationLink />
             <ButtonLink href="/profile" variant="ghost" size="sm" icon={<UserRound className="h-4 w-4" />}>
               Profile
@@ -96,6 +108,7 @@ export function DashboardShell({
         </div>
         <nav aria-label="Dashboard sections" className="flex gap-2 overflow-x-auto px-4 pb-3">
           <TextSizeControl className="flex-shrink-0" />
+          <FontPicker className="flex-shrink-0" align="left" />
           {nav.map((item) => (
             <button
               key={item.id}
