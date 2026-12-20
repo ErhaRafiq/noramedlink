@@ -60,12 +60,14 @@ services:
     command:
       - "-m"
       - "/models/medgemma-1.5-4b-it-Q4_K_M.gguf"
+      - "--mmproj"
+      - "/models/mmproj-medgemma-1.5-4b-it-f16.gguf" # the vision file: X-rays and photos (docs/medgemma.md); copy it to /opt/nora/models first
       - "--host"
       - "0.0.0.0"
       - "--port"
       - "8080"
       - "-c"
-      - "2048" # prompts are under 1,100 tokens; a larger context only costs memory
+      - "4096" # a summary prompt is under 1,100 tokens; a picture adds about 300 and a page transcription answers up to 1,500
       - "-t"
       - "3" # three of the four vCPUs; the API keeps one
       - "--parallel"
@@ -74,7 +76,7 @@ services:
       - "0" # without this the server keeps every past prompt in RAM (measured: +0.17 GB per summary, 4.5 to 6.1 GB in 12)
     volumes:
       - ./models:/models:ro
-    mem_limit: 5500m # measured peak 4.7 GB on the laptop (docs/medgemma.md), plus about 20 % margin
+    mem_limit: 6000m # text peak 4.7 GB (docs/medgemma.md) plus the 0.85 GB vision file; the server has 7.9 GB and 2 GB of swap
     cpus: 3
 
   # Only started with `--profile localdb` (a database on this server). With Neon this service is not used.
