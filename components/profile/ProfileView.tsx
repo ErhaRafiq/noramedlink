@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
 
 import { PageContainer, PageHeader } from "@/components/layout/PageHeader";
 import { ButtonLink } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { Activity } from "./Activity";
 import { AvatarCard } from "./AvatarCard";
 import { AvailabilityEditor } from "./AvailabilityEditor";
 import { CloseAccountCard } from "./CloseAccountCard";
+import { ClinicLocationCard } from "./ClinicLocationCard";
 import { DoctorForm } from "./DoctorForm";
 import { HomeVisitSettings } from "./HomeVisitSettings";
 import { PatientForm } from "./PatientForm";
@@ -30,6 +32,7 @@ export function ProfileView() {
 
 function ProfileContent({ role }: { role: "patient" | "doctor" | "admin" }) {
   const { profile, error, saving, retry, saveAccount, savePatient, saveDoctor } = useProfile();
+  const [locationVersion, setLocationVersion] = useState(0);
   return (
     <PageContainer narrow>
       <PageHeader
@@ -56,9 +59,10 @@ function ProfileContent({ role }: { role: "patient" | "doctor" | "admin" }) {
           <AvatarCard name={profile.account.full_name} />
           <AccountForm key={`a-${profile.account.full_name}-${profile.account.phone}`} account={profile.account} saving={saving === "account"} onSave={saveAccount} />
           {profile.patient ? <PatientForm patient={profile.patient} saving={saving === "patient"} onSave={savePatient} /> : null}
-          {profile.doctor ? <DoctorForm doctor={profile.doctor} saving={saving === "doctor"} onSave={saveDoctor} /> : null}
+          {profile.doctor ? <DoctorForm key={`dr-${profile.doctor.hospital_name}-${profile.doctor.city ?? ""}`} doctor={profile.doctor} saving={saving === "doctor"} onSave={saveDoctor} /> : null}
           {profile.doctor ? <AvailabilityEditor /> : null}
-          {profile.doctor ? <HomeVisitSettings /> : null}
+          {profile.doctor ? <ClinicLocationCard onSaved={() => { retry(); setLocationVersion((v) => v + 1); }} /> : null}
+          {profile.doctor ? <HomeVisitSettings key={`hv-${locationVersion}`} /> : null}
           <SecurityCard email={profile.account.email} />
           {role === "admin" ? null : <CloseAccountCard />}
         </div>

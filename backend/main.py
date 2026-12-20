@@ -23,6 +23,7 @@ from routers import (
     auth,
     avatars,
     body_measurements,
+    clinic_location,
     clinical_summary,
     consultations,
     cycle,
@@ -153,6 +154,7 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(account_email.router)
 app.include_router(account.router)
 app.include_router(avatars.router)
+app.include_router(clinic_location.router)
 app.include_router(admin.router)
 app.include_router(admin_pmdc.router)
 app.include_router(patient_insights.router)

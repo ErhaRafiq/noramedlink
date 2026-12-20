@@ -12,6 +12,9 @@ import type {
   AppointmentDoctor,
   AuthResponse,
   AuthUser,
+  ClinicLocation,
+  ClinicLocationInput,
+  Place,
   HelpChatAnswer,
   HelpChatTurn,
   DailyVital,
@@ -848,8 +851,23 @@ export const api = {
   availability() {
     return apiRequest<Availability>("/doctor/availability");
   },
-  setAvailability(windows: AvailabilityWindow[]) {
-    return apiRequest<Availability>("/doctor/availability", { method: "PUT", body: JSON.stringify({ windows }) });
+  setAvailability(windows: AvailabilityWindow[], appointmentMinutes?: number, gapMinutes?: number) {
+    return apiRequest<Availability>("/doctor/availability", {
+      method: "PUT",
+      body: JSON.stringify({ windows, appointment_minutes: appointmentMinutes, gap_minutes: gapMinutes }),
+    });
+  },
+  searchPlaces(q: string, init?: RequestInit) {
+    return apiRequest<Place[]>(`/doctor/places/search?q=${encodeURIComponent(q)}`, init);
+  },
+  reversePlace(lat: number, lon: number) {
+    return apiRequest<Place>(`/doctor/places/reverse?lat=${lat}&lon=${lon}`);
+  },
+  clinicLocation() {
+    return apiRequest<ClinicLocation>("/doctor/clinic-location");
+  },
+  saveClinicLocation(input: ClinicLocationInput) {
+    return apiRequest<ClinicLocation>("/doctor/clinic-location", { method: "PUT", body: JSON.stringify(input) });
   },
   notifications(
     page?: PageQuery,

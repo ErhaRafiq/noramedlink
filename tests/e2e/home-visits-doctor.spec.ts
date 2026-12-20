@@ -42,7 +42,7 @@ test.describe("home visits: the doctor's side", () => {
     await expect(form).toBeVisible({ timeout: 30_000 });
 
     // Nothing is invented: no base is saved yet, and switching on without one is refused.
-    await expect(form.getByText("No base location is saved yet.")).toBeVisible();
+    await expect(form.getByText(/No base location yet/)).toBeVisible();
     await form.getByLabel("I take home visits").check();
     await form.getByLabel("Service radius (km)").fill("10");
     await form.getByRole("button", { name: "Save home-visit settings" }).click();
@@ -53,29 +53,37 @@ test.describe("home visits: the doctor's side", () => {
     await expect(form.getByText("The service radius must be between 1 and 50 km.")).toBeVisible();
     await form.getByLabel("Service radius (km)").fill("10");
 
-    await form.getByRole("button", { name: "Use my current location" }).click();
-    await expect(form.getByText("Coordinates used: 35.92100, 74.30850")).toBeVisible();
-    await form.getByRole("button", { name: "Save home-visit settings" }).click();
-    await expect(form.getByText("Home-visit settings saved.")).toBeVisible();
+    // The base is the clinic location: the pin comes from the device, the address is typed (no address search runs in tests).
+    const clinic = page.getByRole("region", { name: "Clinic location" });
+    await clinic.getByRole("button", { name: "Use my current location" }).click();
+    await expect(clinic.getByText(/The pin is set; type the address below/)).toBeVisible({ timeout: 30_000 });
+    await clinic.getByLabel("Clinic or hospital name").fill("Phase0 Test Clinic");
+    await clinic.getByLabel("Address", { exact: true }).fill("Main road, Gilgit");
+    await clinic.getByRole("button", { name: "Save clinic location" }).click();
+    await expect(clinic.getByText("Your clinic location was saved.")).toBeVisible({ timeout: 30_000 });
+
+    const settings = page.getByRole("form", { name: "Home-visit settings" });
+    await expect(settings.getByText(/measured from your clinic location/)).toBeVisible({ timeout: 30_000 });
+    await settings.getByLabel("I take home visits").check();
+    await settings.getByLabel("Service radius (km)").fill("10");
+    await settings.getByRole("button", { name: "Save home-visit settings" }).click();
+    await expect(settings.getByText("Home-visit settings saved.")).toBeVisible();
 
     await page.reload();
     const again = page.getByRole("form", { name: "Home-visit settings" });
-    await expect(again.getByText("Saved base: 35.92100, 74.30850")).toBeVisible({ timeout: 30_000 });
-    await expect(again.getByLabel("I take home visits")).toBeChecked();
+    await expect(again.getByLabel("I take home visits")).toBeChecked({ timeout: 30_000 });
     await expect(again.getByLabel("Service radius (km)")).toHaveValue("10");
-
-    // Typed numbers work too, and a bad latitude is explained.
-    await again.getByRole("button", { name: "Type latitude and longitude instead" }).click();
-    await again.getByLabel("Latitude").fill("95");
-    await again.getByLabel("Longitude").fill("73");
-    await again.getByRole("button", { name: "Use these numbers" }).click();
-    await expect(again.getByText("Latitude must be between -90 and 90.")).toBeVisible();
+    // The raw numbers are hidden until "Advanced" is opened.
+    const saved = page.getByRole("region", { name: "Clinic location" });
+    await expect(saved.getByText("35.921000, 74.308500")).toHaveCount(0);
+    await saved.getByRole("button", { name: "Advanced" }).click();
+    await expect(saved.getByText("35.921000, 74.308500")).toBeVisible();
 
     // Switching off keeps the saved base.
     await again.getByLabel("I take home visits").uncheck();
     await again.getByRole("button", { name: "Save home-visit settings" }).click();
     await expect(again.getByText("Home-visit settings saved.")).toBeVisible();
-    await expect(again.getByText("Saved base: 35.92100, 74.30850")).toBeVisible();
+    await expect(again.getByText(/measured from your clinic location/)).toBeVisible();
   });
 
   test("with nothing waiting, the card says so and links to the settings", async ({ page }) => {
@@ -220,8 +228,8 @@ test.describe("home visits: the doctor's side", () => {
     await signInAs(page, fixtures().users.doctorHomeSetup);
     await page.goto("/profile");
     await expect(page.getByRole("form", { name: "Home-visit settings" })).toBeVisible({ timeout: 30_000 });
-    await page.getByRole("button", { name: "Use my current location" }).click();
-    await expect(page.getByLabel("Latitude")).toBeVisible();
+    await page.getByRole("region", { name: "Clinic location" }).getByRole("button", { name: "Use my current location" }).click();
+    await expect(page.getByRole("region", { name: "Clinic location" }).getByLabel("Address", { exact: true })).toBeVisible();
     await expectNoHorizontalScroll(page);
     await page.goto("/dashboard/doctor");
     await expect(page.locator("#home-visits").getByRole("heading", { name: "Home visits" })).toBeVisible({ timeout: 30_000 });

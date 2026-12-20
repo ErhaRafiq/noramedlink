@@ -37,6 +37,7 @@ LOGIN_LIMIT = settings.rate_limit_login  # per IP (the per-email limit is the ti
 LOGIN_ACCOUNT_LIMIT = settings.rate_limit_login_account  # per email
 SIGNUP_LIMIT = settings.rate_limit_signup  # per IP
 UPLOAD_LIMIT = settings.rate_limit_upload  # per user
+PLACES_LIMIT = settings.rate_limit_places  # per doctor: address search
 AI_LIMIT = settings.rate_limit_ai  # per user: OCR, summaries, generated insights
 ACCESS_CODE_LIMIT = settings.rate_limit_access_code  # per patient, issuing doctor codes
 PAYMENT_LIMIT = settings.rate_limit_payment  # per user: starting a Stripe Checkout

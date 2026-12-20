@@ -2338,6 +2338,42 @@ def run_tests() -> None:
     response = call("PUT", "/api/backend/doctor/availability", tok_sched, all_week)
     check("the doctor publishes 09:00-11:00 every day in 30-minute slots", response.status_code == 200 and len(response.json()["windows"]) == 7)
 
+    # One appointment length for the whole practice: a 9-1 doctor at 10 minutes offers 24 slots a day to patients.
+    ten = {"windows": [{"weekday": d, "start_time": "09:00:00", "end_time": "13:00:00"} for d in range(7)], "appointment_minutes": 10, "gap_minutes": 0}
+    response = call("PUT", "/api/backend/doctor/availability", tok_sched, ten)
+    body = response.json() if response.status_code == 200 else {}
+    check("the doctor sets one 10-minute appointment length for 09:00-13:00 every day",
+          response.status_code == 200 and body.get("appointment_minutes") == 10 and body.get("gap_minutes") == 0
+          and {w["slot_minutes"] for w in body.get("windows", [])} == {10}, f"got {response.status_code} {response.text[:150]}")
+    ten_days = call("GET", f"/api/backend/appointments/doctors/{sched_doctor}/slots?days=3").json()["days"]
+    full_days = [d for d in ten_days if len(d["slots"]) >= 24]
+    check("a patient sees 24 ten-minute slots a day for a doctor with 9-1 hours",
+          bool(full_days) and all(len(d["slots"]) == 24 for d in full_days[1:] or full_days)
+          and all((datetime.fromisoformat(b["start"].replace("Z", "+00:00")) - datetime.fromisoformat(a_["start"].replace("Z", "+00:00"))).total_seconds() == 600
+                  for d in full_days for a_, b in zip(d["slots"], d["slots"][1:])), f"got {[len(d['slots']) for d in ten_days]}")
+    check("an appointment length of 25 or a gap of 7 minutes is refused -> 422",
+          call("PUT", "/api/backend/doctor/availability", tok_sched, {**ten, "appointment_minutes": 25}).status_code == 422
+          and call("PUT", "/api/backend/doctor/availability", tok_sched, {**ten, "gap_minutes": 7}).status_code == 422)
+    response = call("PUT", "/api/backend/doctor/availability", tok_sched, all_week)
+    check("the doctor goes back to 30-minute slots", response.status_code == 200 and response.json().get("appointment_minutes") == 30)
+
+    # Clinic location and address search (doctors only; no outside call runs in tests).
+    for method, path in (("GET", "/api/backend/doctor/places/search?q=blue+area"), ("GET", "/api/backend/doctor/places/reverse?lat=33.7&lon=73.0"),
+                         ("GET", "/api/backend/doctor/clinic-location")):
+        check(f"{method} {path.split('?')[0]} needs a sign-in -> 401", call(method, path).status_code == 401)
+        check(f"{path.split('?')[0]} is refused to a patient -> 403", call(method, path, tok_s1).status_code == 403)
+    check("saving a clinic location is refused to a patient -> 403",
+          call("PUT", "/api/backend/doctor/clinic-location", tok_s1, {"clinic_name": "X Clinic", "address": "Main road", "latitude": 33.7, "longitude": 73.0}).status_code == 403)
+    check("address search answers 503 (switched off) for a doctor in test runs",
+          call("GET", "/api/backend/doctor/places/search?q=blue+area", tok_sched).status_code == 503)
+    clinic = {"clinic_name": "phase0-test clinic", "address": "Main road, Gilgit", "city": "Gilgit", "latitude": 35.92, "longitude": 74.31}
+    response = call("PUT", "/api/backend/doctor/clinic-location", tok_sched, clinic)
+    check("a doctor saves a clinic location and reads it back",
+          response.status_code == 200 and call("GET", "/api/backend/doctor/clinic-location", tok_sched).json().get("address") == "Main road, Gilgit",
+          f"got {response.status_code} {response.text[:120]}")
+    check("a clinic outside Pakistan is refused -> 422",
+          call("PUT", "/api/backend/doctor/clinic-location", tok_sched, {**clinic, "latitude": 51.5, "longitude": -0.12}).status_code == 422)
+
     slots_url = f"/api/backend/appointments/doctors/{sched_doctor}/slots?days=3"
     open_slots = [s_ for d in call("GET", slots_url).json()["days"] for s_ in d["slots"] if s_["available"]]
     check("slots are public, 4 a day, and none is in the past or too soon",

@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import { Home } from "lucide-react";
 
-import { LocationPicker } from "@/components/home-visits/LocationPicker";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,8 +10,6 @@ import { TextField } from "@/components/ui/field";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/spinner";
 import { useHomeVisitSettings } from "@/hooks/home-visits/use-home-visit-settings";
-import { useLocationPicker } from "@/hooks/home-visits/use-location-picker";
-import { coordinatesLabel } from "@/lib/location";
 import type { HomeVisitSettings as Settings, HomeVisitSettingsInput } from "@/lib/types";
 
 /** The doctor's home-visit switch, how far they travel, and the base location requests are measured from. */
@@ -32,15 +29,14 @@ function SettingsForm({
   saving: boolean;
   onSave: (input: HomeVisitSettingsInput) => Promise<string | null>;
 }) {
-  const picker = useLocationPicker();
   const [enabled, setEnabled] = useState(settings.enabled);
   const [radius, setRadius] = useState(settings.radius_km === null ? "" : String(settings.radius_km));
   const [fee, setFee] = useState(settings.home_visit_fee === null ? "" : String(settings.home_visit_fee));
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
-  // A newly chosen place replaces the saved one; otherwise the saved base is kept.
-  const latitude = picker.place?.latitude ?? settings.latitude;
-  const longitude = picker.place?.longitude ?? settings.longitude;
+  // The base is the clinic location, saved by the Clinic location card.
+  const latitude = settings.latitude;
+  const longitude = settings.longitude;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,23 +95,14 @@ function SettingsForm({
           hint="Shown to patients choosing a doctor for a home visit. Nothing is paid in the app. Empty: your consultation fee is shown."
           wrapperClassName="max-w-xs"
         />
-        <LocationPicker
-          picker={picker}
-          legend="Your base location"
-          intro={
-            <>
-              Tap the button to use where you are now, or type your latitude and longitude. Requests are measured as a
-              straight line from here. Your device needs HTTPS or localhost for the button to work, and on a computer the
-              place can be approximate.
-            </>
-          }
-          missing={latitude !== null ? "" : "No base location is saved yet."}
-        />
-        {!picker.place && latitude !== null && longitude !== null ? (
-          <p className="text-sm text-ink">
-            Saved base: <span className="font-medium">{coordinatesLabel(latitude, longitude)}</span>
-          </p>
-        ) : null}
+        <div className="text-sm text-ink">
+          <p className="font-medium text-slate-700">Your base location</p>
+          {latitude !== null && longitude !== null ? (
+            <p className="mt-1">Home-visit requests are measured from your clinic location (set in the Clinic location card above).</p>
+          ) : (
+            <p className="mt-1 text-ink-muted">No base location yet. Set your clinic location in the card above before switching home visits on.</p>
+          )}
+        </div>
         {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
         <Button type="submit" loading={saving}>
           {saving ? "Saving..." : "Save home-visit settings"}
