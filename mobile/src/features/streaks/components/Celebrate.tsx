@@ -165,7 +165,7 @@ export function CelebrateProvider({ side, children }: { side: StreakSide; childr
 const styles = StyleSheet.create({
   confetti: { position: "absolute", left: "50%", top: "60%", width: 0, height: 0 },
   toastWrap: { position: "absolute", left: 0, right: 0, bottom: 28, alignItems: "center" },
-  toast: { backgroundColor: "#1A1B3A", borderRadius: 999, paddingVertical: 10, paddingHorizontal: 18, maxWidth: "92%" },
+  toast: { backgroundColor: "#3B1F3A", borderRadius: 999, paddingVertical: 10, paddingHorizontal: 18, maxWidth: "92%" },
   toastText: { color: "#FFFFFF", fontFamily: StreakFonts.bold, fontSize: 14 },
   backdrop: {
     flex: 1,

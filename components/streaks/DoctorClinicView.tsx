@@ -1,6 +1,5 @@
 "use client";
 
-import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 
@@ -16,7 +15,6 @@ import { sounds } from "@/lib/streak-sound";
 import type { DoctorStreaksReady, QueueItem } from "@/lib/types";
 import "@/styles/streaks.css";
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-jakarta", display: "swap" });
 const num = (n: number) => n.toLocaleString("en-US");
 
 /** /dashboard/doctor/clinic: today's queue with a score and a clinic-day streak. The doctor's real work is unchanged. */
@@ -31,7 +29,7 @@ export function DoctorClinicView() {
 function Content() {
   const { data, error, loading, reload } = useDoctorStreaks();
   return (
-    <div className={`sk ${jakarta.variable} mx-auto max-w-2xl space-y-4`} data-side="doctor">
+    <div className={`sk mx-auto max-w-2xl space-y-4`} data-side="doctor">
       {error && !data ? (
         <ErrorState message={error} onRetry={reload} />
       ) : loading || !data ? (

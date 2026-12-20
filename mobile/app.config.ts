@@ -18,7 +18,7 @@ const projectId = process.env.EAS_PROJECT_ID ?? "";
 /** Android push needs Firebase's google-services.json; EAS provides it as a file variable named GOOGLE_SERVICES_JSON. */
 const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? "";
 
-const BLUE = "#2563EB";
+const BLUE = "#C42F7A";
 const IDENTIFIER = "com.noramedlink.app";
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -66,8 +66,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#FFFFFF",
-        dark: { backgroundColor: "#0F1115" },
+        backgroundColor: "#FFF7FA",
+        dark: { backgroundColor: "#1E1222" },
         image: "./assets/images/splash-icon.png",
         imageWidth: 96,
       },
@@ -88,7 +88,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           "Nora MedLink uses your location only while you ask for a home visit, to find doctors near you.",
       },
     ],
-    ["expo-notifications", { color: "#2563EB", defaultChannel: "medicine-reminders" }],
+    ["expo-notifications", { color: "#C42F7A", defaultChannel: "medicine-reminders" }],
     ["expo-build-properties", { android: { usesCleartextTraffic: !production } }],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },

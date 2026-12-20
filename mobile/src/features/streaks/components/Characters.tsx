@@ -50,13 +50,13 @@ export function Pill({ size = 72 }: { size?: number }) {
   return (
     <Svg viewBox="0 0 96 96" width={size} height={size} {...HIDDEN}>
       <G rotation={-18} origin="48, 52">
-        <Rect x="28" y="12" width="40" height="74" rx="20" fill="#C7D2FE" />
-        <Path d="M28 50h40v16a20 20 0 0 1-20 20 20 20 0 0 1-20-20z" fill="#4F46E5" />
+        <Rect x="28" y="12" width="40" height="74" rx="20" fill="#FFD0E2" />
+        <Path d="M28 50h40v16a20 20 0 0 1-20 20 20 20 0 0 1-20-20z" fill="#C42F7A" />
         <Circle cx="40" cy="44" r="4.2" fill="#FFFFFF" />
         <Circle cx="56" cy="44" r="4.2" fill="#FFFFFF" />
-        <Circle cx="41" cy="45" r="2" fill="#1E1B4B" />
-        <Circle cx="57" cy="45" r="2" fill="#1E1B4B" />
-        <Path d="M43 56c2.5 3 7.5 3 10 0" stroke="#1E1B4B" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <Circle cx="41" cy="45" r="2" fill="#3B1F3A" />
+        <Circle cx="57" cy="45" r="2" fill="#3B1F3A" />
+        <Path d="M43 56c2.5 3 7.5 3 10 0" stroke="#3B1F3A" strokeWidth="2" fill="none" strokeLinecap="round" />
         <Circle cx="35" cy="54" r="3" fill="#FB7185" opacity="0.5" />
         <Circle cx="61" cy="54" r="3" fill="#FB7185" opacity="0.5" />
       </G>
@@ -69,8 +69,8 @@ export function DoctorChar({ size = 80 }: { size?: number }) {
     <Svg viewBox="0 0 96 96" width={size} height={size} {...HIDDEN}>
       <Circle cx="48" cy="48" r="46" fill="#FFE4EF" />
       <Path d="M14 92c3-18 16-26 34-26s31 8 34 26z" fill="#FFFFFF" stroke="#E9C5D6" />
-      <Path d="M34 72c0 10 6 12 10 12" stroke="#9D1450" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <Circle cx="46" cy="84" r="3.4" fill="#9D1450" />
+      <Path d="M34 72c0 10 6 12 10 12" stroke="#A12566" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <Circle cx="46" cy="84" r="3.4" fill="#A12566" />
       <Circle cx="48" cy="17" r="8" fill="#3B2418" />
       <Ellipse cx="48" cy="42" rx="19" ry="21" fill="#F5D0B0" />
       <Path d="M28 38c0-13 8-19 20-19s20 6 20 19c-6-7-13-10-20-10s-14 3-20 10z" fill="#3B2418" />
@@ -84,9 +84,9 @@ export function DoctorChar({ size = 80 }: { size?: number }) {
 export function Gift({ size = 100 }: { size?: number }) {
   return (
     <Svg viewBox="0 0 96 96" width={size} height={size} {...HIDDEN}>
-      <Rect x="16" y="40" width="64" height="44" rx="8" fill="#6366F1" />
+      <Rect x="16" y="40" width="64" height="44" rx="8" fill="#C42F7A" />
       <Rect x="44" y="40" width="8" height="44" fill="#FBBF24" />
-      <Rect x="12" y="28" width="72" height="16" rx="6" fill="#818CF8" />
+      <Rect x="12" y="28" width="72" height="16" rx="6" fill="#E04B8F" />
       <Rect x="44" y="28" width="8" height="16" fill="#FBBF24" />
       <Circle cx="38" cy="62" r="3" fill="#FFFFFF" />
       <Circle cx="58" cy="62" r="3" fill="#FFFFFF" />

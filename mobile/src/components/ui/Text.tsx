@@ -6,8 +6,8 @@ import { useTheme } from "@/hooks/use-theme";
 export type TextVariant = "heading" | "title" | "body" | "bodyMedium" | "small" | "caption" | "label";
 
 const VARIANTS: Record<TextVariant, { fontFamily: string; fontSize: number; lineHeight: number }> = {
-  heading: { fontFamily: Fonts.semibold, fontSize: FontSize.heading, lineHeight: 34 },
-  title: { fontFamily: Fonts.semibold, fontSize: FontSize.title, lineHeight: 26 },
+  heading: { fontFamily: Fonts.heading, fontSize: FontSize.heading, lineHeight: 34 },
+  title: { fontFamily: Fonts.heading, fontSize: FontSize.title, lineHeight: 26 },
   body: { fontFamily: Fonts.regular, fontSize: FontSize.body, lineHeight: 24 },
   bodyMedium: { fontFamily: Fonts.medium, fontSize: FontSize.body, lineHeight: 24 },
   small: { fontFamily: Fonts.regular, fontSize: FontSize.small, lineHeight: 20 },

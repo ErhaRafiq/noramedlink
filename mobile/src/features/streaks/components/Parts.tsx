@@ -212,7 +212,7 @@ export function Leaderboard({
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: "#ECEEF5", padding: 16, gap: 8 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: "#F3DDE6", padding: 16, gap: 8 },
   score: { borderWidth: 0, gap: 2 },
   scoreTitle: { color: "#FFFFFF", fontFamily: StreakFonts.semibold, fontSize: 14, opacity: 0.9 },
   big: { color: "#FFFFFF", fontFamily: StreakFonts.extra, fontSize: 38, lineHeight: 44 },
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#ECEEF5",
+    borderColor: "#F3DDE6",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#FFFFFF",
