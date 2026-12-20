@@ -14,7 +14,9 @@ from database import get_db
 from dependencies import require_patient
 from models import Medication, MedicineReminder, Notification, ReminderLog, User
 from routers.medications import medication_to_out
-from schemas import MedicineReminderCreate, MedicineReminderOut
+from schemas import MedicineReminderCreate, MedicineReminderOut, MedicineStreakOut
+from services import clock
+from services.medicine_streak import streaks
 
 router = APIRouter(prefix="/patient/medicine-reminders", tags=["medicine-reminders"])
 
@@ -144,6 +146,28 @@ def todays_medicine_reminders(current_user: User = Depends(require_patient), db:
         for reminder in reminders:
             db.refresh(reminder)
     return [reminder_to_out(r) for r in reminders]
+
+
+@router.get("/streak", response_model=MedicineStreakOut)
+def medicine_streak(current_user: User = Depends(require_patient), db: Session = Depends(get_db)):
+    """Read-only: days in a row with every scheduled dose taken, from the last 400 days of reminders."""
+    since = datetime.now(UTC) - timedelta(days=400)
+    rows = (
+        db.query(
+            MedicineReminder.reminder_time,
+            MedicineReminder.status,
+            MedicineReminder.taken_at,
+            MedicineReminder.skipped_at,
+        )
+        .filter(MedicineReminder.patient_id == current_user.id, MedicineReminder.reminder_time >= since)
+        .all()
+    )
+    now = datetime.now(UTC)
+    doses = [
+        (clock.local_date(time), display_status(time, taken_at, skipped_at, now))
+        for time, _stored, taken_at, skipped_at in rows
+    ]
+    return streaks(doses, clock.today())
 
 
 def _record(db: Session, reminder: MedicineReminder, user: User, new_status: str) -> MedicineReminderOut:

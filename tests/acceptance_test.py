@@ -139,6 +139,7 @@ FASTAPI_PATIENT_ROUTES = [
     ("POST", "/api/backend/patient/medications"),
     ("POST", "/api/backend/patient/medicine-reminders"),
     ("GET", "/api/backend/patient/medicine-reminders/today"),
+    ("GET", "/api/backend/patient/medicine-reminders/streak"),
     ("PATCH", "/api/backend/patient/medicine-reminders/1/mark-taken"),
     ("PATCH", "/api/backend/patient/medicine-reminders/1/skip"),
     ("POST", "/api/backend/appointments"),
@@ -627,6 +628,10 @@ def run_tests() -> None:
     response = call("PATCH", f"/api/backend/patient/medicine-reminders/{dose.get('id')}/mark-taken", tok_a)
     taken = response.json() if response.status_code == 200 else {}
     check("A marks the dose taken -> TAKEN with a time", taken.get("status") == "TAKEN" and bool(taken.get("taken_at")), f"got {taken}")
+    streak_a = call("GET", "/api/backend/patient/medicine-reminders/streak", tok_a).json()
+    check("A's streak counts today's taken dose", (streak_a.get("today_taken"), streak_a.get("today_total"), streak_a.get("current_streak")) == (1, 1, 1), f"got {streak_a}")
+    streak_b = call("GET", "/api/backend/patient/medicine-reminders/streak", tok_b).json()
+    check("B's streak is empty (nothing of A's is counted)", (streak_b.get("today_total"), streak_b.get("current_streak"), streak_b.get("best_streak")) == (0, 0, 0), f"got {streak_b}")
     check("reminder log has the scheduled and taken entries",
           scalar("select count(*) from reminder_logs where reminder_id = :id", id=dose.get("id", 0)) == 2)
     response = call("PATCH", f"/api/backend/patient/medicine-reminders/{dose.get('id')}/skip", tok_a)

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible, JetBrains_Mono, Lora, Nunito, Poppins } from "next/font/google";
 import "./globals.css";
+import "@/styles/fun.css";
+import { TapFx } from "@/components/fun/TapFx";
 import { SessionWatcher } from "@/components/auth/SessionWatcher";
 import { APPLY_FONT_SCRIPT, APPLY_TEXT_SIZE_SCRIPT } from "@/lib/display-prefs";
 import { NotificationsProvider } from "@/components/notifications/NotificationsProvider";
@@ -40,6 +42,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <NotificationsProvider>{children}</NotificationsProvider>
         <SessionWatcher />
+        <TapFx />
       </body>
     </html>
   );

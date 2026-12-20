@@ -54,7 +54,7 @@ export function DoctorsView() {
   }
 
   return (
-    <PageContainer>
+    <PageContainer neon="violet">
       <PageHeader
         eyebrow="Appointments"
         title="Find a doctor"

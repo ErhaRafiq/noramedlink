@@ -60,7 +60,7 @@ export function PatientReportDetail({ reportId }: { reportId: number }) {
   const { report } = detail;
 
   return (
-    <PageContainer>
+    <PageContainer calm>
       <BackLink />
       <div className="mt-5">
         {detail.status === "loading" ? (

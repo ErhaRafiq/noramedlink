@@ -274,7 +274,7 @@ export function PatientWorkspace({
                 reminders={reminders}
                 permission={notifications.permission}
                 onEnablePopups={() => void notifications.request()}
-                onMark={(id, action) => void markReminder(id, action)}
+                onMark={(id, action) => markReminder(id, action)}
                 onSeeAll={() => navigate("reminders")}
               />
               <PrescriptionsCard prescriptions={data.prescriptions} onRetry={() => void refresh()} />

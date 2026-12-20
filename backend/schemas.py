@@ -1836,3 +1836,11 @@ class ClinicLocationOut(BaseModel):
     city: str | None
     latitude: float | None
     longitude: float | None
+
+
+class MedicineStreakOut(BaseModel):
+    current_streak: int
+    best_streak: int
+    today_taken: int
+    today_total: int
+    milestones_reached: list[int]

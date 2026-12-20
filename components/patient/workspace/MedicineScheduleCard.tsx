@@ -1,14 +1,11 @@
 "use client";
 
-import { ArrowRight, BellOff, BellRing, Check, Minus } from "lucide-react";
+import { ArrowRight, BellOff, BellRing } from "lucide-react";
 
-import { cn } from "@/lib/cn";
 import type { MedicineReminder } from "@/lib/types";
 import type { NotificationPermissionState } from "@/hooks/use-browser-notifications";
-import { formatTime, getReminderDisplay } from "./helpers";
+import { TodayTimeline } from "../medicines/TodayTimeline";
 import { DashCard } from "./ui";
-
-const SCHEDULE_PREVIEW = 6;
 
 export function MedicineScheduleCard({
   reminders,
@@ -20,7 +17,7 @@ export function MedicineScheduleCard({
   reminders: MedicineReminder[];
   permission: NotificationPermissionState;
   onEnablePopups: () => void;
-  onMark: (reminderId: number, action: "taken" | "skip") => void;
+  onMark: (reminderId: number, action: "taken" | "skip") => Promise<void> | void;
   onSeeAll: () => void;
 }) {
   return (
@@ -35,44 +32,8 @@ export function MedicineScheduleCard({
             See all <ArrowRight className="h-3 w-3" />
           </button>
         </div>
-        <div className="mt-4 space-y-2.5">
-          {reminders.length === 0 ? (
-            <p className="p-3 text-sm text-slate-500">No medicine reminders scheduled for today.</p>
-          ) : (
-            reminders.slice(0, SCHEDULE_PREVIEW).map((r) => {
-              const display = getReminderDisplay(r);
-              const name = r.medication?.medicine_name ?? "Medication";
-              return (
-                <div key={r.id} className="flex items-center gap-4 p-3 rounded-control bg-white border border-line hover:border-line-strong transition">
-                  <p className="text-sm font-semibold text-slate-600 w-14 flex-shrink-0 text-center">{formatTime(r.reminder_time)}</p>
-                  <div className="h-7 w-px bg-slate-200 flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-ink truncate">{name}</p>
-                    <p className="text-sm text-ink-muted">{r.frequency}</p>
-                  </div>
-                  <span className={cn("text-xs font-semibold px-3 py-1 rounded-full flex-shrink-0", display.tone)}>{display.label}</span>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onMark(r.id, "taken")}
-                      aria-label={`Mark ${name} as taken`}
-                      className="h-11 w-11 rounded-control bg-white border border-line flex items-center justify-center text-emerald-600 hover:bg-emerald-50 hover:border-emerald-200 transition"
-                    >
-                      <Check className="h-5 w-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onMark(r.id, "skip")}
-                      aria-label={`Skip ${name}`}
-                      className="h-11 w-11 rounded-control bg-white border border-line flex items-center justify-center text-slate-500 hover:bg-slate-50 transition"
-                    >
-                      <Minus className="h-5 w-5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
+        <div className="mt-4">
+          <TodayTimeline reminders={reminders} onMark={onMark} onAddReminder={onSeeAll} />
         </div>
         <button
           type="button"

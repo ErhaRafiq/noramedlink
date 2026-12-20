@@ -416,6 +416,14 @@ export type MedicineReminder = {
   medication?: MedicationSchedule;
 };
 
+export type MedicineStreak = {
+  current_streak: number;
+  best_streak: number;
+  today_taken: number;
+  today_total: number;
+  milestones_reached: number[];
+};
+
 export type AppointmentDoctor = {
   id: number;
   doctor_id: number | null;

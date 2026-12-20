@@ -15,6 +15,7 @@ import type {
   ClinicLocation,
   ClinicLocationInput,
   Place,
+  MedicineStreak,
   HelpChatAnswer,
   HelpChatTurn,
   DailyVital,
@@ -719,6 +720,9 @@ export const api = {
   },
   remindersToday() {
     return apiRequest<MedicineReminder[]>("/patient/medicine-reminders/today");
+  },
+  medicineStreak(init?: RequestInit) {
+    return apiRequest<MedicineStreak>("/patient/medicine-reminders/streak", init);
   },
   markReminderTaken(reminderId: number) {
     return apiRequest<MedicineReminder>(`/patient/medicine-reminders/${reminderId}/mark-taken`, {

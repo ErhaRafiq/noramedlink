@@ -76,7 +76,7 @@ export function AppFrame({ user, children }: { user: AuthUser; children: ReactNo
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface-page print:min-h-0 print:bg-white">
+    <div data-calm={user.role !== "patient" || undefined} className="flex min-h-screen flex-col bg-surface-page print:min-h-0 print:bg-white">
       <aside className="site-chrome fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-white/85 backdrop-blur-md lg:flex">
         <div className="px-5 py-5">
           <NoraLogo />
