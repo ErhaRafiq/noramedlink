@@ -50,22 +50,22 @@ export const Fonts = {
 
 export const FontSize = { caption: 12, small: 14, body: 16, title: 20, heading: 28 } as const;
 
-/** The visit-streak screens (appointments): one accent per side, on light cards. Plus Jakarta Sans is loaded in the root layout. */
+/** The visit-streak screens (appointments): the site rose accent on both sides, on light cards. */
 export const Streaks = {
-  patient: { accent: "#4F46E5", accent2: "#7C3AED", dark: "#3730A3", tint: "#EEF0FF", border: "#ECEEF5" },
-  doctor: { accent: "#D6246E", accent2: "#F0559B", dark: "#9D1450", tint: "#FFF0F6", border: "#F3E6EC" },
+  patient: { accent: "#C42F7A", accent2: "#E04B8F", dark: "#A12566", tint: "#FFE4EC", border: "#F3DDE6" },
+  doctor: { accent: "#C42F7A", accent2: "#E04B8F", dark: "#A12566", tint: "#FFF0F5", border: "#F3DDE6" },
   flame: "#F97316",
   flameTint: "#FFF4E8",
   success: "#16A34A",
   gold: "#EAB308",
-  ink: "#141530",
-  muted: "#5F6380",
+  ink: "#3B1F3A",
+  muted: "#7D5F79",
 } as const;
 export type StreakSide = "patient" | "doctor";
 
 export const StreakFonts = {
-  medium: "PlusJakartaSans_500Medium",
-  semibold: "PlusJakartaSans_600SemiBold",
-  bold: "PlusJakartaSans_700Bold",
-  extra: "PlusJakartaSans_800ExtraBold",
+  medium: "Nunito_600SemiBold",
+  semibold: "Nunito_700Bold",
+  bold: "Nunito_700Bold",
+  extra: "Poppins_600SemiBold",
 } as const;

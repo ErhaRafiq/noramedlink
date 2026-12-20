@@ -25,7 +25,7 @@ export function awardMessage(kind: "checkIn" | "start" | "complete", who: string
 export function faceFor(id: number) {
   const skins = ["#F5D0B0", "#E8B48A", "#C98D62", "#9B6540", "#6E4529"];
   const hairs = ["#2B1B12", "#4A2C1A", "#8A5A2B", "#1C1C28", "#B8541C"];
-  const bgs = ["#E0E7FF", "#FCE7F3", "#DCFCE7", "#FEF3C7", "#E0F2FE", "#EDE9FE"];
+  const bgs = ["#FFE4EC", "#FCE7F3", "#DCFCE7", "#FEF3C7", "#E0F2FE", "#FFE4EC"];
   const styles = ["short", "long", "bun", "hijab"] as const;
   return {
     bg: bgs[id % bgs.length],

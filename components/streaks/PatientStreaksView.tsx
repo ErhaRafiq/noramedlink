@@ -1,7 +1,6 @@
 "use client";
 
 import { CalendarCheck } from "lucide-react";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 
@@ -19,7 +18,6 @@ import { sounds } from "@/lib/streak-sound";
 import type { ConsultationMode, DaySlots, PatientStreaksReady } from "@/lib/types";
 import "@/styles/streaks.css";
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-jakarta", display: "swap" });
 const LINES = ["Be on time and your streak grows!", "Mornings count double. Early birds win.", "A kept visit is a flame on your week."];
 const num = (n: number) => n.toLocaleString("en-US");
 /** The hour of a slot in clinic time (the server decides 'morning' in the same zone). */
@@ -41,7 +39,7 @@ function Content() {
   const { data, error, loading, reload } = usePatientStreaks();
   return (
     <PageContainer narrow calm>
-      <div className={`sk ${jakarta.variable} mx-auto max-w-md space-y-4`} data-side="patient">
+      <div className={`sk mx-auto max-w-md space-y-4`} data-side="patient">
         {error && !data ? (
           <ErrorState message={error} onRetry={reload} />
         ) : loading || !data ? (

@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 
 const SKINS = ["#f5d0b0", "#e8b48a", "#c98d62", "#9b6540", "#6e4529"];
 const HAIRS = ["#2b1b12", "#4a2c1a", "#8a5a2b", "#1c1c28", "#b8541c"];
-const BGS = ["#e0e7ff", "#fce7f3", "#dcfce7", "#fef3c7", "#e0f2fe", "#ede9fe"];
+const BGS = ["#ffe4ec", "#fce7f3", "#dcfce7", "#fef3c7", "#e0f2fe", "#ffe4ec"];
 type Style = "short" | "long" | "bun" | "hijab";
 const STYLES: Style[] = ["short", "long", "bun", "hijab"];
 
@@ -19,7 +19,7 @@ export function faceFor(id: number): { bg: string; skin: string; hair: string; s
 
 export function Face({
   size = 40,
-  bg = "#e0e7ff",
+  bg = "#ffe4ec",
   skin = "#f5d0b0",
   hair = "#2b1b12",
   style = "short",
@@ -78,24 +78,24 @@ export function PillBuddy({ size = 84, lines, className }: { size?: number; line
       <button type="button" className="sk-tap" onClick={tap} aria-label="Pill buddy: tap for a tip">
         <svg key={spin} viewBox="0 0 96 96" width={size} height={size} aria-hidden focusable="false" className={spin ? "sk-spin-once" : "sk-float"}>
           <g transform="rotate(-18 48 52)">
-            <rect x="28" y="12" width="40" height="74" rx="20" fill="#c7d2fe" />
-            <path d="M28 50h40v16a20 20 0 0 1-20 20 20 20 0 0 1-20-20z" fill="#4f46e5" />
+            <rect x="28" y="12" width="40" height="74" rx="20" fill="#ffd0e2" />
+            <path d="M28 50h40v16a20 20 0 0 1-20 20 20 20 0 0 1-20-20z" fill="#c42f7a" />
             <g className="sk-blink">
               <circle cx="40" cy="44" r="4.2" fill="#fff" />
               <circle cx="56" cy="44" r="4.2" fill="#fff" />
-              <circle cx="41" cy="45" r="2" fill="#1e1b4b" />
-              <circle cx="57" cy="45" r="2" fill="#1e1b4b" />
+              <circle cx="41" cy="45" r="2" fill="#3b1f3a" />
+              <circle cx="57" cy="45" r="2" fill="#3b1f3a" />
             </g>
-            <path d="M43 56c2.5 3 7.5 3 10 0" stroke="#1e1b4b" strokeWidth="2" fill="none" strokeLinecap="round" />
+            <path d="M43 56c2.5 3 7.5 3 10 0" stroke="#3b1f3a" strokeWidth="2" fill="none" strokeLinecap="round" />
             <circle cx="35" cy="54" r="3" fill="#fb7185" opacity="0.5" />
             <circle cx="61" cy="54" r="3" fill="#fb7185" opacity="0.5" />
           </g>
-          <circle cx="22" cy="58" r="5" fill="#c7d2fe" />
-          <g className="sk-wave"><circle cx="76" cy="52" r="5" fill="#c7d2fe" /></g>
+          <circle cx="22" cy="58" r="5" fill="#ffd0e2" />
+          <g className="sk-wave"><circle cx="76" cy="52" r="5" fill="#ffd0e2" /></g>
         </svg>
       </button>
       {say ? (
-        <span role="status" className="absolute right-0 top-full z-10 mt-1 w-44 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-[#3730a3] shadow-lg">
+        <span role="status" className="absolute right-0 top-full z-10 mt-1 w-44 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-[#a12566] shadow-lg">
           {say}
         </span>
       ) : null}
@@ -112,8 +112,8 @@ export function DoctorChar({ size = 92, className }: { size?: number; className?
         <circle cx="48" cy="48" r="46" fill="#ffe4ef" />
         <path d="M14 92c3-18 16-26 34-26s31 8 34 26z" fill="#fff" stroke="#e9c5d6" />
         <path d="M40 66l8 14 8-14" fill="#ffd0e2" />
-        <path d="M34 72c0 10 6 12 10 12" stroke="#9d1450" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-        <circle cx="46" cy="84" r="3.4" fill="#9d1450" />
+        <path d="M34 72c0 10 6 12 10 12" stroke="#a12566" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+        <circle cx="46" cy="84" r="3.4" fill="#a12566" />
         <circle cx="48" cy="17" r="8" fill="#3b2418" />
         <ellipse cx="48" cy="42" rx="19" ry="21" fill="#f5d0b0" />
         <path d="M28 38c0-13 8-19 20-19s20 6 20 19c-6-7-13-10-20-10s-14 3-20 10z" fill="#3b2418" />
@@ -146,10 +146,10 @@ export function Flame({ size = 22 }: { size?: number }) {
 export function GiftBox({ size = 110, open = false }: { size?: number; open?: boolean }) {
   return (
     <svg viewBox="0 0 96 96" width={size} height={size} aria-hidden focusable="false" className={cn(open ? "sk-lid-off" : "sk-wiggle")}>
-      <rect x="16" y="40" width="64" height="44" rx="8" fill="#6366f1" />
+      <rect x="16" y="40" width="64" height="44" rx="8" fill="#c42f7a" />
       <rect x="44" y="40" width="8" height="44" fill="#fbbf24" />
       <g className="sk-lid">
-        <rect x="12" y="28" width="72" height="16" rx="6" fill="#818cf8" />
+        <rect x="12" y="28" width="72" height="16" rx="6" fill="#e04b8f" />
         <rect x="44" y="28" width="8" height="16" fill="#fbbf24" />
         <path d="M48 28c-8-12-20-8-14-2 4 4 14 2 14 2zm0 0c8-12 20-8 14-2-4 4-14 2-14 2z" fill="#fbbf24" />
       </g>

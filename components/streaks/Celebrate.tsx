@@ -11,7 +11,7 @@ type Side = "patient" | "doctor";
 export type Celebration = { award: Award; message: string; side: Side; levelName?: string };
 type Step = { kind: "toast"; c: Celebration } | { kind: "reward"; c: Celebration } | { kind: "level"; c: Celebration };
 
-const COLORS = { patient: ["#4f46e5", "#7c3aed", "#f97316", "#eab308", "#16a34a"], doctor: ["#d6246e", "#f0559b", "#f97316", "#eab308", "#16a34a"] };
+const COLORS = { patient: ["#c42f7a", "#e04b8f", "#f97316", "#eab308", "#16a34a"], doctor: ["#c42f7a", "#e04b8f", "#f97316", "#eab308", "#16a34a"] };
 const PIECES = Array.from({ length: 48 }, (_, i) => i);
 
 function Confetti({ side }: { side: Side }) {
