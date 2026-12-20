@@ -33,7 +33,8 @@ export function useCareSummary() {
   const api = useApi();
   return useQuery({
     queryKey: ["care-summary"] as const,
-    queryFn: ({ signal }) => api.get<{ new_diagnoses: number; tests_to_do: number }>("/patient/care-summary", { signal }),
+    queryFn: ({ signal }) =>
+      api.get<{ new_diagnoses: number; tests_to_do: number }>("/patient/care-summary", { signal }),
     staleTime: 30_000,
   });
 }

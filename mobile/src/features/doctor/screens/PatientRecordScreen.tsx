@@ -98,8 +98,18 @@ export function PatientRecordScreen() {
         <Button title="End access" variant="ghost" fullWidth={false} onPress={confirmEnd} loading={end.isPending} />
       </View>
       <View style={styles.row}>
-        <Button title="Diagnoses" variant="secondary" fullWidth={false} onPress={() => router.push(`/patients/${patientId}/diagnoses`)} />
-        <Button title="Suggest tests" variant="secondary" fullWidth={false} onPress={() => router.push(`/patients/${patientId}/tests`)} />
+        <Button
+          title="Diagnoses"
+          variant="secondary"
+          fullWidth={false}
+          onPress={() => router.push(`/patients/${patientId}/diagnoses`)}
+        />
+        <Button
+          title="Suggest tests"
+          variant="secondary"
+          fullWidth={false}
+          onPress={() => router.push(`/patients/${patientId}/tests`)}
+        />
       </View>
       {end.isError ? <Alert tone="error">{errorText(end.error, "Access could not be ended. Try again.")}</Alert> : null}
 

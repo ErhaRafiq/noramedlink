@@ -10,10 +10,22 @@ import { useTheme } from "@/hooks/use-theme";
 import { errorText } from "@/lib/errors-text";
 import { useApi } from "@/session/session";
 
-type Turn = { role: "user" | "assistant"; text: string; emergency?: boolean; links?: { label: string; href: string }[] };
-type Reply = { answer: string; source: string; emergency: boolean; suggestions: { label: string; href: string }[]; disclaimer: string };
+type Turn = {
+  role: "user" | "assistant";
+  text: string;
+  emergency?: boolean;
+  links?: { label: string; href: string }[];
+};
+type Reply = {
+  answer: string;
+  source: string;
+  emergency: boolean;
+  suggestions: { label: string; href: string }[];
+  disclaimer: string;
+};
 
-const START = "Hi, I can help with how to use Nora MedLink and general health information. I never see your records and can't give a diagnosis or a dose.";
+const START =
+  "Hi, I can help with how to use Nora MedLink and general health information. I never see your records and can't give a diagnosis or a dose.";
 
 /** A floating help button and a chat sheet. The chat is given only what the patient types; it never reads a record. */
 export function HelpChat() {
@@ -39,7 +51,10 @@ export function HelpChat() {
     try {
       const reply = await api.post<Reply>("/patient/help-chat", { message, history });
       setNote(reply.disclaimer);
-      setTurns((t) => [...t, { role: "assistant", text: reply.answer, emergency: reply.emergency, links: reply.suggestions }]);
+      setTurns((t) => [
+        ...t,
+        { role: "assistant", text: reply.answer, emergency: reply.emergency, links: reply.suggestions },
+      ]);
     } catch (error) {
       setProblem(errorText(error, "The help chat could not answer. Try again in a moment."));
     } finally {
@@ -86,14 +101,35 @@ export function HelpChat() {
                 >
                   <Text style={{ color: item.role === "user" ? colors.onPrimary : colors.text }}>{item.text}</Text>
                   {item.links?.map((l) => (
-                    <Button key={l.href} title={l.label} variant="secondary" fullWidth={false} onPress={() => { setOpen(false); router.push(l.href as never); }} />
+                    <Button
+                      key={l.href}
+                      title={l.label}
+                      variant="secondary"
+                      fullWidth={false}
+                      onPress={() => {
+                        setOpen(false);
+                        router.push(l.href as never);
+                      }}
+                    />
                   ))}
                 </View>
               )}
             />
-            {busy ? <Text variant="small" tone="textMuted" style={styles.pad}>Thinking...</Text> : null}
-            {problem ? <View style={styles.pad}><Alert tone="error">{problem}</Alert></View> : null}
-            {note ? <Text variant="caption" tone="textMuted" style={styles.pad}>{note}</Text> : null}
+            {busy ? (
+              <Text variant="small" tone="textMuted" style={styles.pad}>
+                Thinking...
+              </Text>
+            ) : null}
+            {problem ? (
+              <View style={styles.pad}>
+                <Alert tone="error">{problem}</Alert>
+              </View>
+            ) : null}
+            {note ? (
+              <Text variant="caption" tone="textMuted" style={styles.pad}>
+                {note}
+              </Text>
+            ) : null}
             <View style={[styles.inputRow, { borderTopColor: colors.border }]}>
               <TextInput
                 accessibilityLabel="Your question"
@@ -103,7 +139,10 @@ export function HelpChat() {
                 placeholderTextColor={colors.textMuted}
                 maxLength={1000}
                 multiline
-                style={[styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
+                style={[
+                  styles.input,
+                  { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+                ]}
               />
               <Button title="Send" fullWidth={false} loading={busy} disabled={text.trim().length < 2} onPress={send} />
             </View>
@@ -115,15 +154,40 @@ export function HelpChat() {
 }
 
 const styles = StyleSheet.create({
-  fab: { position: "absolute", right: Spacing.lg, bottom: 76, width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", elevation: 4 },
+  fab: {
+    position: "absolute",
+    right: Spacing.lg,
+    bottom: 76,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 4,
+  },
   sheet: { flex: 1 },
   fill: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: Spacing.lg },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: Spacing.lg,
+  },
   messages: { padding: Spacing.lg, gap: Spacing.md },
   bubble: { maxWidth: "88%", padding: Spacing.md, borderRadius: Radius.card, borderWidth: 1, gap: Spacing.sm },
   mine: { alignSelf: "flex-end" },
   theirs: { alignSelf: "flex-start" },
   pad: { paddingHorizontal: Spacing.lg },
   inputRow: { flexDirection: "row", gap: Spacing.sm, padding: Spacing.md, borderTopWidth: 1, alignItems: "flex-end" },
-  input: { flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 1, borderRadius: Radius.control, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, fontFamily: "Nunito_400Regular", fontSize: 16 },
+  input: {
+    flex: 1,
+    minHeight: 48,
+    maxHeight: 120,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    fontFamily: "Nunito_400Regular",
+    fontSize: 16,
+  },
 });

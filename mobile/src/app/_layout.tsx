@@ -64,14 +64,14 @@ export default function RootLayout() {
       ) : (
         <QueryClientProvider client={queryClient}>
           <TextScaleProvider>
-          <SessionProvider>
-            <View style={{ flex: 1, backgroundColor: palette.background }}>
-              <OfflineBanner />
-              <ErrorBoundary>
-                <Gate />
-              </ErrorBoundary>
-            </View>
-          </SessionProvider>
+            <SessionProvider>
+              <View style={{ flex: 1, backgroundColor: palette.background }}>
+                <OfflineBanner />
+                <ErrorBoundary>
+                  <Gate />
+                </ErrorBoundary>
+              </View>
+            </SessionProvider>
           </TextScaleProvider>
         </QueryClientProvider>
       )}

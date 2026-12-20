@@ -22,7 +22,11 @@ export function TodayScreen() {
 
   return (
     <Screen sensitive refresh={pull}>
-      <ScreenHeader title={data ? `Welcome, ${data.doctor.name}` : "Today"} subtitle="Your clinic today." trailing={<BellIcon />} />
+      <ScreenHeader
+        title={data ? `Welcome, ${data.doctor.name}` : "Today"}
+        subtitle="Your clinic today."
+        trailing={<BellIcon />}
+      />
       <EmailVerifyNotice />
       <DoctorReviewNotice />
       <DoctorClinicPanel />
