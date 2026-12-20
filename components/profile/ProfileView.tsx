@@ -12,6 +12,7 @@ import { dashboardPathForRole } from "@/lib/auth";
 import { EmailVerifyBanner } from "@/components/auth/EmailVerifyBanner";
 import { AccountForm } from "./AccountForm";
 import { Activity } from "./Activity";
+import { AvatarCard } from "./AvatarCard";
 import { AvailabilityEditor } from "./AvailabilityEditor";
 import { CloseAccountCard } from "./CloseAccountCard";
 import { DoctorForm } from "./DoctorForm";
@@ -52,6 +53,7 @@ function ProfileContent({ role }: { role: "patient" | "doctor" | "admin" }) {
         <div className="space-y-6">
           <EmailVerifyBanner verified={profile.account.email_verified} />
           <Activity profile={profile} />
+          <AvatarCard name={profile.account.full_name} />
           <AccountForm key={`a-${profile.account.full_name}-${profile.account.phone}`} account={profile.account} saving={saving === "account"} onSave={saveAccount} />
           {profile.patient ? <PatientForm patient={profile.patient} saving={saving === "patient"} onSave={savePatient} /> : null}
           {profile.doctor ? <DoctorForm doctor={profile.doctor} saving={saving === "doctor"} onSave={saveDoctor} /> : null}

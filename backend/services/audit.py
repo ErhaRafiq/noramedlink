@@ -62,6 +62,8 @@ ACTIONS = {
     "account.deactivate": "deactivated their account",
     "account.reactivate": "signed in again and reactivated their account",
     "account.delete": "deleted their account",
+    "account.avatar_change": "changed their profile picture",
+    "account.avatar_remove": "removed their profile picture",
     "admin.doctor_approve": "approved a doctor",
     "admin.doctor_reject": "rejected a doctor",
     "admin.pmdc_check": "checked a doctor on the PMDC register",

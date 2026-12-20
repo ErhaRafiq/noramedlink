@@ -11,7 +11,7 @@ export const TEXT_SIZES = [
   { id: "larger", label: "Largest text", short: "A", size: "125%" },
 ] as const;
 
-export const TEXT_SIZE_KEY = "nora-text-size";
+import { TEXT_SIZE_KEY } from "@/lib/display-prefs";
 
 function readStored(): string {
   try {
@@ -20,9 +20,6 @@ function readStored(): string {
     return "100%"; // storage blocked: the control still works for this visit
   }
 }
-
-/** Applies the saved size before the first paint (see app/layout.tsx), so the page does not jump. */
-export const APPLY_TEXT_SIZE_SCRIPT = `try{var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="112.5%"||s==="125%")document.documentElement.style.fontSize=s}catch(e){}`;
 
 /** Sets the root font size and remembers it on this device. */
 function applyTextSize(size: string) {

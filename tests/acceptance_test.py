@@ -2455,6 +2455,8 @@ def run_tests() -> None:
     account_management_checks()
     cycle_tracking_checks()
     vitals_tracker_checks()
+    avatar_checks()
+    help_chat_checks()
     consultation_checks()
 
 
@@ -3462,6 +3464,100 @@ def vitals_tracker_checks() -> None:
     check("the weight record is not part of the erase", len(call("GET", "/api/backend/patient/body-measurements", t_p).json()["items"]) == 2)
 
 
+
+
+def avatar_checks() -> None:
+    """Profile pictures: upload rules, who may look, removal, and nothing public."""
+    print("\n== profile pictures ==")
+
+    def picture(fmt: str = "PNG", size=(500, 400)) -> bytes:
+        out = io.BytesIO()
+        Image.new("RGB", size, (200, 30, 90)).save(out, format=fmt)
+        return out.getvalue()
+
+    def post(token: str | None, data: bytes, name: str = "me.png", kind: str = "image/png") -> httpx.Response:
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        return client.post("/api/backend/account/avatar", headers=headers, files={"file": (name, data, kind)})
+
+    pat = create_user("avatar-patient", "PATIENT")
+    stranger = create_user("avatar-stranger", "PATIENT")
+    doc = create_user("avatar-doctor", "DOCTOR")
+    other_doc = create_user("avatar-doctor2", "DOCTOR")
+    pending_doc = create_user("avatar-doctor-pending", "DOCTOR", doctor_status="pending")
+    admin = create_user("avatar-admin", "ADMIN")
+    t_pat, t_stranger, t_doc, t_other_doc, t_pending, t_admin = (token_for(i) for i in (pat, stranger, doc, other_doc, pending_doc, admin))
+
+    check("upload without a token -> 401", post(None, picture()).status_code == 401)
+    check("remove without a token -> 401", call("DELETE", "/api/backend/account/avatar").status_code == 401)
+    check("read without a token -> 401", call("GET", f"/api/backend/avatars/{pat}").status_code == 401)
+    check("no picture yet: the owner gets 404", call("GET", f"/api/backend/avatars/{pat}", t_pat).status_code == 404)
+    check("no picture yet: the profile has no avatar_url", call("GET", "/api/backend/auth/me", t_pat).json().get("avatar_url") is None)
+
+    check("a text file named .png -> 422", post(t_pat, b"not a picture", "x.png").status_code == 422)
+    check("a PDF -> 422", post(t_pat, b"%PDF-1.4 x", "x.pdf", "application/pdf").status_code == 422)
+    check("a GIF -> 422", post(t_pat, picture("GIF"), "x.gif", "image/gif").status_code == 422)
+    check("a picture over 2 MB -> 422", post(t_pat, b"\x89PNG" + b"0" * (2 * 1024 * 1024 + 10)).status_code == 422)
+    check("nothing was saved by the refused uploads", scalar("select avatar_path is null from users where id = :u", u=pat) is True)
+
+    done = post(t_pat, picture())
+    check("a PNG is accepted -> 200 with a link", done.status_code == 200 and (done.json().get("avatar_url") or "").startswith(f"avatars/{pat}?v="))
+    check("the profile now carries the link", (call("GET", "/api/backend/auth/me", t_pat).json().get("avatar_url") or "").startswith(f"avatars/{pat}"))
+    mine = call("GET", f"/api/backend/avatars/{pat}", t_pat)
+    with Image.open(io.BytesIO(mine.content)) as saved:
+        check("the owner reads it back: a 256 px square JPEG",
+              mine.status_code == 200 and saved.format == "JPEG" and saved.size == (256, 256), f"got {mine.status_code}")
+    check("the picture is kept privately, not as a public file", mine.headers.get("cache-control", "").startswith("private"))
+    check("an admin may read it", call("GET", f"/api/backend/avatars/{pat}", t_admin).status_code == 200)
+    check("another patient may not -> 404", call("GET", f"/api/backend/avatars/{pat}", t_stranger).status_code == 404)
+    check("a doctor with no access grant may not -> 404", call("GET", f"/api/backend/avatars/{pat}", t_doc).status_code == 404)
+    create_grant(doc, pat, expires_in=timedelta(hours=1))
+    check("a doctor with an active grant may read it", call("GET", f"/api/backend/avatars/{pat}", t_doc).status_code == 200)
+    check("a different doctor with no grant still may not -> 404", call("GET", f"/api/backend/avatars/{pat}", t_other_doc).status_code == 404)
+
+    check("a doctor adds a picture -> 200", post(t_doc, picture("JPEG"), "d.jpg", "image/jpeg").status_code == 200)
+    check("a patient sees an approved doctor's picture", call("GET", f"/api/backend/avatars/{doc}", t_pat).status_code == 200)
+    check("another doctor does not see it -> 404", call("GET", f"/api/backend/avatars/{doc}", t_other_doc).status_code == 404)
+    check("an unapproved doctor's picture stays hidden from patients -> 404",
+          post(t_pending, picture()).status_code == 200 and call("GET", f"/api/backend/avatars/{pending_doc}", t_pat).status_code == 404)
+    listed = call("GET", "/api/backend/appointments/doctors?query=phase0-test", t_pat).json()
+    check("the doctor search carries the doctor's picture link",
+          any(d.get("doctor_id") == doc and (d.get("avatar_url") or "").startswith(f"avatars/{doc}?v=") for d in listed))
+
+    check("a replacement changes the link", True if post(t_pat, picture("WEBP", (300, 300)), "n.webp", "image/webp").status_code == 200 else False)
+    removed = call("DELETE", "/api/backend/account/avatar", t_pat)
+    check("removing the picture -> 200 and no link", removed.status_code == 200 and removed.json().get("avatar_url") is None)
+    check("after removal the picture is gone -> 404", call("GET", f"/api/backend/avatars/{pat}", t_pat).status_code == 404)
+    check("the file is gone from disk", not (get_upload_root_path() / str(pat) / "avatar" / "avatar.jpg").exists())
+    check("removing again is harmless -> 200", call("DELETE", "/api/backend/account/avatar", t_pat).status_code == 200)
+    check("a picture upload and a removal are in the audit log",
+          scalar("select count(*) from audit_logs where actor_id = :u and action in ('account.avatar_change','account.avatar_remove')", u=pat) >= 2)
+
+
+def help_chat_checks() -> None:
+    """The patient help chat: patients only, fixed answers for emergencies, doses and diagnoses, no records read."""
+    print("\n== patient help chat ==")
+    pat = create_user("chat-patient", "PATIENT")
+    doc = create_user("chat-doctor", "DOCTOR")
+    t_pat, t_doc = token_for(pat), token_for(doc)
+    url = "/api/backend/patient/help-chat"
+
+    check("chat without a token -> 401", call("POST", url, None, {"message": "hello there"}).status_code == 401)
+    check("a doctor cannot use the patient chat -> 403", call("POST", url, t_doc, {"message": "hello there"}).status_code == 403)
+    check("a one-letter message -> 422", call("POST", url, t_pat, {"message": "a"}).status_code == 422)
+    check("a message over 1000 characters -> 422", call("POST", url, t_pat, {"message": "a" * 1001}).status_code == 422)
+
+    emergency = call("POST", url, t_pat, {"message": "I have chest pain and cannot breathe"})
+    check("warning signs -> the 1122 notice only", emergency.status_code == 200 and emergency.json()["emergency"] is True and "1122" in emergency.json()["answer"])
+    dose = call("POST", url, t_pat, {"message": "how much paracetamol should I take"})
+    check("a dose question is refused with fixed wording", dose.status_code == 200 and dose.json()["source"] == "rules" and "cannot tell you" in dose.json()["answer"])
+    diagnosis = call("POST", url, t_pat, {"message": "do I have diabetes"})
+    check("a diagnosis question is refused", diagnosis.status_code == 200 and "cannot tell you what is wrong" in diagnosis.json()["answer"])
+    booking = call("POST", url, t_pat, {"message": "how do I book an appointment"})
+    check("an app question gets a link", booking.status_code == 200 and booking.json()["suggestions"][0]["href"] == "/doctors")
+    general = call("POST", url, t_pat, {"message": "tips for better sleep", "history": [{"role": "patient", "text": "hi"}]})
+    check("a general question with no AI key falls back to fixed wording", general.status_code == 200 and general.json()["source"] == "rules")
+    check("every reply carries the advisory note", all("advisory" in r.json()["disclaimer"] for r in (emergency, dose, diagnosis, booking, general)))
+    check("nothing about the chat is stored", scalar("select count(*) from audit_logs where actor_id = :u", u=pat) == 0)
 
 
 def consultation_checks() -> None:

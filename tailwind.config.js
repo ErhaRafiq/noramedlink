@@ -49,7 +49,7 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          "var(--font-sans)",
+          "var(--font-body)",
           "ui-sans-serif",
           "system-ui",
           "-apple-system",

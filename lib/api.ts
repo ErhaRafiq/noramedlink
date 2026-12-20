@@ -12,6 +12,8 @@ import type {
   AppointmentDoctor,
   AuthResponse,
   AuthUser,
+  HelpChatAnswer,
+  HelpChatTurn,
   DailyVital,
   DepartmentTile,
   DoctorDashboard,
@@ -418,6 +420,17 @@ export const api = {
     const form = new FormData();
     form.append("file", file);
     return apiRequest<FileText>("/nlp/read-file", { method: "POST", body: form });
+  },
+  helpChat(payload: { message: string; history: HelpChatTurn[] }) {
+    return apiRequest<HelpChatAnswer>("/patient/help-chat", { method: "POST", body: JSON.stringify(payload) });
+  },
+  uploadAvatar(file: File) {
+    const form = new FormData();
+    form.append("file", file);
+    return apiRequest<AuthUser>("/account/avatar", { method: "POST", body: form });
+  },
+  removeAvatar() {
+    return apiRequest<AuthUser>("/account/avatar", { method: "DELETE" });
   },
   checkSymptoms(text: string) {
     return apiRequest<SymptomCheck>("/symptoms/check", { method: "POST", body: JSON.stringify({ text }) });

@@ -28,6 +28,7 @@ from schemas import (
 )
 from services import appointments as booking
 from services import scheduling
+from services.avatars import avatar_url
 from services.dashboard_access import ensure_otp_attempts_allowed, grant_access_by_otp, record_otp_attempt
 from services.profiles import split_list
 
@@ -137,6 +138,7 @@ def doctor_to_out(
         city=profile.city if profile else None,
         languages=split_list(profile.languages) if profile else [],
         consultation_modes=split_list(profile.consultation_modes) if profile else [],
+        avatar_url=avatar_url(doctor),
         pmdc_verified=bool(profile and profile.pmdc_verified),
         pmdc_checked_at=profile.pmdc_checked_at if profile and profile.pmdc_verified else None,
         gender=profile.gender if profile else None,  # type: ignore[arg-type]

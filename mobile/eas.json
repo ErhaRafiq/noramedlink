@@ -12,14 +12,17 @@
       "channel": "preview",
       "env": {
         "APP_VARIANT": "preview",
-        "EXPO_PUBLIC_API_URL": "https://api.77.216.194.65.sslip.io"
+        "EXPO_PUBLIC_API_URL": "https://api.noramedlink.online"
       },
       "android": { "buildType": "apk" }
     },
     "production": {
       "autoIncrement": true,
       "channel": "production",
-      "env": { "APP_VARIANT": "production" }
+      "env": {
+        "APP_VARIANT": "production",
+        "EXPO_PUBLIC_API_URL": "https://api.noramedlink.online"
+      }
     }
   },
   "submit": { "production": {} }

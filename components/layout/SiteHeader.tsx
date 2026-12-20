@@ -1,5 +1,6 @@
 "use client";
 
+import { FontPicker } from "@/components/ui/FontPicker";
 import { TextSizeControl } from "@/components/ui/TextSizeControl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -56,7 +57,7 @@ export function SiteHeader({ links = DEFAULT_LINKS, publicView = false }: { link
     >
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <NoraLogo />
-        <ul className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
+        <ul className="hidden items-center gap-6 whitespace-nowrap text-sm font-medium text-slate-600 lg:flex">
           {links.map((link) => (
             <li key={link.href}>
               <Link href={link.href} className="transition-colors hover:text-ink">
@@ -66,8 +67,9 @@ export function SiteHeader({ links = DEFAULT_LINKS, publicView = false }: { link
           ))}
         </ul>
         {/* Reserve the space until the stored session is known, so the bar does not jump. */}
-        <div className={cn("flex min-w-[150px] items-center justify-end gap-2", !ready && "invisible")}>
+        <div className={cn("flex flex-shrink-0 items-center justify-end gap-2", !ready && "invisible")}>
           <TextSizeControl className="hidden sm:inline-flex" />
+          <FontPicker className="hidden sm:inline-block" />
           {session ? (
             <>
               <ButtonLink href={dashboardPathForRole(session.user.role)} size="sm" icon={<LayoutDashboard className="h-4 w-4" />}>

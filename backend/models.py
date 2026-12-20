@@ -49,6 +49,9 @@ class User(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # A new sign-in email waiting for its confirmation link; the old one stays in use until then.
     pending_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # The profile picture (services/avatars.py): a path under the uploads folder, never served from there directly.
+    avatar_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    avatar_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

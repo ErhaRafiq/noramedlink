@@ -34,6 +34,7 @@ class UserOut(BaseModel):
     is_email_verified: bool
     is_identity_verified: bool
     verification_status: str
+    avatar_url: str | None = None  # relative to the API base; None: no picture (show initials)
 
 
 class SignupRequest(BaseModel):
@@ -327,6 +328,7 @@ class AppointmentDoctorOut(BaseModel):
     city: str | None = None
     languages: list[str] = Field(default_factory=list)
     consultation_modes: list[str] = Field(default_factory=list)  # online, in_clinic, home
+    avatar_url: str | None = None  # the doctor's profile picture, when they added one
     pmdc_verified: bool = False  # the number was found ACTIVE on the PMDC register under this name
     pmdc_checked_at: datetime | None = None
     gender: Literal["male", "female"] | None = None
@@ -1765,3 +1767,35 @@ class CandidateRunOut(BaseModel):
     current: bool
     policy: list[str]
     next_step: str
+
+
+# --- patient help chat (services/help_chat.py) ------------------------------------------------------------
+class HelpChatTurn(BaseModel):
+    role: Literal["patient", "assistant"]
+    text: str = Field(max_length=1500)
+
+
+class HelpChatIn(BaseModel):
+    message: str = Field(min_length=2, max_length=1000)
+    history: list[HelpChatTurn] = Field(default_factory=list, max_length=10)
+
+    @field_validator("message")
+    @classmethod
+    def tidy_message(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if len(value) < 2:
+            raise ValueError("Please write your question in a few words.")
+        return value
+
+
+class HelpChatLink(BaseModel):
+    label: str
+    href: str
+
+
+class HelpChatOut(BaseModel):
+    answer: str
+    source: str  # "rules" (fixed wording) or the name of the AI that wrote it
+    emergency: bool
+    suggestions: list[HelpChatLink]
+    disclaimer: str

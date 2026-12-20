@@ -269,6 +269,8 @@ def delete_account(db: Session, user: User) -> None:
     user.email_reminders = False
     user.dashboard_access_key = None
     user.pending_email = None
+    user.avatar_path = None
+    user.avatar_updated_at = None
     user.deactivated_at = None
     user.deleted_at = datetime.now(UTC)
     db.commit()

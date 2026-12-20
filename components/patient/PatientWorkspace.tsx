@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { HelpChat } from "@/components/help/HelpChat";
 import { ErrorState, PageLoader } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import { signOut as endSession } from "@/lib/auth";
@@ -307,6 +308,7 @@ export function PatientWorkspace({
 
           {view === "settings" ? <SettingsStrip onSignOut={signOut} /> : null}
         </main>
+        <HelpChat />
       </div>
 
       <ToastBar toast={toast} />
