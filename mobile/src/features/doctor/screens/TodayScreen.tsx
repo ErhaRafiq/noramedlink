@@ -1,10 +1,10 @@
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
-import { Alert, Button, Card, EmptyState, Screen, Skeleton, Text } from "@/components/ui";
+import { Alert, Button, Card, EmptyState, Screen, ScreenHeader, Skeleton, Text } from "@/components/ui";
 import { Spacing } from "@/constants/theme";
 import { DoctorClinicPanel } from "@/features/streaks/components/DoctorClinicPanel";
-import { NotificationsBell } from "@/features/notifications/Bell";
+import { BellIcon } from "@/features/notifications/BellIcon";
 import { DoctorReviewNotice, EmailVerifyNotice } from "@/features/auth/AccountNotices";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { errorText } from "@/lib/errors-text";
@@ -22,10 +22,11 @@ export function TodayScreen() {
 
   return (
     <Screen sensitive refresh={pull}>
-      <Text variant="heading" accessibilityRole="header">
-        {data ? `Welcome, ${data.doctor.name}` : "Today"}
-      </Text>
-      <NotificationsBell />
+      <ScreenHeader
+        title={data ? `Welcome, ${data.doctor.name}` : "Today"}
+        subtitle="Your clinic today."
+        trailing={<BellIcon />}
+      />
       <EmailVerifyNotice />
       <DoctorReviewNotice />
       <DoctorClinicPanel />

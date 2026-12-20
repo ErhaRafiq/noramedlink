@@ -3,10 +3,10 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { Badge, Card, Screen, Skeleton, Text } from "@/components/ui";
+import { Badge, Card, Screen, ScreenHeader, Section, Skeleton, Text } from "@/components/ui";
 import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { NotificationsBell } from "@/features/notifications/Bell";
+import { BellIcon } from "@/features/notifications/BellIcon";
 import { EmailVerifyNotice } from "@/features/auth/AccountNotices";
 import { NextAppointmentCard } from "@/features/care/components/NextAppointmentCard";
 import { HealthFlagsCard } from "@/features/reports/components/HealthFlagsCard";
@@ -85,83 +85,91 @@ export function HomeScreen() {
 
   return (
     <Screen sensitive refresh={{ refreshing, onRefresh: refresh }}>
-      <Text variant="heading" accessibilityRole="header">{`Hello, ${firstName(user.full_name)}`}</Text>
-      <NotificationsBell />
+      <ScreenHeader
+        title={`Hello, ${firstName(user.full_name)}`}
+        subtitle="Here is your day."
+        trailing={<BellIcon />}
+      />
       <EmailVerifyNotice />
 
-      <Card accessibilityLabel="Allergies">
-        <Text variant="label">Allergies</Text>
-        {record.isPending ? (
-          <Skeleton height={20} width="50%" />
-        ) : record.isError ? (
-          <Text variant="small" tone="textMuted">
-            Could not load your allergies.
-          </Text>
-        ) : allergies.length === 0 ? (
-          <Text variant="small" tone="textMuted">
-            None recorded. Add any allergy so the medicine check can use it.
-          </Text>
-        ) : (
-          <View style={styles.badges}>
-            {allergies.map((entry) => (
-              <Badge
-                key={entry.id}
-                label={entry.severity ? `${entry.name} (${entry.severity})` : entry.name}
-                tone={entry.severity === "severe" ? "danger" : "warning"}
-              />
-            ))}
-          </View>
-        )}
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel="Open my health record"
-          onPress={() => router.push("/health/record")}
-          hitSlop={8}
-          style={styles.link}
-        >
-          <Text variant="label" tone="primary">
-            Open my health record
-          </Text>
-        </Pressable>
-      </Card>
+      <Section title="Coming up">
+        <NextAppointmentCard />
+        <HealthFlagsCard compact />
+      </Section>
 
-      <NextAppointmentCard />
-      <HealthFlagsCard compact />
+      <Section title="Health snapshot">
+        <View style={styles.grid}>
+          <Kpi
+            label="Blood pressure"
+            value={pressure ? `${pressure[0]}/${pressure[1]}` : latest ? latest.blood_pressure : "No reading"}
+            caption={latest ? `mmHg · ${formatDay(latest.created_at)}` : "Add a reading"}
+            loading={vitals.isPending}
+            failed={vitals.isError}
+            onPress={() => router.push("/health/vitals")}
+          />
+          <Kpi
+            label="Sugar level"
+            value={sugar !== null ? String(sugar) : latest ? latest.sugar_level : "No reading"}
+            caption={latest ? `mg/dL · ${formatDay(latest.created_at)}` : "Add a reading"}
+            loading={vitals.isPending}
+            failed={vitals.isError}
+            onPress={() => router.push("/health/vitals")}
+          />
+          <Kpi
+            label="BMI"
+            value={body.data?.bmi ? String(body.data.bmi) : "Not available"}
+            caption={body.data?.bmi ? "kg/m²" : "Needs weight and height"}
+            loading={body.isPending}
+            failed={body.isError}
+            onPress={() => router.push("/health/body")}
+          />
+          <Kpi
+            label="Medicines today"
+            value={today.data ? (toTake === 0 ? "None to take" : `${toTake} to take`) : "–"}
+            caption={due ? "One is due now" : undefined}
+            loading={today.isPending}
+            failed={today.isError}
+            onPress={() => router.push("/health/medicines")}
+          />
+        </View>
+      </Section>
 
-      <View style={styles.grid}>
-        <Kpi
-          label="Blood pressure"
-          value={pressure ? `${pressure[0]}/${pressure[1]}` : latest ? latest.blood_pressure : "No reading"}
-          caption={latest ? `mmHg · ${formatDay(latest.created_at)}` : "Add a reading"}
-          loading={vitals.isPending}
-          failed={vitals.isError}
-          onPress={() => router.push("/health/vitals")}
-        />
-        <Kpi
-          label="Sugar level"
-          value={sugar !== null ? String(sugar) : latest ? latest.sugar_level : "No reading"}
-          caption={latest ? `mg/dL · ${formatDay(latest.created_at)}` : "Add a reading"}
-          loading={vitals.isPending}
-          failed={vitals.isError}
-          onPress={() => router.push("/health/vitals")}
-        />
-        <Kpi
-          label="BMI"
-          value={body.data?.bmi ? String(body.data.bmi) : "Not available"}
-          caption={body.data?.bmi ? "kg/m²" : "Needs weight and height"}
-          loading={body.isPending}
-          failed={body.isError}
-          onPress={() => router.push("/health/body")}
-        />
-        <Kpi
-          label="Medicines today"
-          value={today.data ? (toTake === 0 ? "None to take" : `${toTake} to take`) : "–"}
-          caption={due ? "One is due now" : undefined}
-          loading={today.isPending}
-          failed={today.isError}
-          onPress={() => router.push("/health/medicines")}
-        />
-      </View>
+      <Section title="Allergies">
+        <Card accessibilityLabel="Allergies">
+          {record.isPending ? (
+            <Skeleton height={20} width="50%" />
+          ) : record.isError ? (
+            <Text variant="small" tone="textMuted">
+              Could not load your allergies.
+            </Text>
+          ) : allergies.length === 0 ? (
+            <Text variant="small" tone="textMuted">
+              None recorded. Add any allergy so the medicine check can use it.
+            </Text>
+          ) : (
+            <View style={styles.badges}>
+              {allergies.map((entry) => (
+                <Badge
+                  key={entry.id}
+                  label={entry.severity ? `${entry.name} (${entry.severity})` : entry.name}
+                  tone={entry.severity === "severe" ? "danger" : "warning"}
+                />
+              ))}
+            </View>
+          )}
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Open my health record"
+            onPress={() => router.push("/health/record")}
+            hitSlop={8}
+            style={styles.link}
+          >
+            <Text variant="label" tone="primary">
+              Open my health record
+            </Text>
+          </Pressable>
+        </Card>
+      </Section>
 
       <Text variant="caption" tone="textMuted" style={styles.note}>
         Nora MedLink is advisory and not a diagnosis. In an emergency call 1122.

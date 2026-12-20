@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { Alert as NativeAlert, StyleSheet, Switch, View } from "react-native";
 
-import { Badge, Button, Card, NavCard, Screen, Text } from "@/components/ui";
+import { Badge, Button, Card, MenuGroup, Screen, ScreenHeader, Section, Text } from "@/components/ui";
 import { DoctorReviewNotice, EmailVerifyNotice } from "@/features/auth/AccountNotices";
 import { useTheme } from "@/hooks/use-theme";
 import { envResult } from "@/config/env";
 import { checkBackend, type BackendStatus } from "@/lib/health";
-import { NotificationsBell } from "@/features/notifications/Bell";
+import { AvatarCard } from "./AvatarCard";
+import { BellIcon } from "@/features/notifications/BellIcon";
+import { TextSizeCard } from "./TextSizeCard";
 import { usePush } from "@/features/notifications/push-context";
 import { useApi, useSession, useUser } from "@/session/session";
 
@@ -51,68 +53,85 @@ export function AccountScreen() {
 
   return (
     <Screen>
-      <Text variant="heading" accessibilityRole="header">
-        Account
-      </Text>
+      <ScreenHeader title="Account" trailing={<BellIcon />} />
 
       <EmailVerifyNotice />
       <DoctorReviewNotice />
 
+      {user.role === "admin" ? null : <AvatarCard />}
       <Card>
-        <Text variant="title">{user.full_name}</Text>
         <Text tone="textMuted">{user.email}</Text>
         <Badge label={ROLE_LABEL[user.role]} tone="info" />
         {!user.is_email_verified ? <Badge label="E-mail not confirmed yet" tone="warning" /> : null}
       </Card>
 
-      <NotificationsBell />
-
-      {user.role === "patient" ? (
-        <NavCard
-          icon="person-circle-outline"
-          title="My details"
-          description="Contact details, blood group, emergency contact"
-          onPress={() => router.push("/health/profile")}
+      <Section title="My account">
+        <MenuGroup
+          items={[
+            ...(user.role === "patient"
+              ? [
+                  {
+                    icon: "person-circle-outline" as const,
+                    title: "My details",
+                    description: "Contact, blood group, emergency contact",
+                    onPress: () => router.push("/health/profile"),
+                  },
+                ]
+              : []),
+            ...(user.role === "doctor"
+              ? [
+                  {
+                    icon: "time-outline" as const,
+                    title: "Weekly hours",
+                    description: "The times patients can book you",
+                    onPress: () => router.push("/account/hours"),
+                  },
+                ]
+              : []),
+            {
+              icon: "notifications-outline" as const,
+              title: "Notifications",
+              description: "Messages about your visits and records",
+              onPress: () => router.push("/notifications"),
+            },
+          ]}
         />
-      ) : null}
+      </Section>
 
-      {user.role === "doctor" ? (
-        <NavCard
-          icon="time-outline"
-          title="Weekly hours"
-          description="The times patients can book you, in clinic time"
-          onPress={() => router.push("/account/hours")}
-        />
-      ) : null}
+      <Section title="Display">
+        <TextSizeCard />
+      </Section>
 
-      {biometric.available ? (
-        <Card>
-          <View style={styles.row}>
-            <View style={styles.grow}>
-              <Text variant="label">Unlock with fingerprint or face</Text>
-              <Text variant="small" tone="textMuted">
-                Ask for it when you open the app and after it has been away for a while.
-              </Text>
+      <Section title="Security">
+        {biometric.available ? (
+          <Card>
+            <View style={styles.row}>
+              <View style={styles.grow}>
+                <Text variant="label">Unlock with fingerprint or face</Text>
+                <Text variant="small" tone="textMuted">
+                  Ask for it when you open the app and after it has been away for a while.
+                </Text>
+              </View>
+              <Switch
+                accessibilityLabel="Unlock with fingerprint or face"
+                value={biometric.enabled}
+                onValueChange={async (on) => {
+                  setBioError(null);
+                  const result = await setBiometricEnabled(on);
+                  if (on && !result)
+                    setBioError("It could not be turned on. Check that a fingerprint or face is set up on this phone.");
+                }}
+                trackColor={{ true: colors.primary }}
+              />
             </View>
-            <Switch
-              accessibilityLabel="Unlock with fingerprint or face"
-              value={biometric.enabled}
-              onValueChange={async (on) => {
-                setBioError(null);
-                const result = await setBiometricEnabled(on);
-                if (on && !result)
-                  setBioError("It could not be turned on. Check that a fingerprint or face is set up on this phone.");
-              }}
-              trackColor={{ true: colors.primary }}
-            />
-          </View>
-          {bioError ? (
-            <Text variant="small" tone="danger" accessibilityRole="alert">
-              {bioError}
-            </Text>
-          ) : null}
-        </Card>
-      ) : null}
+            {bioError ? (
+              <Text variant="small" tone="danger" accessibilityRole="alert">
+                {bioError}
+              </Text>
+            ) : null}
+          </Card>
+        ) : null}
+      </Section>
 
       <Card>
         <Text variant="label">Server</Text>

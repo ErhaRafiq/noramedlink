@@ -80,6 +80,12 @@ export class ApiClient {
     return this.baseUrl;
   }
 
+  /** The sign-in header, for an image the phone loads itself from a private address (profile pictures). */
+  async authorizationHeader(): Promise<Record<string, string>> {
+    const held = await this.tokens();
+    return held ? { Authorization: `Bearer ${held.access}` } : {};
+  }
+
   // --- tokens ---------------------------------------------------------------------------------
 
   private async tokens(): Promise<Tokens | null> {
