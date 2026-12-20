@@ -1631,3 +1631,109 @@ export type ImageReading = {
   text?: string;
   reason?: string;
 };
+
+/** Part C: diagnoses a doctor wrote and tests a doctor suggested. */
+export type RichDoc = { type: "doc"; content: Array<Record<string, unknown>> };
+export type Severity = "mild" | "moderate" | "severe";
+export type TestUrgency = "routine" | "soon" | "urgent";
+
+export type DiagnosisVersion = {
+  version: number;
+  title: string;
+  icd_code: string | null;
+  severity: Severity;
+  patient_summary: string;
+  notes_doc: RichDoc;
+  symptoms: string[];
+  advice: string | null;
+  follow_up_date: string | null;
+  prescription_ids: number[];
+  edited_by_id?: number | null;
+  change_note?: string | null;
+  created_at?: string;
+};
+
+export type DiagnosisMedicine = {
+  id: number;
+  doctor_name: string;
+  status: string;
+  created_at: string;
+  items: Array<{ medicine: string; generic: string | null; how_to_take: string; duration: string | null; instructions: string | null }>;
+};
+
+export type DoctorDiagnosis = {
+  id: number;
+  patient_id: number;
+  doctor_id: number | null;
+  doctor_name: string;
+  status: "draft" | "published" | "resolved";
+  mine: boolean;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  published_at: string | null;
+  resolved_at: string | null;
+  current: DiagnosisVersion;
+  medicines: DiagnosisMedicine[];
+  versions?: DiagnosisVersion[];
+};
+
+export type DiagnosisInput = {
+  title: string;
+  icd_code: string | null;
+  severity: Severity;
+  patient_summary: string;
+  notes_doc: RichDoc;
+  symptoms: string[];
+  advice: string | null;
+  follow_up_date: string | null;
+  prescription_ids: number[];
+  change_note?: string | null;
+  publish: boolean;
+};
+
+export type PatientDiagnosis = {
+  id: number;
+  doctor_id: number | null;
+  doctor_name: string;
+  status: "published" | "resolved";
+  is_new: boolean;
+  version: number;
+  published_at: string | null;
+  resolved_at: string | null;
+  updated_at: string;
+  current: DiagnosisVersion;
+  medicines: DiagnosisMedicine[];
+  note: string;
+};
+
+export type TestOrderItem = {
+  id: number;
+  patient_id: number;
+  doctor_id: number | null;
+  doctor_name: string;
+  diagnosis_id: number | null;
+  name: string;
+  reason: string;
+  urgency: TestUrgency;
+  prep: string | null;
+  due_date: string | null;
+  status: "suggested" | "done" | "cancelled";
+  done_at: string | null;
+  report: { id: number; title: string } | null;
+  is_new: boolean;
+  created_at: string;
+  mine?: boolean;
+};
+
+export type TestInput = {
+  name: string;
+  reason: string;
+  urgency: TestUrgency;
+  prep: string | null;
+  due_date: string | null;
+  diagnosis_id: number | null;
+};
+
+export type TestCatalogue = { items: Array<{ name: string; prep: string }>; note: string };
+export type CareSummary = { new_diagnoses: number; tests_to_do: number };

@@ -6,7 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { Bell, CreditCard, FileText, HeartPulse, LayoutDashboard, LogOut, Siren, Stethoscope, UserRound, UserSearch, type LucideIcon } from "lucide-react";
+import { Bell, ClipboardCheck, CreditCard, FileText, HeartPulse, LayoutDashboard, LogOut, Siren, Stethoscope, UserRound, UserSearch, type LucideIcon } from "lucide-react";
 
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { NotificationLink } from "@/components/notifications/NotificationLink";
@@ -36,6 +36,8 @@ function groupsFor(user: AuthUser, cycle: { available: boolean; discreet: boolea
       { href: "/doctors", label: "Find a doctor", icon: Stethoscope },
       { href: "/symptoms", label: "Recommend a specialist", icon: UserSearch },
       { href: "/summarize", label: "Summarize a report", icon: FileText },
+      { href: "/dashboard/patient/diagnoses", label: "My diagnoses", icon: Stethoscope },
+      { href: "/dashboard/patient/tests", label: "My tests", icon: ClipboardCheck },
       { href: "/emergency", label: "Home visit", icon: Siren },
       { href: "/payments", label: "Payments", icon: CreditCard },
     ];

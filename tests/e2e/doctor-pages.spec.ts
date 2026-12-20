@@ -43,8 +43,8 @@ test.describe("the doctor dashboard, one page per thing", () => {
     await expect(page).toHaveURL(new RegExp(`/dashboard/doctor/patients/${users.patient.id}$`));
 
     const tabs = page.getByRole("navigation", { name: "Patient sections" });
-    for (const name of ["Overview", "Vitals", "Medicines", "Reports", "Consultation"]) await expect(tabs.getByRole("link", { name })).toBeVisible();
-    await expect(tabs.getByRole("link", { name: /Diagnoses|Tests|Notes/ })).toHaveCount(0);
+    for (const name of ["Overview", "Vitals", "Medicines", "Reports", "Consultation", "Diagnoses", "Tests"]) await expect(tabs.getByRole("link", { name })).toBeVisible();
+    await expect(tabs.getByRole("link", { name: /Notes/ })).toHaveCount(0); // notes do not exist yet
 
     await expect(page.locator("#clinical-summary")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("#prescribe")).toHaveCount(0); // not the open tab: not rendered

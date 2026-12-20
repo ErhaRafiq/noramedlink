@@ -29,6 +29,7 @@ import { RemindersSection } from "./workspace/RemindersSection";
 import { AccessHistoryCard } from "./workspace/AccessHistoryCard";
 import { HealthFlagsCard } from "./workspace/HealthFlagsCard";
 import { BodyMeasurementsCard } from "./workspace/BodyMeasurementsCard";
+import { CareTile } from "./workspace/CareTile";
 import { CycleTile } from "./workspace/CycleTile";
 import { VitalsTrackerTile } from "./workspace/VitalsTrackerTile";
 import { HealthRecordCard } from "./workspace/HealthRecordCard";
@@ -241,6 +242,7 @@ export function PatientWorkspace({
           {view === "dashboard" ? (
             <>
               <QuickLinks />
+              <CareTile />
               <KpiRow
                 vitals={todayVitals}
                 vitalsRecordedAt={todayVitalsRecordedAt}

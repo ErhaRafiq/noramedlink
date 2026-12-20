@@ -10,6 +10,7 @@ import {
   Activity,
   Bell,
   CalendarDays,
+  ClipboardCheck,
   ClipboardList,
   Eye,
   FileText,
@@ -52,6 +53,10 @@ export const NAV_ITEMS: Array<{ id: string; label: string; icon: LucideIcon }> =
 /** The cycle-tracking link: only for accounts the server says can use it, and worded neutrally in discreet mode. */
 export type CycleLink = { available: boolean; discreet: boolean };
 const CYCLE_HREF = "/dashboard/patient/cycle";
+const CARE_LINKS: Array<{ href: string; label: string; icon: LucideIcon }> = [
+  { href: "/dashboard/patient/diagnoses", label: "My diagnoses", icon: Stethoscope },
+  { href: "/dashboard/patient/tests", label: "My tests", icon: ClipboardCheck },
+];
 const cycleLabel = (cycle: CycleLink) => (cycle.discreet ? "Wellness log" : "Cycle tracking");
 
 /** The sidebar groups: the same sections as NAV_ITEMS, under small uppercase labels. */
@@ -113,6 +118,16 @@ export function WorkspaceSidebar({
                   </button>
                 );
               })}
+              {group.label === "Health" ? (
+                <>
+                  {CARE_LINKS.map((l) => (
+                    <Link key={l.href} href={l.href} className="flex min-h-[44px] w-full items-center gap-3 rounded-control px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-surface-soft hover:text-ink">
+                      <l.icon className="h-[18px] w-[18px] flex-shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
+                      {l.label}
+                    </Link>
+                  ))}
+                </>
+              ) : null}
               {group.label === "Health" && cycle.available ? (
                 <Link
                   href={CYCLE_HREF}
@@ -209,6 +224,12 @@ export function WorkspaceHeader({
             <item.icon className="h-3.5 w-3.5" aria-hidden />
             {item.label}
           </button>
+        ))}
+        {CARE_LINKS.map((l) => (
+          <Link key={l.href} href={l.href} className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-line-strong hover:text-ink">
+            <l.icon className="h-3.5 w-3.5" aria-hidden />
+            {l.label}
+          </Link>
         ))}
         {cycle.available ? (
           <Link
