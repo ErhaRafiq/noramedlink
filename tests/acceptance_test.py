@@ -942,6 +942,32 @@ def run_tests() -> None:
             files={"file": ("old.doc", b"x", "application/msword")},
         )
         check("a legacy .doc file is refused -> 400", response.status_code == 400, f"got {response.status_code}")
+        # Pictures: an X-ray (or any picture with no text) is kept for the image model, never failed as "unreadable".
+        scan = io.BytesIO()
+        Image.new("L", (120, 120), 90).save(scan, format="PNG")
+        auth_a = {"Authorization": f"Bearer {tok_a}"}
+        response = client.post("/api/backend/patient/reports/upload", headers=auth_a, data={"title": "Phase0 xray", "kind": "xray"},
+                               files={"file": ("phase0-xray.png", scan.getvalue(), "image/png")})
+        xray = response.json() if response.status_code == 201 else {}
+        reading = (xray.get("structured_data_json") or {}).get("image_reading") or {}
+        check("an upload marked X-ray is saved as a picture for the image model, with no text summary",
+              response.status_code == 201 and xray.get("ocr_status") == "IMAGE" and not xray.get("summary")
+              and not xray.get("extracted_text") and reading.get("kind") == "xray"
+              and reading.get("status") in ("queued", "unavailable"), f"got {response.status_code} {reading}")
+        check("the reading is labelled 'AI observation - not a diagnosis' with the advisory note",
+              "not a diagnosis" in reading.get("label", "") and "verify with a clinician" in reading.get("advisory", ""))
+        response = client.post("/api/backend/patient/reports/upload", headers=auth_a, data={"title": "Phase0 blank scan"},
+                               files={"file": ("phase0-scan.png", scan.getvalue(), "image/png")})
+        blank = response.json() if response.status_code == 201 else {}
+        check("a picture with no text (not marked) also goes to the image route instead of FAILED",
+              response.status_code == 201 and blank.get("ocr_status") == "IMAGE", f"got {response.status_code} {blank.get('ocr_status')}")
+        check("another patient cannot open the X-ray report -> 404", call("GET", f"/api/backend/patient/reports/{xray.get('id')}", tok_b).status_code == 404)
+        response = client.post("/api/backend/patient/reports/upload", headers=auth_a, data={"kind": "ct"},
+                               files={"file": ("phase0-xray.png", scan.getvalue(), "image/png")})
+        check("an unknown kind -> 422", response.status_code == 422, f"got {response.status_code}")
+        response = client.post("/api/backend/patient/reports/upload", headers=auth_a, data={"title": "Phase0 too big"},
+                               files={"file": ("big.pdf", b"%PDF-1.4\n" + b"0" * (26 * 1024 * 1024), "application/pdf")})
+        check("a file over the 25 MB limit -> 413", response.status_code == 413, f"got {response.status_code}")
         listed = call("GET", "/api/backend/patient/reports", tok_a).json()["items"]
         check("upload appears in A's report list", uploaded.get("id") in [r["id"] for r in listed])
         response = call("DELETE", f"/api/backend/patient/reports/{uploaded.get('id')}", tok_b)

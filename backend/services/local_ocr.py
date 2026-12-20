@@ -163,9 +163,9 @@ def read_text(path: Path) -> OcrText:
 
 
 def _upright(image):
-    from PIL import ImageOps
+    from services.image_prep import prepare_for_ocr
 
-    return ImageOps.exif_transpose(image)  # phone photos carry their rotation in EXIF
+    return prepare_for_ocr(image)  # upright from EXIF, RGB, at most 2000 px, contrast raised only for a flat photo
 
 
 def _ocr_frames(image, first_page: int = 1) -> list[dict]:

@@ -10,9 +10,11 @@ The model runs on this server, in its own process, and this module only makes an
 
 from __future__ import annotations
 
+import base64
 import ipaddress
 import logging
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -63,6 +65,19 @@ def build_messages(instructions: str, prompt: str, examples: tuple[tuple[str, st
     return [*messages, {"role": "user", "content": prompt}]
 
 
+def attach_images(messages: list[dict], images: Sequence[bytes]) -> list[dict]:
+    """The same messages with the pictures in the last user message, in the OpenAI form llama.cpp's server reads:
+    content = [image_url (a data URI), ..., text]. The pictures go first so the question comes after them."""
+    if not images:
+        return messages
+    parts: list[dict] = [
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")}}
+        for data in images
+    ]
+    last = messages[-1]
+    return [*messages[:-1], {**last, "content": [*parts, {"type": "text", "text": last["content"]}]}]
+
+
 async def chat(
     instructions: str,
     prompt: str,
@@ -72,22 +87,28 @@ async def chat(
     base_url: str | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
     timeout: float | None = None,
+    images: Sequence[bytes] = (),
+    stop: list[str] | None = STOP,
 ) -> ChatResult:
-    """One answer from the model, written deterministically (temperature 0)."""
+    """One answer from the model, written deterministically (temperature 0). With `images` (JPEG bytes) the model looks
+    at them too; that needs the vision projector file next to the model (docs/medgemma.md) and a longer time limit."""
     url = (base_url or settings.medgemma_url).rstrip("/")
     if not address_is_local(url):
         raise MedGemmaUnavailable("The model address is not on this server's own network, so it was not called.")
     body = {
-        "messages": build_messages(instructions, prompt, examples),
+        "messages": attach_images(build_messages(instructions, prompt, examples), images),
         "temperature": 0,
         "seed": SEED,
         "max_tokens": max_tokens,
-        "stop": STOP,
     }
+    if stop:
+        body["stop"] = stop
     started = time.perf_counter()
     try:
         async with httpx.AsyncClient(
-            transport=transport, timeout=timeout or settings.medgemma_timeout_seconds
+            transport=transport,
+            timeout=timeout
+            or (settings.medgemma_image_timeout_seconds if images else settings.medgemma_timeout_seconds),
         ) as client:
             response = await client.post(f"{url}/v1/chat/completions", json=body)
         response.raise_for_status()
@@ -112,9 +133,10 @@ async def chat(
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise MedGemmaUnavailable("The AI summary service sent an answer that could not be read.") from exc
     logger.info(
-        "MedGemma wrote %d tokens in %.0f s (finish: %s).",
+        "MedGemma wrote %d tokens in %.0f s (finish: %s, %d picture(s) sent).",
         result.completion_tokens,
         result.seconds,
         result.finish_reason,
+        len(images),
     )
     return result

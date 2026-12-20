@@ -51,6 +51,20 @@ export function useReportDetail(signedIn: boolean, reportId: number) {
     return () => controller.abort();
   }, [apply, reportId, signedIn]);
 
+  // While MedGemma is still looking at a picture, ask again every 10 seconds (the report only; the text being edited is kept).
+  const reading = report?.structured_data_json?.image_reading?.status;
+  const reportId_ = report?.id;
+  useEffect(() => {
+    if (!signedIn || !reportId_ || (reading !== "queued" && reading !== "reading")) return;
+    const timer = window.setInterval(() => {
+      api
+        .patientDocument(reportId_)
+        .then((data) => setReport(data))
+        .catch(() => undefined);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [reading, reportId_, signedIn]);
+
   const isDirty = report !== null && (text !== editableTextOf(report) || department !== toDepartmentSlug(report.department_slug ?? report.category));
 
   const save = useCallback(async (): Promise<ActionResult> => {

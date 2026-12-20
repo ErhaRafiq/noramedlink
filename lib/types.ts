@@ -263,6 +263,7 @@ export type MedicalDocument = {
   detected_keywords: string[];
   structured_sections: Record<string, string>;
   structured_data_json?: {
+    image_reading?: ImageReading;
     fields?: Record<string, string>;
     department?: string;
     department_slug?: string;
@@ -1612,3 +1613,13 @@ export type ConsultRun = {
   next_step: string;
 };
 export type ConsultAssessment = Record<string, number | boolean | string>;
+
+/** MedGemma's reading of a picture (an X-ray, or a photo OCR could not read); kept in structured_data_json.image_reading. */
+export type ImageReading = {
+  kind: "xray" | "transcribe";
+  status: "queued" | "reading" | "ready" | "rejected" | "failed" | "unavailable";
+  label: string;
+  advisory: string;
+  text?: string;
+  reason?: string;
+};

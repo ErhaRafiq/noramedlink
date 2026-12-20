@@ -51,7 +51,7 @@ class Settings:
 
     # Files
     upload_dir: str = "uploads"
-    max_upload_mb: int = 10
+    max_upload_mb: int = 25  # phone photos and HEIC are often over 10 MB; the web proxy and Caddy allow a little more
 
     # Auth
     jwt_secret: str = ""  # empty: a random per-process secret (tokens die on restart)
@@ -122,6 +122,8 @@ class Settings:
     geocoder_user_agent: str = "NoraMedLink/1.0 (academic prototype; clinic address search)"
     medgemma_url: str = "http://127.0.0.1:8080"  # the llama.cpp server; refused unless it is on this machine or network
     medgemma_timeout_seconds: int = 300
+    # Reading a picture (X-ray, or a photo OCR could not read) on a CPU takes minutes, so it has its own, longer limit.
+    medgemma_image_timeout_seconds: int = 900
     medgemma_label: str = "AI-generated (MedGemma), not clinically validated"
     expo_push_url: str = "https://exp.host/--/api/v2/push/send"
     expo_access_token: str = ""

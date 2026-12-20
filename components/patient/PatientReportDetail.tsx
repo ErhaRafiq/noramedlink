@@ -16,6 +16,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { useReportDetail, type ActionResult } from "@/hooks/patient/use-report-detail";
 import { ReportEditor } from "./report/ReportEditor";
+import { ReportImageReading } from "./report/ReportImageReading";
 import { ReportAttention } from "./report/ReportAttention";
 import { ReportExplained } from "./report/ReportExplained";
 import { ReportDetailSkeleton, ReportExtraction, ReportFilePreview, ReportStats, ReportSummary } from "./report/ReportSections";
@@ -87,6 +88,7 @@ export function PatientReportDetail({ reportId }: { reportId: number }) {
             <div className="mt-6 grid gap-6 xl:grid-cols-2">
               <div className="space-y-6">
                 <ReportExplained reportId={report.id} signedIn={auth.status === "ready"} reloadKey={report.updated_at ?? null} />
+                <ReportImageReading report={report} onUseText={(value) => detail.setText(value)} />
                 <ReportSummary report={report} />
                 <ReportEditor
                   detail={detail}
