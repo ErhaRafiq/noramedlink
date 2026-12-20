@@ -16,7 +16,7 @@ export function RoleTabs({ tabs }: { tabs: TabSpec[] }) {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontFamily: "Inter_500Medium", fontSize: 12 },
+        tabBarLabelStyle: { fontFamily: "Nunito_600SemiBold", fontSize: 12 },
       }}
     >
       {tabs.map((tab) => (

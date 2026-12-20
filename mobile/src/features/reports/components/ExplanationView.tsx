@@ -185,5 +185,5 @@ function Glossary({ items }: { items: Explanation["glossary"] }) {
 
 const styles = StyleSheet.create({
   group: { gap: Spacing.sm },
-  bold: { fontFamily: "Inter_600SemiBold" },
+  bold: { fontFamily: "Nunito_700Bold" },
 });

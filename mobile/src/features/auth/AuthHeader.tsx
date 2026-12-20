@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#2563EB",
+    backgroundColor: "#C42F7A",
   },
   bar: { position: "absolute", backgroundColor: "#FFFFFF", borderRadius: 4 },
   vertical: { width: 10, height: 30 },

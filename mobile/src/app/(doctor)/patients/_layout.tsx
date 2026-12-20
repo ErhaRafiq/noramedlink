@@ -10,7 +10,7 @@ export default function PatientsLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
-        headerTitleStyle: { fontFamily: "Inter_600SemiBold" },
+        headerTitleStyle: { fontFamily: "Poppins_600SemiBold" },
         headerShadowVisible: false,
         headerBackTitle: "Back",
         contentStyle: { backgroundColor: colors.background },
