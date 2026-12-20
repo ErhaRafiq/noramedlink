@@ -25,6 +25,8 @@ export default function HealthLayout() {
       <Stack.Screen name="cycle" options={{ title: "Cycle tracking" }} />
       <Stack.Screen name="profile" options={{ title: "My details" }} />
       <Stack.Screen name="share" options={{ title: "Share my record" }} />
+      <Stack.Screen name="diagnoses" options={{ title: "My diagnoses" }} />
+      <Stack.Screen name="tests" options={{ title: "My tests" }} />
       <Stack.Screen name="prescriptions" options={{ title: "My prescriptions" }} />
     </Stack>
   );

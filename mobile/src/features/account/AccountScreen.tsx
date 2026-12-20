@@ -7,6 +7,7 @@ import { DoctorReviewNotice, EmailVerifyNotice } from "@/features/auth/AccountNo
 import { useTheme } from "@/hooks/use-theme";
 import { envResult } from "@/config/env";
 import { checkBackend, type BackendStatus } from "@/lib/health";
+import { AvatarCard } from "./AvatarCard";
 import { NotificationsBell } from "@/features/notifications/Bell";
 import { usePush } from "@/features/notifications/push-context";
 import { useApi, useSession, useUser } from "@/session/session";
@@ -58,8 +59,8 @@ export function AccountScreen() {
       <EmailVerifyNotice />
       <DoctorReviewNotice />
 
+      {user.role === "admin" ? null : <AvatarCard />}
       <Card>
-        <Text variant="title">{user.full_name}</Text>
         <Text tone="textMuted">{user.email}</Text>
         <Badge label={ROLE_LABEL[user.role]} tone="info" />
         {!user.is_email_verified ? <Badge label="E-mail not confirmed yet" tone="warning" /> : null}

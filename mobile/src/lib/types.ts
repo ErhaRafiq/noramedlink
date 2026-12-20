@@ -12,6 +12,8 @@ export type User = {
   is_email_verified: boolean;
   is_identity_verified: boolean;
   verification_status: string;
+  /** Path of the person's picture on the API (for example "avatars/12?v=3"), or null: show the initials. */
+  avatar_url?: string | null;
 };
 
 export type TokenResponse = {
