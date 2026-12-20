@@ -1,3 +1,4 @@
+import { AppHeader } from "@/components/brand/AppHeader";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -66,6 +67,7 @@ export function DoctorsScreen() {
 
   return (
     <Screen>
+      <AppHeader />
       <Text variant="heading" accessibilityRole="header">
         Doctors
       </Text>

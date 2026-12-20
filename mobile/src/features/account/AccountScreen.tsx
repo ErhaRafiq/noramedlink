@@ -1,3 +1,4 @@
+import { AppHeader } from "@/components/brand/AppHeader";
 import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { Alert as NativeAlert, StyleSheet, Switch, View } from "react-native";
@@ -8,7 +9,6 @@ import { useTheme } from "@/hooks/use-theme";
 import { envResult } from "@/config/env";
 import { checkBackend, type BackendStatus } from "@/lib/health";
 import { AvatarCard } from "./AvatarCard";
-import { BellIcon } from "@/features/notifications/BellIcon";
 import { TextSizeCard } from "./TextSizeCard";
 import { usePush } from "@/features/notifications/push-context";
 import { useApi, useSession, useUser } from "@/session/session";
@@ -53,7 +53,8 @@ export function AccountScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Account" trailing={<BellIcon />} />
+      <AppHeader />
+      <ScreenHeader title="Account" />
 
       <EmailVerifyNotice />
       <DoctorReviewNotice />

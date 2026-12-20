@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +14,9 @@ import { Sensitive } from "@/components/Sensitive";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { screenshotsAllowed } from "@/lib/screenshots";
+
+/** Extra room at the bottom of every scrolling screen: the floating Help chat button must never cover the last item. */
+export const BottomClearance = createContext(0);
 
 type Props = {
   children: ReactNode;
@@ -38,7 +41,8 @@ export function Screen({
   sensitive = false,
 }: Props) {
   const colors = useTheme();
-  const content = [styles.content, center && styles.center];
+  const clearance = useContext(BottomClearance);
+  const content = [styles.content, center && styles.center, clearance > 0 && { paddingBottom: Spacing.lg + clearance }];
   return (
     <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: colors.background }]}>
       {sensitive && !screenshotsAllowed() ? <Sensitive /> : null}

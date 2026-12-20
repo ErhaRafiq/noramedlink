@@ -314,8 +314,8 @@ Severity is never colour alone: keep the words and icons.
   `font-sans`). Do not add other fonts.
 - Use the Tailwind tokens in `tailwind.config.js`, never new hex values: `brand.blue` #2563EB,
   `brand.teal` #00BFA6, `brand.navy`, `ink` / `ink-muted` for text, `surface` / `surface-soft` /
-  `surface-page` for backgrounds, `line` for borders. Radius `rounded-card` (16px) and
-  `rounded-control` (12px); shadows `shadow-card`, `shadow-card-hover`, `shadow-focus`.
+  `surface-page` for backgrounds, `line` for borders. Radius `rounded-card` (24px) and
+  `rounded-control` (16px); shadows `shadow-card`, `shadow-card-hover`, `shadow-focus`.
 - The primary action is the blue→blue gradient (`Button variant="primary"`). One primary
   action per area; everything else is `secondary` or `ghost`. `danger` is for destructive actions.
 

@@ -13,6 +13,10 @@ export const Colors = {
     text: "#3B1F3A",
     textMuted: "#7D5F79",
     primary: "#C42F7A", // the one rose accent
+    primaryEnd: "#E04B8F", // the lighter top of the button gradient (--accent-end)
+    primaryDark: "#A12566", // the button edge (--accent-dark)
+    primarySoft: "#FFE4EC", // chips and selected fills (--accent-soft)
+    borderButton: "#F0C6D6", // the edge of an outline button (--border-button)
     onPrimary: "#FFFFFF",
     success: "#16794F",
     warning: "#8A4B00",
@@ -27,6 +31,10 @@ export const Colors = {
     text: "#F8E9F3",
     textMuted: "#C9A9C4",
     primary: "#FF7FA8",
+    primaryEnd: "#FF9BBB",
+    primaryDark: "#C9608A",
+    primarySoft: "#3A2140",
+    borderButton: "#5A3A60",
     onPrimary: "#2A0F1E",
     success: "#6FD6B8",
     warning: "#FFC27A",
@@ -38,7 +46,17 @@ export type ColorName = keyof typeof Colors.light;
 export type Palette = { [K in ColorName]: string };
 
 export const Spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const Radius = { control: 8, card: 12, pill: 999 } as const;
+/** As tailwind.config.js: rounded-control 16, rounded-card 24. */
+export const Radius = { control: 16, card: 24, pill: 999 } as const;
+
+/** The website's card shadow (--shadow-card), as a phone shadow. */
+export const CardShadow = {
+  shadowColor: "#783A5A",
+  shadowOpacity: 0.12,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 2,
+} as const;
 
 /** Nunito for text and Poppins for headings, as the website's default. Loaded in the root layout (src/app/_layout.tsx). */
 export const Fonts = {

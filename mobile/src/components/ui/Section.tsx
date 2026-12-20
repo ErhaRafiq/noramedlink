@@ -8,7 +8,7 @@ import { Text } from "./Text";
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section} accessibilityLabel={title}>
-      <Text variant="label" tone="textMuted" accessibilityRole="header">
+      <Text variant="title" style={styles.title} accessibilityRole="header">
         {title}
       </Text>
       {children}
@@ -16,4 +16,4 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-const styles = StyleSheet.create({ section: { gap: Spacing.sm } });
+const styles = StyleSheet.create({ section: { gap: Spacing.sm }, title: { fontSize: 18, lineHeight: 24 } });

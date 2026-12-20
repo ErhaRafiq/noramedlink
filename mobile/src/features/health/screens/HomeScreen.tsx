@@ -1,3 +1,4 @@
+import { AppHeader } from "@/components/brand/AppHeader";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -6,7 +7,6 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Badge, Card, Screen, ScreenHeader, Section, Skeleton, Text } from "@/components/ui";
 import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { BellIcon } from "@/features/notifications/BellIcon";
 import { EmailVerifyNotice } from "@/features/auth/AccountNotices";
 import { NextAppointmentCard } from "@/features/care/components/NextAppointmentCard";
 import { HealthFlagsCard } from "@/features/reports/components/HealthFlagsCard";
@@ -85,11 +85,8 @@ export function HomeScreen() {
 
   return (
     <Screen sensitive refresh={{ refreshing, onRefresh: refresh }}>
-      <ScreenHeader
-        title={`Hello, ${firstName(user.full_name)}`}
-        subtitle="Here is your day."
-        trailing={<BellIcon />}
-      />
+      <AppHeader />
+      <ScreenHeader title={`Hello, ${firstName(user.full_name)}`} subtitle="Here is your day." />
       <EmailVerifyNotice />
 
       <Section title="Coming up">
