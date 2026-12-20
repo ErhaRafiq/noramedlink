@@ -27,6 +27,8 @@ export default function HealthLayout() {
       <Stack.Screen name="share" options={{ title: "Share my record" }} />
       <Stack.Screen name="diagnoses" options={{ title: "My diagnoses" }} />
       <Stack.Screen name="tests" options={{ title: "My tests" }} />
+      <Stack.Screen name="access" options={{ title: "Who saw my record" }} />
+      <Stack.Screen name="export" options={{ title: "Share or print my record" }} />
       <Stack.Screen name="prescriptions" options={{ title: "My prescriptions" }} />
     </Stack>
   );

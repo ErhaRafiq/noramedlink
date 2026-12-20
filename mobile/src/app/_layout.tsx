@@ -19,6 +19,7 @@ import { envResult } from "@/config/env";
 import { Colors } from "@/constants/theme";
 import { installGlobalErrorHandler } from "@/lib/report-error";
 import { createQueryClient, wireQueryManagers } from "@/lib/query-client";
+import { TextScaleProvider } from "@/lib/text-scale";
 import { SessionProvider } from "@/session/session";
 
 SplashScreen.preventAutoHideAsync();
@@ -62,6 +63,7 @@ export default function RootLayout() {
         <ConfigErrorScreen problem={envResult.problem} />
       ) : (
         <QueryClientProvider client={queryClient}>
+          <TextScaleProvider>
           <SessionProvider>
             <View style={{ flex: 1, backgroundColor: palette.background }}>
               <OfflineBanner />
@@ -70,6 +72,7 @@ export default function RootLayout() {
               </ErrorBoundary>
             </View>
           </SessionProvider>
+          </TextScaleProvider>
         </QueryClientProvider>
       )}
     </ThemeProvider>

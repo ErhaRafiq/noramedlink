@@ -35,7 +35,11 @@ export function AvatarCard() {
     setBusy(true);
     try {
       const form = new FormData();
-      form.append("file", { uri: asset.uri, name: asset.fileName ?? "profile.jpg", type: asset.mimeType ?? "image/jpeg" } as unknown as Blob);
+      form.append("file", {
+        uri: asset.uri,
+        name: asset.fileName ?? "profile.jpg",
+        type: asset.mimeType ?? "image/jpeg",
+      } as unknown as Blob);
       await api.post("/account/avatar", form);
       await refreshUser();
     } catch (error) {
@@ -70,8 +74,16 @@ export function AvatarCard() {
         </View>
       </View>
       <View style={styles.row}>
-        <Button title={user.avatar_url ? "Change photo" : "Add a photo"} variant="secondary" fullWidth={false} loading={busy} onPress={choose} />
-        {user.avatar_url ? <Button title="Remove" variant="ghost" fullWidth={false} disabled={busy} onPress={remove} /> : null}
+        <Button
+          title={user.avatar_url ? "Change photo" : "Add a photo"}
+          variant="secondary"
+          fullWidth={false}
+          loading={busy}
+          onPress={choose}
+        />
+        {user.avatar_url ? (
+          <Button title="Remove" variant="ghost" fullWidth={false} disabled={busy} onPress={remove} />
+        ) : null}
       </View>
       {problem ? <Alert tone="error">{problem}</Alert> : null}
     </Card>
