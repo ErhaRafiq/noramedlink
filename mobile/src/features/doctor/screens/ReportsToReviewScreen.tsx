@@ -1,3 +1,4 @@
+import { AppHeader } from "@/components/brand/AppHeader";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -33,6 +34,7 @@ export function ReportsToReviewScreen() {
 
   return (
     <Screen sensitive refresh={pull}>
+      <AppHeader />
       <Text variant="heading" accessibilityRole="header">
         Reports to review
       </Text>

@@ -1,10 +1,11 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert, Button, Text } from "@/components/ui";
+import { GradientFill } from "@/components/ui/GradientFill";
 import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { errorText } from "@/lib/errors-text";
@@ -24,12 +25,16 @@ type Reply = {
   disclaimer: string;
 };
 
+/** How far above the screen bottom the pill sits: clear of the tab bar. */
+const HELP_BOTTOM = 78;
+
 const START =
   "Hi, I can help with how to use Nora MedLink and general health information. I never see your records and can't give a diagnosis or a dose.";
 
 /** A floating help button and a chat sheet. The chat is given only what the patient types; it never reads a record. */
 export function HelpChat() {
   const colors = useTheme();
+  const insets = useSafeAreaInsets();
   const api = useApi();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -64,14 +69,22 @@ export function HelpChat() {
 
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open help chat"
-        onPress={() => setOpen(true)}
-        style={[styles.fab, { backgroundColor: colors.primary }]}
-      >
-        <Ionicons name="chatbubble-ellipses-outline" size={26} color={colors.onPrimary} />
-      </Pressable>
+      <View pointerEvents="box-none" style={[styles.fabWrap, { bottom: insets.bottom + HELP_BOTTOM }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open help chat"
+          onPress={() => setOpen(true)}
+          style={[styles.pillEdge, { backgroundColor: colors.primaryDark }]}
+        >
+          <View style={styles.pill}>
+            <GradientFill />
+            <MaterialCommunityIcons name="robot-outline" size={22} color={colors.onPrimary} />
+            <Text variant="bodyMedium" style={[styles.pillText, { color: colors.onPrimary }]}>
+              Help chat
+            </Text>
+          </View>
+        </Pressable>
+      </View>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={[styles.sheet, { backgroundColor: colors.background }]}>
           <View style={styles.header}>
@@ -154,17 +167,18 @@ export function HelpChat() {
 }
 
 const styles = StyleSheet.create({
-  fab: {
-    position: "absolute",
-    right: Spacing.lg,
-    bottom: 76,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+  fabWrap: { position: "absolute", right: Spacing.lg },
+  pillEdge: { borderRadius: Radius.pill, paddingBottom: 4 },
+  pill: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    elevation: 4,
+    gap: Spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.pill,
+    overflow: "hidden",
   },
+  pillText: { fontFamily: "Nunito_700Bold" },
   sheet: { flex: 1 },
   fill: { flex: 1 },
   header: {

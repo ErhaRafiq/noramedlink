@@ -1,12 +1,13 @@
 import { RoleTabs } from "@/components/RoleTabs";
+import { BottomClearance } from "@/components/ui/Screen";
 import { HelpChat } from "@/features/help/HelpChat";
 
 export default function PatientLayout() {
   return (
-    <>
+    <BottomClearance.Provider value={64}>
       <RoleTabs
         tabs={[
-          { name: "index", title: "Home", icon: "home-outline" },
+          { name: "index", title: "Overview", icon: "home-outline" },
           { name: "health", title: "Health", icon: "heart-outline" },
           { name: "doctors", title: "Doctors", icon: "search-outline" },
           { name: "reports", title: "Reports", icon: "document-text-outline" },
@@ -14,6 +15,6 @@ export default function PatientLayout() {
         ]}
       />
       <HelpChat />
-    </>
+    </BottomClearance.Provider>
   );
 }

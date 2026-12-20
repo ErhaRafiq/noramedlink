@@ -1,3 +1,4 @@
+import { AppHeader } from "@/components/brand/AppHeader";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -38,6 +39,7 @@ export function ReportsScreen() {
 
   return (
     <Screen sensitive refresh={{ refreshing, onRefresh: refresh }}>
+      <AppHeader />
       <Text variant="heading" accessibilityRole="header">
         Reports
       </Text>

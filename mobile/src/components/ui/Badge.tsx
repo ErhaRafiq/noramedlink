@@ -18,7 +18,15 @@ const TONE: Record<BadgeTone, ColorName> = {
 export function Badge({ label, tone = "neutral" }: { label: string; tone?: BadgeTone }) {
   const colors = useTheme();
   return (
-    <View style={[styles.badge, { borderColor: colors[TONE[tone]], backgroundColor: colors.surfaceSoft }]}>
+    <View
+      style={[
+        styles.badge,
+        {
+          borderColor: tone === "neutral" ? colors.border : `${colors[TONE[tone]]}55`,
+          backgroundColor: tone === "neutral" ? colors.surfaceSoft : `${colors[TONE[tone]]}1F`, // the tone, faintly, as on the website
+        },
+      ]}
+    >
       <Text variant="caption" style={{ color: colors[TONE[tone]] }}>
         {label}
       </Text>
@@ -31,7 +39,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     borderWidth: 1,
     borderRadius: Radius.pill,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 2,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 3,
   },
 });

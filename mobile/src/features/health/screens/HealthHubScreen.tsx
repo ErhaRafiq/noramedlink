@@ -1,9 +1,9 @@
+import { AppHeader } from "@/components/brand/AppHeader";
 import { useRouter } from "expo-router";
 
 import { MenuGroup, Screen, ScreenHeader, Section } from "@/components/ui";
 import { useCycleOverview } from "@/features/cycle/queries";
 import { useCareSummary } from "@/features/diagnoses/queries";
-import { BellIcon } from "@/features/notifications/BellIcon";
 
 /** The health area's front door: a few titled groups instead of one long list of cards. */
 export function HealthHubScreen() {
@@ -13,11 +13,8 @@ export function HealthHubScreen() {
   const go = (path: string) => () => router.push(path as never);
   return (
     <Screen>
-      <ScreenHeader
-        title="Health"
-        subtitle="Your record, your numbers and what your doctors shared."
-        trailing={<BellIcon />}
-      />
+      <AppHeader />
+      <ScreenHeader title="Health" subtitle="Your record, your numbers and what your doctors shared." />
 
       <Section title="My record">
         <MenuGroup

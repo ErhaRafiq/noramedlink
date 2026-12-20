@@ -1,3 +1,4 @@
+import { AppHeader } from "@/components/brand/AppHeader";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
@@ -24,6 +25,7 @@ export function DoctorVisitsScreen() {
 
   return (
     <Screen refresh={pull}>
+      <AppHeader />
       <Text variant="heading" accessibilityRole="header">
         Home visits
       </Text>

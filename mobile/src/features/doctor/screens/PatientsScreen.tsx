@@ -1,3 +1,4 @@
+import { AppHeader } from "@/components/brand/AppHeader";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -45,6 +46,7 @@ export function PatientsScreen() {
   const patients = overview.data?.patients ?? [];
   return (
     <Screen sensitive refresh={pull}>
+      <AppHeader />
       <Text variant="heading" accessibilityRole="header">
         Patients
       </Text>
