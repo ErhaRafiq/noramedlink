@@ -48,3 +48,23 @@ export const Fonts = {
 } as const;
 
 export const FontSize = { caption: 12, small: 14, body: 16, title: 20, heading: 28 } as const;
+
+/** The visit-streak screens (appointments): one accent per side, on light cards. Plus Jakarta Sans is loaded in the root layout. */
+export const Streaks = {
+  patient: { accent: "#4F46E5", accent2: "#7C3AED", dark: "#3730A3", tint: "#EEF0FF", border: "#ECEEF5" },
+  doctor: { accent: "#D6246E", accent2: "#F0559B", dark: "#9D1450", tint: "#FFF0F6", border: "#F3E6EC" },
+  flame: "#F97316",
+  flameTint: "#FFF4E8",
+  success: "#16A34A",
+  gold: "#EAB308",
+  ink: "#141530",
+  muted: "#5F6380",
+} as const;
+export type StreakSide = "patient" | "doctor";
+
+export const StreakFonts = {
+  medium: "PlusJakartaSans_500Medium",
+  semibold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+  extra: "PlusJakartaSans_800ExtraBold",
+} as const;

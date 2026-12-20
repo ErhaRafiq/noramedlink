@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Alert, Button, Card, EmptyState, Screen, Skeleton, Text } from "@/components/ui";
 import { Spacing } from "@/constants/theme";
+import { DoctorClinicPanel } from "@/features/streaks/components/DoctorClinicPanel";
 import { NotificationsBell } from "@/features/notifications/Bell";
 import { DoctorReviewNotice, EmailVerifyNotice } from "@/features/auth/AccountNotices";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
@@ -27,6 +28,7 @@ export function TodayScreen() {
       <NotificationsBell />
       <EmailVerifyNotice />
       <DoctorReviewNotice />
+      <DoctorClinicPanel />
 
       {overview.isPending ? (
         <View accessibilityRole="progressbar" accessibilityLabel="Loading your appointments" style={styles.group}>

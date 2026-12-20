@@ -20,6 +20,7 @@ import {
   paymentLine,
   statusLabel,
 } from "../logic";
+import { PatientStreaksPanel } from "@/features/streaks/components/PatientStreaksPanel";
 import { careKeys, useAllAppointments } from "../queries";
 import { clinicDay, clinicTime } from "../time";
 import type { Appointment } from "../types";
@@ -41,6 +42,7 @@ export function MyAppointmentsScreen() {
 
   return (
     <Screen edges={["left", "right"]} refresh={{ refreshing, onRefresh: refresh }}>
+      <PatientStreaksPanel />
       {list.isPending ? (
         <View accessibilityRole="progressbar" accessibilityLabel="Loading appointments" style={styles.group}>
           <Skeleton height={110} />
