@@ -131,7 +131,7 @@ the weights. It is built once from the same official weights (never committed, n
 
 1. `backend\venv\Scripts\python.exe <llama.cpp b13077 source>\convert_hf_to_gguf.py backend\models\medgemma\medgemma-1.5-4b-it\hf --mmproj --outtype f16 --outfile backend\models\medgemma\mmproj-medgemma-1.5-4b-it-f16.gguf` (851 MB).
 2. Start the server with it: `llama-server -m medgemma-1.5-4b-it-Q4_K_M.gguf --mmproj mmproj-medgemma-1.5-4b-it-f16.gguf --host 127.0.0.1 --port 8080 -c 4096 -t 4 --parallel 1 --cache-ram 0`. `GET /props` must show `"vision": true`.
-3. **Live server:** copy the projector to `/opt/nora/models/`, then add `--mmproj /models/mmproj-medgemma-1.5-4b-it-f16.gguf` to the `llm` command in `deploy/docker-compose.yml`, raise `-c` to 4096 and `mem_limit` to about 6500m, and restart the `medgemma` profile. Do the copy first: the server will not start if the file named by `--mmproj` is missing, which would also stop the summary paragraph.
+3. **Live server:** copy the projector to `/opt/nora/models/`, then add `--mmproj /models/mmproj-medgemma-1.5-4b-it-f16.gguf` to the `llm` command in `deploy/docker-compose.yml`, raise `-c` to 4096 and `mem_limit` to 6000m (already done in the compose file), and set `MEDGEMMA_ENABLED=1` in `/opt/nora/.env`. Do the copy first: the server will not start if the file named by `--mmproj` is missing, which would also stop the summary paragraph.
 
 How an upload is routed (`services/image_reading.py`, `routers/reports.py`):
 
