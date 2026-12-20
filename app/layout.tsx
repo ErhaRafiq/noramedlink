@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Nunito } from "next/font/google";
 import "./globals.css";
 import { SessionWatcher } from "@/components/auth/SessionWatcher";
 import { APPLY_TEXT_SIZE_SCRIPT } from "@/components/ui/TextSizeControl";
 import { NotificationsProvider } from "@/components/notifications/NotificationsProvider";
 
-// Inter for the interface (weights 400 to 600), JetBrains Mono for figures and meta.
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-sans" });
+// Nunito for the interface (rounded, friendly), JetBrains Mono for figures and meta.
+const nunito = Nunito({ subsets: ["latin"], display: "swap", variable: "--font-sans", weight: ["400", "500", "600", "700", "800"] });
 const mono = JetBrains_Mono({ subsets: ["latin"], display: "swap", variable: "--font-mono" });
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F5F8F7",
+  themeColor: "#FFF7FA",
 };
 
 export default function RootLayout({
@@ -29,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${nunito.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: APPLY_TEXT_SIZE_SCRIPT }} />
       </head>

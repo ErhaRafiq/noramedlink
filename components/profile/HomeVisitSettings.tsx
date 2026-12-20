@@ -76,7 +76,7 @@ function SettingsForm({
       </p>
       <form className="space-y-5" onSubmit={submit} noValidate aria-label="Home-visit settings">
         <label className="flex items-start gap-3 text-sm text-ink">
-          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="mt-1 h-4 w-4 accent-[#4F46E5]" />
+          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="mt-1 h-4 w-4 accent-[#C42F7A]" />
           <span className="font-medium">I take home visits</span>
         </label>
         <TextField

@@ -55,12 +55,12 @@ export function getUpcomingAppointment(appointments: Appointment[]) {
 }
 
 const DEPARTMENT_GRADIENTS: Record<DepartmentSlug, string> = {
-  heart: "from-rose-400 via-fuchsia-500 to-indigo-500",
+  heart: "from-rose-400 via-fuchsia-500 to-violet-500",
   kidney: "from-cyan-400 via-sky-500 to-blue-500",
   ortho: "from-slate-300 via-slate-400 to-slate-500",
   lab: "from-red-400 via-rose-500 to-orange-500",
   medicine: "from-violet-400 via-fuchsia-500 to-pink-500",
-  general: "from-blue-400 via-indigo-500 to-cyan-500",
+  general: "from-blue-400 via-violet-500 to-cyan-500",
 };
 
 /** Label and colour for a report's department (unknown values fall back to General). */

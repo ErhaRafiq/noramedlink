@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 export function Card({ className, interactive = false, ...props }: ComponentProps<"section"> & { interactive?: boolean }) {
   return (
     <section
-      className={cn("min-w-0 scroll-mt-24 rounded-card border border-line bg-white p-6 shadow-card", interactive && "floating-card", className)}
+      className={cn("min-w-0 scroll-mt-24 rounded-card border border-line bg-white/80 p-6 shadow-card backdrop-blur-md", interactive && "floating-card", className)}
       {...props}
     />
   );

@@ -3,34 +3,34 @@
 @tailwind utilities;
 
 /*
- * Design tokens. Calm green-grey neutrals, ONE indigo accent (#4F46E5), white cards with a hairline border and a
- * soft shadow. tailwind.config.js exposes the same values as `brand-*`, `ink`, `surface-*` and `line` utilities;
- * prefer those in components. Base text is 15px / 1.5 in Inter.
+ * Design tokens. Soft blush neutrals, ONE rose accent (#C42F7A; lavender, peach and mint only as quiet companions), glass cards
+ * with a hairline border and a soft shadow, pill buttons, Nunito. tailwind.config.js exposes the same values as `brand-*`, `ink`, `surface-*` and `line` utilities;
+ * prefer those in components. Base text is 15px / 1.5 in Nunito.
  */
 @layer base {
   :root {
-    --background: #f5f8f7;
+    --background: #fff7fa;
     --card: #ffffff;
-    --card-soft: #f0f4f3;
-    --primary-text: #0f1f1e;
-    --secondary-text: #5b6b6a;
-    --accent: #4f46e5;
-    --accent-dark: #3730a3;
-    --accent-soft: #eef0ff;
-    --accent-end: #6366f1;
-    --border: #e5ecEb;
-    --border-input: #d5dfde;
-    --border-button: #dce5e4;
-    --divider: #eef3f2;
-    --input-bg: #fbfcfc;
+    --card-soft: #fff0f5;
+    --primary-text: #3b1f3a;
+    --secondary-text: #7d5f79;
+    --accent: #c42f7a;
+    --accent-dark: #a12566;
+    --accent-soft: #ffe4ec;
+    --accent-end: #e04b8f;
+    --border: #f3dde6;
+    --border-input: #e8c9d6;
+    --border-button: #f0c6d6;
+    --divider: #f8e8ef;
+    --input-bg: #fffbfd;
     --warn-bg: #fff3e0;
     --warn-text: #8a4b00;
     --warn-dot: #e0862f;
-    --neutral-bg: #f0f4f3;
-    --neutral-text: #3d4f4e;
+    --neutral-bg: #fff0f5;
+    --neutral-text: #5e3f5b;
     --danger-border: #f3c9b5;
     --danger-text: #a23b0c;
-    --shadow-card: 0 1px 2px rgba(15, 40, 38, 0.04), 0 12px 32px -18px rgba(15, 40, 38, 0.18);
+    --shadow-card: 0 1px 2px rgba(120, 40, 90, 0.05), 0 14px 34px -20px rgba(120, 40, 90, 0.3);
     --success: #1f9d6b;
     --warning: #e0862f;
     --error: #d14343;
@@ -43,8 +43,10 @@
 
   body {
     background-color: var(--background);
-    background-image: radial-gradient(900px 520px at 100% 0%, var(--accent-soft), transparent 70%);
+    background-image: radial-gradient(760px 520px at 100% 0%, rgba(184, 164, 255, 0.3), transparent 70%),
+      radial-gradient(640px 480px at 0% 100%, rgba(255, 201, 181, 0.32), transparent 70%);
     background-repeat: no-repeat;
+    background-attachment: fixed;
     color: var(--primary-text);
     font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 15px;
@@ -73,8 +75,8 @@
   }
 
   ::selection {
-    background: rgba(79, 70, 229, 0.18);
-    color: #0f1f1e;
+    background: rgba(196, 47, 122, 0.18);
+    color: #3b1f3a;
   }
 }
 
@@ -87,16 +89,21 @@
   /* ── Buttons (44px minimum height) ───────────────────────────────────────── */
   .gradient-button,
   .primary-button {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-5 py-2.5 text-sm font-semibold text-white transition duration-150 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
-    background: var(--accent);
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white transition duration-150 ease-out active:translate-y-[3px] disabled:cursor-not-allowed disabled:opacity-60;
+    background: linear-gradient(180deg, var(--accent-end), var(--accent));
+    box-shadow: 0 4px 0 rgba(120, 25, 75, 0.35), 0 12px 22px -12px rgba(196, 47, 122, 0.55);
   }
   .gradient-button:hover,
   .primary-button:hover {
-    background: var(--accent-dark);
+    background: linear-gradient(180deg, var(--accent), var(--accent-dark));
+  }
+  .gradient-button:active,
+  .primary-button:active {
+    box-shadow: 0 1px 0 rgba(120, 25, 75, 0.35), 0 6px 12px -10px rgba(196, 47, 122, 0.5);
   }
 
   .secondary-button {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control border bg-white px-5 py-2.5 text-sm font-semibold text-ink transition duration-150 ease-out hover:bg-surface-soft active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border bg-white px-5 py-2.5 text-sm font-bold text-ink shadow-[0_3px_0_rgba(120,40,90,0.1)] transition duration-150 ease-out hover:bg-surface-soft active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-60;
     border-color: var(--border-button);
   }
 
@@ -130,7 +137,7 @@
   }
 
   .nm-sidebar-item {
-    @apply flex min-h-[40px] items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-indigo-100 transition-colors duration-150 hover:bg-white/10 hover:text-white;
+    @apply flex min-h-[40px] items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-rose-100 transition-colors duration-150 hover:bg-white/10 hover:text-white;
   }
 
   .nm-sidebar-item-active {
@@ -218,8 +225,11 @@
 /* ── Status colours: one set for every alert, chip and flag ───────────────────────────────────────────────
    Tailwind's blue becomes the single accent; amber becomes the warning palette. Severity always keeps its words. */
 .bg-blue-50, .bg-blue-50\/80, .bg-blue-50\/60, .bg-blue-50\/50, .bg-blue-50\/40, .bg-blue-50\/30, .bg-blue-100 { background-color: var(--accent-soft); }
-.border-blue-100, .border-blue-200, .border-blue-300, .border-blue-400 { border-color: #d9dcfb; }
+.border-blue-100, .border-blue-200, .border-blue-300, .border-blue-400 { border-color: #f3c6d9; }
 .text-blue-950, .text-blue-900, .text-blue-800, .text-blue-700, .text-blue-600, .text-blue-500 { color: var(--accent-dark); }
+.bg-teal-50, .bg-teal-50\/60 { background-color: var(--accent-soft); }
+.border-teal-100 { border-color: #f3c6d9; }
+.text-teal-950, .text-teal-900, .text-teal-900\/80, .text-teal-800, .text-teal-700, .text-teal-600 { color: var(--accent-dark); }
 .bg-amber-50, .bg-amber-50\/40 { background-color: var(--warn-bg); }
 .text-amber-950, .text-amber-900, .text-amber-800, .text-amber-700 { color: var(--warn-text); }
 .text-amber-600, .text-amber-500 { color: var(--warn-dot); }
@@ -234,14 +244,9 @@
   body { background-image: none !important; }
 }
 
-/* ── Cycle tracking: rose / lavender palette, scoped to .cy (light) and .cy.cy-dark (plum). Nothing else changes. ── */
+/* ── Cycle tracking: rose / lavender palette, scoped to .cy (light) and .cy.cy-dark (plum). Same palette as the rest of the site, plus a plum dark mode. ── */
 @layer components {
   .cy {
-    --accent: #e8467c;
-    --accent-dark: #c9356a;
-    --accent-soft: #ffe4ec;
-    --accent-end: #f45b8c;
-    --border-button: #f3c6d6;
     --cy-bg: #fff7fa;
     --cy-card: rgba(255, 255, 255, 0.78);
     --cy-card-border: rgba(244, 91, 140, 0.16);
@@ -252,7 +257,6 @@
     --cy-lavender: #b8a4ff;
     --cy-peach: #ffc9b5;
     --cy-mint: #9ee6cf;
-    font-family: var(--font-cycle), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
     color: var(--cy-text);
     position: relative;
     isolation: isolate;

@@ -46,7 +46,7 @@ function readTheme() {
   }
 }
 
-/** /dashboard/patient/cycle: a rose-and-lavender section (with an optional plum dark mode) inside the otherwise indigo site. */
+/** /dashboard/patient/cycle: a rose-and-lavender section (with an optional plum dark mode) with a plum dark mode. */
 export function CycleView() {
   const guard = useAuthGuard("patient");
   if (guard.status === "checking") return <PageLoader message="Checking your session..." />;
