@@ -67,7 +67,7 @@ def test_defaults():
     defaults = Settings()
     assert defaults.rate_limit_default == "200/minute"
     assert defaults.rate_limit_login_account == "5/minute"
-    assert defaults.max_upload_mb == 10
+    assert defaults.max_upload_mb == 25
     assert defaults.access_token_expire_minutes == 15
     assert defaults.trusted_proxy_ips == ["127.0.0.1", "::1"]
 

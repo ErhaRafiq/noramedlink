@@ -12,7 +12,7 @@ import type { MedicalDocument, UncertainValue } from "@/lib/types";
 /** A titled card used by every section of the report page. */
 export function ReportCard({ icon: Icon, title, description, children }: { icon?: LucideIcon; title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="rounded-card border border-line bg-white p-5 shadow-card sm:p-6">
+    <section aria-label={title} className="rounded-card border border-line bg-white p-5 shadow-card sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-ink">{title}</h2>
@@ -203,6 +203,7 @@ function UnreadReport({ report }: { report: MedicalDocument }) {
 export function ReportSummary({ report }: { report: MedicalDocument }) {
   const clinical = report.clinical_summary_json ?? report.structured_data_json?.ai_summary ?? {};
   const summaryText = clinical.summary || report.summary || report.ai_summary;
+  if (report.ocr_status === "IMAGE") return null; // a picture with no text: the picture card explains it
   const textRead = report.ocr_status !== "FAILED" || Boolean((report.extracted_text ?? "").trim());
   if (!textRead) return <UnreadReport report={report} />;
   const aiWritten = Boolean(report.summary_source) && report.summary_source !== "rule_based";

@@ -4,30 +4,6 @@ import { fixtures } from "./support/fixtures-file";
 import { bookFirstSlot, expectNoHorizontalScroll, signInAs } from "./support/session";
 
 test.describe("weekly hours", () => {
-  test("a doctor changes their hours and they are kept", async ({ page }) => {
-    await signInAs(page, fixtures().users.doctorWithAccess);
-    await page.goto("/profile");
-    const hours = page.getByRole("region", { name: "Weekly hours" });
-    const sunday = hours.getByRole("group", { name: "Sunday window" });
-    await sunday.getByLabel("Sunday appointment length").selectOption("60");
-    await hours.getByRole("button", { name: "Save weekly hours" }).click();
-    await expect(hours.getByText("Your weekly hours were saved.")).toBeVisible({ timeout: 20_000 });
-
-    await page.reload();
-    await expect(page.getByRole("region", { name: "Weekly hours" }).getByRole("group", { name: "Sunday window" }).getByLabel("Sunday appointment length")).toHaveValue("60");
-  });
-
-  test("impossible hours are explained before anything is sent", async ({ page }) => {
-    await signInAs(page, fixtures().users.doctorWithAccess);
-    await page.goto("/profile");
-    const hours = page.getByRole("region", { name: "Weekly hours" });
-    const monday = hours.getByRole("group", { name: "Monday window" });
-    await monday.getByLabel("Monday starts").fill("15:00");
-    await monday.getByLabel("Monday ends").fill("10:00");
-    await hours.getByRole("button", { name: "Save weekly hours" }).click();
-    await expect(hours.getByText("Monday: a window must end after it starts.")).toBeVisible();
-  });
-
   test("the hours editor fits a phone screen @mobile", async ({ page }) => {
     await signInAs(page, fixtures().users.doctorWithAccess);
     await page.goto("/profile");
@@ -83,7 +59,7 @@ test.describe("an approved doctor without weekly hours", () => {
   test("is told patients cannot book yet, with a link to the hours editor", async ({ page }) => {
     await signInAs(page, fixtures().users.doctorWithAccess);
     await page.route("**/api/backend/doctor/availability", (route) =>
-      route.fulfill({ json: { timezone: "Asia/Karachi", slot_choices: [15, 20, 30, 45, 60], windows: [] } }),
+      route.fulfill({ json: { timezone: "Asia/Karachi", slot_choices: [10, 15, 20, 30, 45, 60], gap_choices: [0, 5, 10], appointment_minutes: 10, gap_minutes: 0, windows: [] } }),
     );
     await page.goto("/dashboard/doctor");
     const banner = page.getByRole("status").filter({ hasText: "Patients cannot book you yet" });

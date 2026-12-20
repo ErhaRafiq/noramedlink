@@ -16,7 +16,7 @@ export type FileQueueItem = {
   error?: string;
   report?: MedicalDocument;
 };
-export type UploadOptions = { title: string; category: string };
+export type UploadOptions = { title: string; category: string; kind: "auto" | "document" | "xray" };
 
 function newId() {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -46,7 +46,7 @@ export function useUploadQueue({
         }
         valid.push({ id: newId(), file, step: "idle" });
       }
-      if (skipped > 0) notify("error", `${skipped} file(s) exceeded the 10 MB limit and were skipped.`);
+      if (skipped > 0) notify("error", `${skipped} file(s) exceeded the 25 MB limit and were skipped.`);
       if (valid.length > 0) setQueue((prev) => [...prev, ...valid]);
     },
     [notify],
@@ -64,16 +64,25 @@ export function useUploadQueue({
       try {
         const file = await shrinkLargeImage(item.file);
         if (file !== item.file) update({ file });
-        if (file.size > MAX_UPLOAD_BYTES) throw new Error("File is larger than 10 MB.");
+        if (file.size > MAX_UPLOAD_BYTES) throw new Error("File is larger than 25 MB.");
         const formData = new FormData();
         formData.append("file", file);
         formData.append("title", options.title.trim());
         // "auto" lets the backend detect the department from the text ("general" would pin it).
         formData.append("category", options.category === "all" ? "auto" : options.category);
+        formData.append("kind", options.kind);
         const report = await api.uploadReport(formData);
         onUploaded(report);
         update({ step: "done", report });
-        if (report.ocr_status === "FAILED") {
+        const reading = report.structured_data_json?.image_reading;
+        if (report.ocr_status === "IMAGE" || (report.ocr_status === "FAILED" && reading)) {
+          notify(
+            "info",
+            reading?.status === "unavailable"
+              ? `${report.title} was saved. AI image reading is not switched on on this server.`
+              : `${report.title} was saved. AI is looking at the picture; open the report in a few minutes.`,
+          );
+        } else if (report.ocr_status === "FAILED") {
           notify("info", `${report.title} was saved, but its text could not be read. Open the report to type it in.`);
         } else {
           notify("success", `${report.title} uploaded and its text was read.`);

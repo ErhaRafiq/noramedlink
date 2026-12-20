@@ -263,6 +263,7 @@ export type MedicalDocument = {
   detected_keywords: string[];
   structured_sections: Record<string, string>;
   structured_data_json?: {
+    image_reading?: ImageReading;
     fields?: Record<string, string>;
     department?: string;
     department_slug?: string;
@@ -1010,7 +1011,19 @@ export type DaySlots = { day: string; slots: Slot[] };
 export type SlotsResponse = { timezone: string; days: DaySlots[] };
 
 export type AvailabilityWindow = { weekday: number; start_time: string; end_time: string; slot_minutes: number };
-export type Availability = { timezone: string; slot_choices: number[]; windows: AvailabilityWindow[] };
+export type Availability = {
+  timezone: string;
+  slot_choices: number[];
+  gap_choices: number[];
+  /** The doctor's ONE appointment length, and the idle gap between patients. */
+  appointment_minutes: number;
+  gap_minutes: number;
+  windows: AvailabilityWindow[];
+};
+
+export type Place = { name: string; address: string; city: string; latitude: number; longitude: number };
+export type ClinicLocation = { clinic_name: string; address: string | null; city: string | null; latitude: number | null; longitude: number | null };
+export type ClinicLocationInput = { clinic_name: string; address: string; city: string | null; latitude: number; longitude: number };
 
 export type Review = { rating: number; comment: string | null; created_at: string };
 
@@ -1600,3 +1613,13 @@ export type ConsultRun = {
   next_step: string;
 };
 export type ConsultAssessment = Record<string, number | boolean | string>;
+
+/** MedGemma's reading of a picture (an X-ray, or a photo OCR could not read); kept in structured_data_json.image_reading. */
+export type ImageReading = {
+  kind: "xray" | "transcribe";
+  status: "queued" | "reading" | "ready" | "rejected" | "failed" | "unavailable";
+  label: string;
+  advisory: string;
+  text?: string;
+  reason?: string;
+};

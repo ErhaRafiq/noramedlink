@@ -120,9 +120,9 @@ test.describe("patient dashboard", () => {
     await page.locator("input[type=file]").first().setInputFiles({ name: "e2e-scan.png", mimeType: "image/png", buffer: tinyPng() });
     await page.getByLabel("Report title").fill("phase0-test e2e upload");
     await page.getByRole("button", { name: "Upload 1 File(s)" }).click();
-    // No OCR key in this environment: the report is saved and the message says the text was not read.
-    await expect(page.getByText("was saved, but its text could not be read")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Saved · text not read")).toBeVisible();
+    // A picture with no text is kept for the image model (off in this environment): saved, and it says so honestly.
+    await expect(page.getByText("AI image reading is not switched on on this server")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Saved · picture for AI to look at")).toBeVisible();
     await expect(page.getByText(/AI summary ready|AI Summary Generated/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^phase0-test e2e upload/ })).toBeVisible();
   });

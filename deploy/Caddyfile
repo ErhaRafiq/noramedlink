@@ -12,9 +12,9 @@ www.{$WEB_DOMAIN} {
 # The mobile app calls the API directly, so it has its own address.
 {$API_DOMAIN} {
 	encode zstd gzip
-	# Reports are up to 10 MB; a little more for the form around them.
+	# Reports are up to 25 MB (MAX_UPLOAD_MB in the API); a little more for the form around them.
 	request_body {
-		max_size 12MB
+		max_size 27MB
 	}
 	reverse_proxy api:8000
 }

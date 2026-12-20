@@ -3,6 +3,7 @@
 Helpers live in services/report_service.py. Every query is scoped to the signed-in patient.
 """
 
+import logging
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
@@ -15,6 +16,7 @@ from models import MedicalDepartment, PatientReport, User
 from pagination import Page, PageParams, page_params, paginate
 from rate_limit import AI_LIMIT, UPLOAD_LIMIT, limiter
 from schemas import DepartmentTileOut, PatientReportOut, PatientReportUpdateRequest
+from services import image_reading
 from services.file_service import save_upload_file, stored_path_to_disk_path
 from services.report_ocr import extract_report_text
 from services.report_service import (
@@ -37,6 +39,8 @@ from services.report_text import (
     build_ocr_result,
     department_slug,
 )
+
+logger = logging.getLogger("nora.reports")
 
 router = APIRouter(prefix="/patient/reports", tags=["patient reports"])
 
@@ -148,12 +152,19 @@ async def upload_report(
     department: str | None = Form(default=None),
     category: str | None = Form(default=None),
     extracted_text: str | None = Form(default=None),
+    kind: str | None = Form(default=None),
     file: UploadFile = File(...),
     current_user: User = Depends(require_patient),
     db: Session = Depends(get_db),
 ):
     """Store a report file and process its text. If the browser sends the text already
-    (extracted_text), that text is processed instead of reading the file with local OCR."""
+    (extracted_text), that text is processed instead of reading the file with local OCR.
+
+    `kind` is the patient's choice for a picture: "xray" (straight to the image model), "document" or "auto"/empty. A text PDF
+    takes the text pipeline whatever the choice; a photo is read by OCR and, when OCR read it poorly, by MedGemma too."""
+    choice = (kind or "auto").strip().lower()
+    if choice not in ("auto", "document", "xray"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "kind must be auto, document or xray.")
     manual_department = requested_department(department or category)
     storage_department = department_slug(manual_department or "general")
     stored_path, file_type = await save_upload_file(file, storage_department, patient_id=current_user.id)
@@ -170,9 +181,14 @@ async def upload_report(
         upload_date=datetime.now(UTC),
     )
 
+    picture = file_type.lower() in image_reading.IMAGE_SUFFIXES
+    route = image_reading.Route("text", "not a picture")
     try:
         local_text = (extracted_text or "").strip()
-        if local_text:
+        if picture and choice == "xray" and not local_text:
+            route = image_reading.choose_route(file_type=file_type, kind=choice, ocr_text="", ocr_score=None)
+            ocr_result = None
+        elif local_text:
             ocr_result = build_ocr_result(local_text, original_name, manual_department)
             ocr_result.setdefault("structured_data_json", {})["source"] = "client_local_ocr"
         else:
@@ -181,11 +197,23 @@ async def upload_report(
                 original_name,
                 manual_department,
             )
-        final_department = manual_department or str(ocr_result.get("department_name") or "General")
-        report.department = get_department(db, final_department)
-        analysis = await analyze_report_result(ocr_result, final_department, current_user)
-        summary = str(analysis.get("summary_text") or ocr_result.get("summary") or "")
-        apply_ocr_result(report, ocr_result, final_department, summary)
+        if ocr_result is None:  # an X-ray: nothing to read as text, the picture goes to the image model
+            _keep_picture_only(report, db, manual_department, route)
+        else:
+            if picture:
+                route = image_reading.choose_route(
+                    file_type=file_type,
+                    kind=choice,
+                    ocr_text=str(ocr_result.get("cleaned_text") or ""),
+                    ocr_score=ocr_result.get("confidence"),
+                )
+            final_department = manual_department or str(ocr_result.get("department_name") or "General")
+            report.department = get_department(db, final_department)
+            analysis = await analyze_report_result(ocr_result, final_department, current_user)
+            summary = str(analysis.get("summary_text") or ocr_result.get("summary") or "")
+            apply_ocr_result(report, ocr_result, final_department, summary)
+            if route.name == "transcribe":
+                _add_reading(report, route)
     except OcrError as exc:
         # Saved without text: no summary, and "not validated" (no rule ran). The reason is kept in
         # structured_data_json["error"] for the report page.
@@ -205,14 +233,57 @@ async def upload_report(
             "source": "local_ocr",
             "error": str(exc),
         }
+        if picture and exc.status_code == 422:  # a picture with no text OCR could use: let the image model look at it
+            route = image_reading.choose_route(file_type=file_type, kind=choice, ocr_text="", ocr_score=None)
+            if route.name == "xray":
+                _keep_picture_only(report, db, manual_department, route)
+            else:
+                _add_reading(report, route)
 
     db.add(report)
     db.flush()
-    if report.ocr_status != "FAILED":
+    if report.ocr_status not in ("FAILED", "IMAGE"):
         db.add(create_report_ai_analysis(report))
     db.commit()
     db.refresh(report)
+    logger.info(
+        "Report %s: %s, %d letters and digits of text read, route %s (%s).",
+        report.id,
+        file_type,
+        image_reading.letters_and_digits(report.extracted_text or ""),
+        route.name,
+        route.reason,
+    )
+    if image_reading.state_of(report).get("status") == "queued":
+        image_reading.enqueue(report.id)
     return report_to_out(report)
+
+
+def _add_reading(report: PatientReport, route: image_reading.Route) -> None:
+    """Keep a picture for the image model next to the text OCR read (or failed to read)."""
+    data = dict(report.structured_data_json or {})
+    data["image_reading"] = image_reading.initial_state(route.name)
+    report.structured_data_json = data
+
+
+def _keep_picture_only(report: PatientReport, db: Session, department: str | None, route: image_reading.Route) -> None:
+    """An X-ray or a picture with no text: saved with its picture and no text summary; the image model reads it later."""
+    name = department or "General"
+    report.department = get_department(db, name)
+    report.ocr_status = "IMAGE"
+    report.ocr_confidence = None
+    report.extracted_text = None
+    report.formatted_text = None
+    report.summary = None
+    report.validation_status = "NOT_VALIDATED"
+    report.structured_data_json = {
+        "fields": {},
+        "department": name,
+        "department_slug": department_slug(name),
+        "detected_keywords": [],
+        "source": "image",
+        "image_reading": image_reading.initial_state(route.name),
+    }
 
 
 @router.patch("/{report_id}", response_model=PatientReportOut)

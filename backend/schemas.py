@@ -702,16 +702,23 @@ class AvailabilityWindow(BaseModel):
     weekday: int = Field(ge=0, le=6)  # 0 = Monday
     start_time: time
     end_time: time
-    slot_minutes: int = 30
+    slot_minutes: int = 10  # always the doctor's one appointment length; kept so older clients keep working
 
 
 class AvailabilityIn(BaseModel):
     windows: list[AvailabilityWindow] = Field(max_length=28)
+    # The doctor's ONE appointment length and the gap between patients. Left out: the length of the first window is used
+    # (older clients), and the gap stays as it is.
+    appointment_minutes: int | None = None
+    gap_minutes: int | None = None
 
 
 class AvailabilityOut(BaseModel):
     timezone: str
     slot_choices: list[int]
+    gap_choices: list[int]
+    appointment_minutes: int
+    gap_minutes: int
     windows: list[AvailabilityWindow]
 
 
@@ -1799,3 +1806,33 @@ class HelpChatOut(BaseModel):
     emergency: bool
     suggestions: list[HelpChatLink]
     disclaimer: str
+
+
+# --- clinic location (routers/clinic_location.py) --------------------------------------------------------
+class PlaceOut(BaseModel):
+    name: str
+    address: str
+    city: str
+    latitude: float
+    longitude: float
+
+
+class ClinicLocationIn(BaseModel):
+    clinic_name: str = Field(min_length=2, max_length=180)
+    address: str = Field(min_length=3, max_length=400)
+    city: str | None = Field(default=None, max_length=80)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+    @field_validator("clinic_name", "address", "city")
+    @classmethod
+    def tidy_text(cls, value: str | None) -> str | None:
+        return _clean(value)
+
+
+class ClinicLocationOut(BaseModel):
+    clinic_name: str
+    address: str | None
+    city: str | None
+    latitude: float | None
+    longitude: float | None

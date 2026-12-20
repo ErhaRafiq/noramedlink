@@ -63,6 +63,7 @@ ACTIONS = {
     "account.reactivate": "signed in again and reactivated their account",
     "account.delete": "deleted their account",
     "account.avatar_change": "changed their profile picture",
+    "doctor.clinic_location_change": "changed the clinic location",
     "account.avatar_remove": "removed their profile picture",
     "admin.doctor_approve": "approved a doctor",
     "admin.doctor_reject": "rejected a doctor",

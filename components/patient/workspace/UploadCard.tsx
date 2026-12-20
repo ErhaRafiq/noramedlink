@@ -17,6 +17,7 @@ type UploadQueue = ReturnType<typeof useUploadQueue>;
 export function UploadCard({ upload, onAllUploaded }: { upload: UploadQueue; onAllUploaded: () => void }) {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("all");
+  const [kind, setKind] = useState<"auto" | "document" | "xray">("auto");
   const [dragActive, setDragActive] = useState(false);
 
   const idleCount = upload.queue.filter((i) => i.step === "idle").length;
@@ -28,14 +29,14 @@ export function UploadCard({ upload, onAllUploaded }: { upload: UploadQueue; onA
   }
 
   async function uploadAll() {
-    if (await upload.uploadAll({ title, category })) onAllUploaded();
+    if (await upload.uploadAll({ title, category, kind })) onAllUploaded();
   }
 
   return (
     <DashCard>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-[17px] font-semibold text-ink">Upload &amp; Understand with AI</h2>
-        <span className="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-full border border-blue-100">Max 10 MB each</span>
+        <span className="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-full border border-blue-100">Max 25 MB each</span>
       </div>
 
       <div
@@ -96,6 +97,11 @@ export function UploadCard({ upload, onAllUploaded }: { upload: UploadQueue; onA
               className="form-field text-sm"
               placeholder="Report title (optional)"
             />
+            <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} aria-label="What are you uploading" className="form-field text-sm sm:col-span-2">
+              <option value="auto">What is it? Let Nora decide</option>
+              <option value="document">A report or prescription (text on paper)</option>
+              <option value="xray">An X-ray or scan picture</option>
+            </select>
             <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Report category" className="form-field text-sm">
               <option value="all">Auto-detect category</option>
               {DEPARTMENTS.map((d) => (
@@ -175,7 +181,9 @@ function UploadQueueRow({ item, onRemove }: { item: FileQueueItem; onRemove: () 
             </span>
           )}
           {item.step === "done" &&
-            (textNotRead ? (
+            (item.report?.ocr_status === "IMAGE" ? (
+              <span className="text-xs text-blue-700 font-semibold">Saved · picture for AI to look at</span>
+            ) : textNotRead ? (
               <span className="text-xs text-amber-700 font-semibold">Saved · text not read</span>
             ) : (
               <span className="text-xs text-emerald-600 font-semibold">Saved · text read</span>

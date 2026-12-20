@@ -23,6 +23,7 @@ from routers import (
     auth,
     avatars,
     body_measurements,
+    clinic_location,
     clinical_summary,
     consultations,
     cycle,
@@ -48,7 +49,7 @@ from routers import (
     vitals,
     vitals_tracker,
 )
-from services import cycle_reminders, email_outbox, push, vitals_reminders
+from services import cycle_reminders, email_outbox, image_reading, push, vitals_reminders
 from services.home_visits import worker as home_visit_worker
 from services.icse import ai_jobs
 
@@ -90,6 +91,9 @@ async def lifespan(app: FastAPI):
     summaries = asyncio.create_task(
         ai_jobs.run_worker(stop)
     )  # writes the AI paragraph of a summary (only with MEDGEMMA_ENABLED=1)
+    pictures = asyncio.create_task(
+        image_reading.run_worker(stop)
+    )  # reads X-rays and hard-to-read photos with MedGemma (only with MEDGEMMA_ENABLED=1)
     warm = asyncio.create_task(asyncio.to_thread(_warm_up_models))  # local models: not a paid or outside service
     try:
         yield
@@ -101,6 +105,7 @@ async def lifespan(app: FastAPI):
         vitals_tasks.cancel()
         pushes.cancel()
         summaries.cancel()
+        pictures.cancel()
         if warm:
             warm.cancel()
 
@@ -153,6 +158,7 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(account_email.router)
 app.include_router(account.router)
 app.include_router(avatars.router)
+app.include_router(clinic_location.router)
 app.include_router(admin.router)
 app.include_router(admin_pmdc.router)
 app.include_router(patient_insights.router)

@@ -399,3 +399,78 @@ def test_reminders_are_hidden_until_due_and_removed_when_the_visit_moves(db, doc
     assert "appointment_confirmed" in visible and "appointment_reminder" not in visible
     notifications.clear_reminders(db, appointment.id)
     assert db.query(Notification).filter_by(kind="appointment_reminder").count() == 0
+
+
+# --- one appointment length per doctor, and a gap ----------------------------------------------------
+
+
+def test_a_doctor_with_9_to_1_hours_gets_24_ten_minute_slots(db, doctor):
+    scheduling.save_windows(
+        db, doctor.id, [WindowInput(0, time(9), time(13), 10)], appointment_minutes=10, gap_minutes=0
+    )
+    [(_, slots)] = scheduling.slots_range(db, doctor.id, MONDAY, 1, now=NOW)
+    assert len(slots) == 24 and all(s.minutes == 10 and s.available for s in slots)
+    assert slots[0].start == clinic(MONDAY, 9) and slots[-1].end == clinic(MONDAY, 13)
+
+
+def test_the_new_doctor_default_is_ten_minutes(db):
+    user = make_user(db, "New Doc", "DOCTOR")
+    db.add(DoctorProfile(user_id=user.id, pmdc_number="2", specialization="X", hospital_name="H"))
+    db.commit()
+    assert scheduling.doctor_settings(db, user.id) == (10, 0)
+
+
+def test_the_doctors_one_length_wins_over_a_stale_per_window_value(db, doctor):
+    row = db.query(DoctorAvailability).filter(DoctorAvailability.doctor_id == doctor.id).first()
+    row.slot_minutes = 30  # an old row from before the single setting
+    profile = db.query(DoctorProfile).filter(DoctorProfile.user_id == doctor.id).first()
+    profile.appointment_minutes = 20
+    db.commit()
+    [(_, slots)] = scheduling.slots_range(db, doctor.id, MONDAY, 1, now=NOW)
+    assert all(s.minutes == 20 for s in slots) and len(slots) == 6  # 09:00-11:00 in 20-minute slots
+
+
+def test_a_gap_between_patients_is_idle_time_not_a_slot(db, doctor):
+    scheduling.save_windows(
+        db, doctor.id, [WindowInput(0, time(9), time(10), 10)], appointment_minutes=10, gap_minutes=5
+    )
+    [(_, slots)] = scheduling.slots_range(db, doctor.id, MONDAY, 1, now=NOW)
+    assert [s.start for s in slots] == [
+        clinic(MONDAY, 9),
+        clinic(MONDAY, 9, 15),
+        clinic(MONDAY, 9, 30),
+        clinic(MONDAY, 9, 45),
+    ]
+
+
+def test_changing_the_length_leaves_a_booked_appointment_alone(db, doctor, patient):
+    scheduling.save_windows(db, doctor.id, [WindowInput(0, time(9), time(11), 30)], appointment_minutes=30)
+    booked = Appointment(
+        user_id=patient.id,
+        doctor_id=doctor.id,
+        doctor_name="x",
+        date=clinic(MONDAY, 9),
+        duration_minutes=30,
+        status="BOOKED",
+    )
+    db.add(booked)
+    db.commit()
+    scheduling.save_windows(db, doctor.id, [WindowInput(0, time(9), time(11), 10)], appointment_minutes=10)
+    db.refresh(booked)
+    assert booked.duration_minutes == 30 and scheduling.as_utc(booked.date) == clinic(MONDAY, 9)
+    [(_, slots)] = scheduling.slots_range(db, doctor.id, MONDAY, 1, now=NOW)
+    closed = [s.start for s in slots if not s.available]
+    assert closed == [
+        clinic(MONDAY, 9),
+        clinic(MONDAY, 9, 10),
+        clinic(MONDAY, 9, 20),
+    ]  # the booked half hour stays taken
+
+
+@pytest.mark.parametrize("minutes,gap", [(25, 0), (10, 7)])
+def test_only_the_listed_lengths_and_gaps_are_accepted(db, doctor, minutes, gap):
+    with pytest.raises(HTTPException) as caught:
+        scheduling.save_windows(
+            db, doctor.id, [WindowInput(0, time(9), time(11), 30)], appointment_minutes=minutes, gap_minutes=gap
+        )
+    assert caught.value.status_code == 422

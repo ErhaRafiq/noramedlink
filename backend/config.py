@@ -51,7 +51,7 @@ class Settings:
 
     # Files
     upload_dir: str = "uploads"
-    max_upload_mb: int = 10
+    max_upload_mb: int = 25  # phone photos and HEIC are often over 10 MB; the web proxy and Caddy allow a little more
 
     # Auth
     jwt_secret: str = ""  # empty: a random per-process secret (tokens die on restart)
@@ -82,6 +82,7 @@ class Settings:
     rate_limit_access_code: str = "10/minute"
     rate_limit_payment: str = "10/minute"
     rate_limit_symptoms: str = "20/minute"  # per IP: the public symptom checker
+    rate_limit_places: str = "30/minute"  # per doctor: address search and reverse lookup
     rate_limit_pmdc: str = "20/minute"  # per admin: lookups on the PMDC public register
     rate_limit_email: str = "5/minute"  # per IP: endpoints that cause an email (forgot password, resend)
     rate_limit_home_visit: str = "10/minute"  # per user: sending or searching for a home visit
@@ -114,8 +115,15 @@ class Settings:
     # MedGemma (services/medgemma_client.py): the physician summary's wording, written in the background by a model that
     # runs on this server (llama.cpp). Off by default; with it off nothing here is called and the summary is unchanged.
     medgemma_enabled: bool = False
+    # Address search for a doctor's clinic (services/geocoding.py). One provider behind one small service; OpenStreetMap
+    # Nominatim by default (no key). Only what the doctor types, or the spot they pick, is sent. Off in test runs.
+    geocoder_enabled: bool = True
+    geocoder_url: str = "https://nominatim.openstreetmap.org"
+    geocoder_user_agent: str = "NoraMedLink/1.0 (academic prototype; clinic address search)"
     medgemma_url: str = "http://127.0.0.1:8080"  # the llama.cpp server; refused unless it is on this machine or network
     medgemma_timeout_seconds: int = 300
+    # Reading a picture (X-ray, or a photo OCR could not read) on a CPU takes minutes, so it has its own, longer limit.
+    medgemma_image_timeout_seconds: int = 900
     medgemma_label: str = "AI-generated (MedGemma), not clinically validated"
     expo_push_url: str = "https://exp.host/--/api/v2/push/send"
     expo_access_token: str = ""
@@ -158,6 +166,9 @@ def load_settings() -> Settings:
         email_reply_to=env_str("EMAIL_REPLY_TO"),
         push_enabled=env_bool("PUSH_ENABLED", False),
         medgemma_enabled=env_bool("MEDGEMMA_ENABLED", False),
+        geocoder_enabled=env_bool("GEOCODER_ENABLED", True),
+        geocoder_url=env_str("GEOCODER_URL", Settings.geocoder_url),
+        geocoder_user_agent=env_str("GEOCODER_USER_AGENT", Settings.geocoder_user_agent),
         medgemma_url=env_str("MEDGEMMA_URL", Settings.medgemma_url),
         expo_access_token=env_str("EXPO_ACCESS_TOKEN", strip_quotes=True),
         app_timezone=env_str("APP_TIMEZONE", Settings.app_timezone),

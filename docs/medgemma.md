@@ -123,3 +123,29 @@ API and website. The compose profile limits the model container to 5.5 GB and 3 
   manufacturer. The model card says outputs are not intended to directly inform diagnosis or patient management and need independent
   verification. This use is a physician-facing rewording of rule-found facts, labelled, and read by a human.
 - The 4-bit file is a converted copy (a "Model Derivative"): it stays on our machines and is never committed or put in an image.
+
+## Reading pictures (X-rays and photos of reports)
+
+`google/medgemma-1.5-4b-it` can look at pictures, but llama.cpp needs a second file, the **vision projector** (`mmproj`), next to
+the weights. It is built once from the same official weights (never committed, never in an image):
+
+1. `backend\venv\Scripts\python.exe <llama.cpp b13077 source>\convert_hf_to_gguf.py backend\models\medgemma\medgemma-1.5-4b-it\hf --mmproj --outtype f16 --outfile backend\models\medgemma\mmproj-medgemma-1.5-4b-it-f16.gguf` (851 MB).
+2. Start the server with it: `llama-server -m medgemma-1.5-4b-it-Q4_K_M.gguf --mmproj mmproj-medgemma-1.5-4b-it-f16.gguf --host 127.0.0.1 --port 8080 -c 4096 -t 4 --parallel 1 --cache-ram 0`. `GET /props` must show `"vision": true`.
+3. **Live server:** copy the projector to `/opt/nora/models/`, then add `--mmproj /models/mmproj-medgemma-1.5-4b-it-f16.gguf` to the `llm` command in `deploy/docker-compose.yml`, raise `-c` to 4096 and `mem_limit` to about 6500m, and restart the `medgemma` profile. Do the copy first: the server will not start if the file named by `--mmproj` is missing, which would also stop the summary paragraph.
+
+How an upload is routed (`services/image_reading.py`, `routers/reports.py`):
+
+| File | Route |
+|---|---|
+| PDF, Word, or a photo OCR read well (25 or more letters and digits and 120+ or a score of 0.70+) | text pipeline only |
+| photo OCR read poorly | text pipeline, plus MedGemma reads the picture (`transcribe`); the patient may copy its text into the editor after checking it |
+| the patient chose "X-ray", or OCR found almost no text | picture only (`xray`): no text summary, `ocr_status` is `IMAGE` |
+
+Pictures are turned upright from EXIF, converted to RGB (HEIC is already stored as JPEG) and cut to 2000 px for OCR and 1024 px for
+the model (`services/image_prep.py`); contrast is raised only for a flat photo, never for an X-ray. The request is an OpenAI-style
+`image_url` data URI in the user message, with the system prompt "You are an expert radiologist." for X-rays. The reading runs in a
+background worker (CPU: about 1 to 2 minutes for an X-ray, 2 to 3 for a page of text) and is stored in
+`structured_data_json.image_reading` (`queued`, `reading`, `ready`, `rejected`, `failed`, `unavailable`). An X-ray answer is shown only
+if it has no definite-diagnosis or prescription wording (a disclaimer such as "cannot confirm" is fine); it is labelled "AI observation – not a
+diagnosis" and always ends with a doctor-review line. It is not fed into the clinical summary or the medication check. Only lengths and
+seconds are logged. The model is a general vision model, not a validated radiology tool.

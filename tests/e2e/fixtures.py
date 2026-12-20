@@ -142,6 +142,8 @@ def setup(out_file: Path) -> None:
         "patientHomeF": make_user("patient-home-f", "PATIENT"),
         # A doctor who has not set up home visits yet: the settings form and the empty card.
         "doctorHomeSetup": make_user("doctor-home-setup", "DOCTOR"),
+        # An approved doctor whose weekly hours and clinic location the tests set up through the profile page.
+        "doctorHours": make_user("doctor-hours", "DOCTOR"),
         # A female patient for the cycle tracking tests (the other patients have no sex recorded, so no cycle tracking).
         "cycleWoman": make_user("cycle-woman", "PATIENT"),
         "cycleWomanPhone": make_user("cycle-woman-phone", "PATIENT"),
