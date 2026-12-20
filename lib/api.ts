@@ -16,6 +16,9 @@ import type {
   CheckoutResponse,
   Payment,
   AppointmentBookingResponse,
+  Award,
+  DoctorStreaks,
+  PatientStreaks,
   AppointmentDoctor,
   AuthResponse,
   AuthUser,
@@ -878,6 +881,24 @@ export const api = {
       gender: search.gender,
     });
     return apiRequest<AppointmentDoctor[]>(path, { signal: init?.signal });
+  },
+  patientStreaks(init?: { signal?: AbortSignal }) {
+    return apiRequest<PatientStreaks>("/patient/gamification", { signal: init?.signal });
+  },
+  checkIn(appointmentId: number) {
+    return apiRequest<Award>(`/patient/appointments/${appointmentId}/check-in`, { method: "POST" });
+  },
+  doctorStreaks(init?: { signal?: AbortSignal }) {
+    return apiRequest<DoctorStreaks>("/doctor/gamification", { signal: init?.signal });
+  },
+  startVisit(appointmentId: number) {
+    return apiRequest<Award>(`/doctor/appointments/${appointmentId}/start-visit`, { method: "POST" });
+  },
+  completeVisit(appointmentId: number) {
+    return apiRequest<Award>(`/doctor/appointments/${appointmentId}/complete-visit`, { method: "POST" });
+  },
+  setLeaderboard(show: boolean) {
+    return apiRequest<{ show: boolean }>("/doctor/gamification/leaderboard", { method: "PUT", body: JSON.stringify({ show }) });
   },
   doctorSlots(doctorId: number, days = 7, init?: { signal?: AbortSignal }) {
     return apiRequest<SlotsResponse>(`/appointments/doctors/${doctorId}/slots?days=${days}`, { signal: init?.signal });

@@ -2526,6 +2526,7 @@ def run_tests() -> None:
     help_chat_checks()
     consultation_checks()
     diagnosis_checks()
+    gamification_checks()
 
 
 
@@ -3946,6 +3947,115 @@ def diagnosis_checks() -> None:
     create_grant(doc, pat, expires_in=timedelta(hours=-1))
     check("after the grant ends the doctor is refused again -> 403",
           call("GET", f"{base(pat)}/diagnoses", t_d).status_code == 403 and call("PUT", f"{base(pat)}/diagnoses/{did}", t_d, body).status_code == 403)
+
+
+def gamification_checks() -> None:
+    """Visit streaks and scores: server-side awards, windows, ownership, idempotency, freeze and day bonus."""
+    print("\n== visit streaks and scores ==")
+    pat = create_user("gm-patient", "PATIENT")
+    pat2 = create_user("gm-patient2", "PATIENT")
+    doc = create_user("gm-doctor", "DOCTOR")
+    doc2 = create_user("gm-doctor2", "DOCTOR")
+    adm = create_user("gm-admin", "ADMIN")
+    t_p, t_p2, t_d, t_d2, t_a = (token_for(i) for i in (pat, pat2, doc, doc2, adm))
+    now = datetime.now(timezone.utc)
+
+    def appt(patient: int, doctor: int, when: datetime, status: str = "BOOKED") -> int:
+        with engine.begin() as conn:
+            return conn.execute(text("insert into appointments (doctor_name, user_id, doctor_id, date, status, duration_minutes, payment_status, reason) values ('Dr gm', :p, :d, :w, :s, 10, 'PENDING', 'checkup') returning id"),
+                                {"p": patient, "d": doctor, "w": when, "s": status}).scalar()
+
+    for method, path in [("GET", "/api/backend/patient/gamification"), ("POST", "/api/backend/patient/appointments/1/check-in"),
+                         ("GET", "/api/backend/doctor/gamification"), ("POST", "/api/backend/doctor/appointments/1/start-visit"),
+                         ("POST", "/api/backend/doctor/appointments/1/complete-visit"), ("PUT", "/api/backend/doctor/gamification/leaderboard")]:
+        check(f"{method} {path.split('/backend/')[1]}: no token -> 401", call(method, path, None, {"show": True}).status_code == 401)
+    check("a doctor cannot use the patient routes -> 403", call("GET", "/api/backend/patient/gamification", t_d).status_code == 403
+          and call("POST", "/api/backend/patient/appointments/1/check-in", t_d).status_code == 403)
+    check("a patient cannot use the doctor routes -> 403", call("GET", "/api/backend/doctor/gamification", t_p).status_code == 403
+          and call("POST", "/api/backend/doctor/appointments/1/start-visit", t_p).status_code == 403
+          and call("POST", "/api/backend/doctor/appointments/1/complete-visit", t_p).status_code == 403)
+    check("an administrator has neither -> 403", call("GET", "/api/backend/patient/gamification", t_a).status_code == 403
+          and call("GET", "/api/backend/doctor/gamification", t_a).status_code == 403)
+
+    fresh = call("GET", "/api/backend/patient/gamification", t_p).json()
+    check("a new patient starts at zero with one streak freeze", fresh["score"] == 0 and fresh["streak"] == {"current": 0, "best": 0, "freezes": 1}
+          and fresh["level"]["level"] == 1 and fresh["leaderboard"] is None and len(fresh["badges"]) == 4 and not any(b["earned"] for b in fresh["badges"]))
+
+    # check-in
+    far = appt(pat, doc, now + timedelta(hours=3))
+    soon = appt(pat, doc, now + timedelta(minutes=10))
+    check("check-in before the window opens -> 409", call("POST", f"/api/backend/patient/appointments/{far}/check-in", t_p).status_code == 409)
+    check("another patient cannot check in to it -> 404", call("POST", f"/api/backend/patient/appointments/{soon}/check-in", t_p2).status_code == 404)
+    with engine.begin() as conn:
+        conn.execute(text("update patient_profiles set care_score = 140 where user_id = :u"), {"u": pat})
+    got = call("POST", f"/api/backend/patient/appointments/{soon}/check-in", t_p)
+    body = got.json() if got.status_code == 200 else {}
+    morning = body.get("morning")
+    check("check-in inside the window pays 50 (100 for a morning slot) plus the 25-point reward",
+          got.status_code == 200 and body["points_awarded"] == (100 if morning else 50) + 25, f"got {got.status_code} {got.text[:200]}")
+    check("the response carries totals, streak, level-up and badges for the screen",
+          body.get("score") == 140 + body.get("points_awarded", 0) and body["streak"]["current"] == 1 and body["level_up"] is True
+          and "first_visit" in body["new_badges"] and body["reward"]["kind"] == "points")
+    check("a second check-in is refused (never paid twice) -> 409", call("POST", f"/api/backend/patient/appointments/{soon}/check-in", t_p).status_code == 409)
+    check("the points are stored as events, once each",
+          scalar("select count(*) from points_events where user_id = :u and appointment_id = :a and type = 'checkin'", u=pat, a=soon) == 1)
+    summary = call("GET", "/api/backend/patient/gamification", t_p).json()
+    check("the summary matches the events", summary["score"] == body["score"] and summary["streak"]["current"] == 1
+          and any(d["kept"] and d["today"] for d in summary["week"]))
+    check("the totals can be recomputed from the events",
+          scalar("select coalesce(sum(points), 0) from points_events where user_id = :u", u=pat) == body["points_awarded"])
+
+    # a no-show uses the freeze, the next one resets the streak
+    gone1 = appt(pat, doc, now - timedelta(days=2))
+    check("the doctor marks a no-show", call("PUT", f"/api/backend/appointments/{gone1}", t_d, {"status": "NO_SHOW"}).status_code == 200)
+    after1 = call("GET", "/api/backend/patient/gamification", t_p).json()["streak"]
+    check("a no-show uses the streak freeze instead of resetting", after1 == {"current": 1, "best": 1, "freezes": 0}, f"got {after1}")
+    gone2 = appt(pat, doc, now - timedelta(days=1))
+    call("PUT", f"/api/backend/appointments/{gone2}", t_d, {"status": "NO_SHOW"})
+    after2 = call("GET", "/api/backend/patient/gamification", t_p).json()["streak"]
+    check("a second no-show with no freeze resets the streak to 0 (best is kept)", after2 == {"current": 0, "best": 1, "freezes": 0}, f"got {after2}")
+    call("PUT", f"/api/backend/appointments/{gone2}", t_d, {"status": "NO_SHOW"})
+    check("a no-show is settled once", call("GET", "/api/backend/patient/gamification", t_p).json()["streak"] == after2)
+
+    # doctor: start on time vs late, one at a time, complete, full day
+    a = appt(pat2, doc2, now + timedelta(minutes=5))
+    b = appt(pat2, doc2, now - timedelta(minutes=12))
+    check("another doctor cannot start the visit -> 404", call("POST", f"/api/backend/doctor/appointments/{a}/start-visit", t_d).status_code == 404)
+    check("complete before start -> 409", call("POST", f"/api/backend/doctor/appointments/{a}/complete-visit", t_d2).status_code == 409)
+    board = call("GET", "/api/backend/doctor/gamification", t_d2).json()
+    check("the queue lists today's visits with first names only", len(board["queue"]) == 2 and all("full_name" not in q and "email" not in q for q in board["queue"])
+          and board["day"] == {"total": 2, "seen": 0, "to_go": 2} and board["score"] == 0 and board["leaderboard"] == {"opted_in": False, "rows": []})
+    started = call("POST", f"/api/backend/doctor/appointments/{a}/start-visit", t_d2)
+    check("starting at or before the booked time pays 30 (on time)", started.status_code == 200 and started.json()["points_awarded"] == 30 and started.json()["on_time"] is True, f"got {started.text[:200]}")
+    check("only one visit can be in progress -> 409", call("POST", f"/api/backend/doctor/appointments/{b}/start-visit", t_d2).status_code == 409)
+    check("starting the same visit twice -> 409", call("POST", f"/api/backend/doctor/appointments/{a}/start-visit", t_d2).status_code == 409)
+    done_a = call("POST", f"/api/backend/doctor/appointments/{a}/complete-visit", t_d2)
+    check("completing pays 40 and shows the day is not finished yet", done_a.status_code == 200 and done_a.json()["points_awarded"] == 40 and done_a.json()["full_day"] is False)
+    check("completing twice -> 409 and never paid twice", call("POST", f"/api/backend/doctor/appointments/{a}/complete-visit", t_d2).status_code == 409
+          and scalar("select count(*) from points_events where user_id = :u and type = 'visit_complete'", u=doc2) == 1)
+    late = call("POST", f"/api/backend/doctor/appointments/{b}/start-visit", t_d2)
+    check("a late start pays nothing and subtracts nothing", late.status_code == 200 and late.json()["points_awarded"] == 0 and late.json()["on_time"] is False)
+    done_b = call("POST", f"/api/backend/doctor/appointments/{b}/complete-visit", t_d2)
+    body = done_b.json() if done_b.status_code == 200 else {}
+    check("finishing the last booked visit of the day pays 40 + 150 and raises the clinic streak",
+          body.get("points_awarded") == 190 and body.get("full_day") is True and body["clinic_streak"]["current"] == 1 and body["patients_seen"] == 2, f"got {done_b.text[:300]}")
+    check("the doctor's score is 30 + 40 + 0 + 40 + 150", call("GET", "/api/backend/doctor/gamification", t_d2).json()["score"] == 260)
+    check("the day is paid once", scalar("select count(*) from points_events where user_id = :u and type = 'full_day'", u=doc2) == 1)
+    check("no medical text is stored in the events", scalar("select count(*) from points_events where type not in ('book','checkin','early_bonus','milestone','reward','missed','visit_start_on_time','visit_start_late','visit_complete','full_day','day_missed')") == 0)
+
+    # an unfinished past day resets the clinic streak
+    old = appt(pat2, doc, now - timedelta(days=3))
+    summary = call("GET", "/api/backend/doctor/gamification", t_d).json()
+    check("a past day with an open booked visit ends the clinic streak", summary["clinic_streak"]["current"] == 0 and
+          scalar("select count(*) from points_events where user_id = :u and type = 'day_missed'", u=doc) == 1)
+    check("the open visit stays booked (nothing else was changed)", scalar("select status from appointments where id = :a", a=old) == "BOOKED")
+
+    # leaderboard
+    check("the leaderboard stays private until the doctor joins", call("GET", "/api/backend/doctor/gamification", t_d2).json()["leaderboard"]["rows"] == [])
+    check("a doctor joins the leaderboard", call("PUT", "/api/backend/doctor/gamification/leaderboard", t_d2, {"show": True}).json() == {"show": True})
+    rows = call("GET", "/api/backend/doctor/gamification", t_d2).json()["leaderboard"]["rows"]
+    check("the leaderboard shows a title and first name, a streak and points, nothing medical",
+          len(rows) >= 1 and rows[0]["name"].startswith("Dr. ") and set(rows[0]) == {"name", "streak", "points", "is_me", "rank"} and any(r["is_me"] for r in rows))
 
 
 def main() -> int:

@@ -10,6 +10,7 @@ import {
   Activity,
   Bell,
   CalendarDays,
+  CalendarCheck,
   ClipboardCheck,
   ClipboardList,
   Eye,
@@ -54,6 +55,7 @@ export const NAV_ITEMS: Array<{ id: string; label: string; icon: LucideIcon }> =
 export type CycleLink = { available: boolean; discreet: boolean };
 const CYCLE_HREF = "/dashboard/patient/cycle";
 const CARE_LINKS: Array<{ href: string; label: string; icon: LucideIcon }> = [
+  { href: "/dashboard/patient/appointments", label: "Appointments", icon: CalendarCheck },
   { href: "/dashboard/patient/diagnoses", label: "My diagnoses", icon: Stethoscope },
   { href: "/dashboard/patient/tests", label: "My tests", icon: ClipboardCheck },
 ];

@@ -30,6 +30,7 @@ from services import appointments as booking
 from services import scheduling
 from services.avatars import avatar_url
 from services.dashboard_access import ensure_otp_attempts_allowed, grant_access_by_otp, record_otp_attempt
+from services.gamification import service as gamification
 from services.profiles import split_list
 
 router = APIRouter(prefix="/appointments", tags=["appointments"])
@@ -418,6 +419,9 @@ def create_appointment(
 
     appointment = booking.create(db, current_user, doctor, aware(payload.date), payload.mode, reason, notes)
 
+    db.flush()
+    award = gamification.on_booked(db, appointment, current_user)
+
     dashboard_access_granted = False
     if patient_access_otp:
         dashboard_access_granted = (
@@ -437,6 +441,7 @@ def create_appointment(
         message=message,
         appointment=one_out(db, appointment),
         dashboard_access_granted=dashboard_access_granted,
+        award=award,
     )
 
 

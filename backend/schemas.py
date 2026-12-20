@@ -307,6 +307,8 @@ class AppointmentBookingResponse(BaseModel):
     message: str
     appointment: AppointmentOut
     dashboard_access_granted: bool = False
+    # Points earned for booking (visit-streak game); None when nothing was awarded.
+    award: dict[str, Any] | None = None
 
 
 class AppointmentDoctorOut(BaseModel):

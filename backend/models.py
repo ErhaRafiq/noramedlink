@@ -112,6 +112,11 @@ class PatientProfile(Base):
     date_of_birth: Mapped[date] = mapped_column(Date, nullable=False)
     gender: Mapped[str] = mapped_column(String(30), nullable=False)
     verification_status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    # Care score and visit streak (services/gamification). Totals are a cache of `points_events`.
+    care_score: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    current_streak: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    best_streak: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    streak_freezes: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
     # Contact and emergency details the patient keeps up to date (Module 1, FE-2).
     city: Mapped[str | None] = mapped_column(String(80), nullable=True)
     address: Mapped[str | None] = mapped_column(String(240), nullable=True)
@@ -145,6 +150,14 @@ class DoctorProfile(Base):
     specialization: Mapped[str] = mapped_column(String(120), nullable=False)
     hospital_name: Mapped[str] = mapped_column(String(180), nullable=False)
     verification_status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    # Doctor score and clinic-day streak (services/gamification). Totals are a cache of `points_events`.
+    doctor_score: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    clinic_streak: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    best_clinic_streak: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    patients_seen: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    show_on_leaderboard: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=expression.false(), nullable=False
+    )
     # Set by the doctor; what a patient pays online for one consultation (whole PKR). None: not set,
     # so the appointment cannot be paid online yet.
     consultation_fee: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -222,6 +235,10 @@ class Appointment(Base):
     mode: Mapped[str] = mapped_column(String(20), default="in_clinic", server_default="in_clinic", nullable=False)
     # The video-call link the doctor adds to an online appointment (https only); None until they do.
     meeting_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Check-in by the patient and start / finish by the doctor (services/gamification). The status itself is unchanged.
+    checked_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -1549,3 +1566,50 @@ class TestOrder(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+class PointsEvent(Base):
+    """One award in the visit-streak game. Totals are recomputed from these rows. One row per (user, type, appointment)
+    or (user, type, day), so an event can never be paid twice."""
+
+    __tablename__ = "points_events"
+    __table_args__ = (
+        Index("points_events_user_id_created_at_idx", "user_id", "created_at"),
+        Index(
+            "points_events_once_per_appointment_uq",
+            "user_id",
+            "type",
+            "appointment_id",
+            unique=True,
+            postgresql_where=text("appointment_id IS NOT NULL"),
+        ),
+        Index(
+            "points_events_once_per_day_uq",
+            "user_id",
+            "type",
+            "event_date",
+            unique=True,
+            postgresql_where=text("event_date IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    role: Mapped[str] = mapped_column(String(10), nullable=False)  # patient | doctor
+    appointment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("appointments.id", ondelete="SET NULL"), nullable=True
+    )
+    event_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    type: Mapped[str] = mapped_column(String(30), nullable=False)
+    points: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class UserBadge(Base):
+    __tablename__ = "user_badges"
+    __table_args__ = (UniqueConstraint("user_id", "badge_id", name="uq_user_badges_user_badge"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    badge_id: Mapped[str] = mapped_column(String(30), nullable=False)
+    earned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -515,6 +515,7 @@ export type AppointmentBookingResponse = {
   message: string;
   appointment: Appointment;
   dashboard_access_granted: boolean;
+  award?: Award | null;
 };
 
 export type DoctorOption = {
@@ -1737,3 +1738,97 @@ export type TestInput = {
 
 export type TestCatalogue = { items: Array<{ name: string; prep: string }>; note: string };
 export type CareSummary = { new_diagnoses: number; tests_to_do: number };
+
+/* Visit streaks and scores (backend/services/gamification). */
+export type StreakLevel = { level: number; floor: number; next: number | null; to_next: number | null; progress: number; name?: string };
+export type StreakDay = { date: string; label: string; kept: boolean; today: boolean };
+export type StreakBadge = { id: string; name: string; earned: boolean; earned_at: string | null };
+
+export type Award = {
+  points_awarded: number;
+  events: { type: string; points: number }[];
+  score: number;
+  level: StreakLevel;
+  level_up: boolean;
+  new_badges: string[];
+  streak?: { current: number; best: number; freezes: number };
+  milestone?: boolean;
+  reward?: { kind: "points" | "freeze"; points: number };
+  morning?: boolean;
+  on_time?: boolean;
+  full_day?: boolean;
+  clinic_streak?: number;
+  patients_seen?: number;
+};
+
+export type StreakNextVisit = {
+  id: number;
+  doctor_id: number | null;
+  doctor_name: string;
+  date: string;
+  mode: string;
+  reason: string | null;
+  checked_in: boolean;
+  can_check_in: boolean;
+  check_in_opens: string;
+  check_in_closes: string;
+  points: number;
+  morning: boolean;
+  seconds_until: number;
+};
+
+export type PatientStreaks =
+  | { available: false }
+  | {
+      available: true;
+      score: number;
+      level: StreakLevel;
+      streak: { current: number; best: number; freezes: number };
+      week: StreakDay[];
+      next_visit: StreakNextVisit | null;
+      book_with: { doctor_id: number; doctor_name: string } | null;
+      badges: StreakBadge[];
+      how_it_works: {
+        book: number;
+        check_in: number;
+        morning_extra: number;
+        milestones: number[];
+        milestone_bonus: number;
+        reward_points: number;
+        freeze_every: number;
+        check_in_window: string;
+      };
+    };
+
+export type QueueItem = {
+  id: number;
+  date: string;
+  patient_id: number;
+  patient_first_name: string;
+  reason: string | null;
+  mode: string;
+  state: "waiting" | "in_progress" | "done" | "no_show";
+  started_at: string | null;
+  can_start: boolean;
+  start_points: number;
+};
+
+export type DoctorStreaks =
+  | { available: false }
+  | {
+      available: true;
+      score: number;
+      level: StreakLevel & { name: string };
+      next_level_name: string | null;
+      level_names: string[];
+      clinic_streak: { current: number; best: number };
+      patients_seen: number;
+      day: { total: number; seen: number; to_go: number };
+      queue: QueueItem[];
+      week: StreakDay[];
+      badges: StreakBadge[];
+      leaderboard: { opted_in: boolean; rows: { rank: number; name: string; streak: number; points: number; is_me: boolean }[] };
+    };
+
+export type PatientStreaksReady = Extract<PatientStreaks, { available: true }>;
+export type DoctorStreaksReady = Extract<DoctorStreaks, { available: true }>;

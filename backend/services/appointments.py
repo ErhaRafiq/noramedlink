@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from models import Appointment, AppointmentReview, User
 from services import clock, email_outbox, notifications, payments
+from services.gamification import service as gamification
 from services.scheduling import SlotUnavailable, as_utc, find_open_slot
 
 FINAL_STATUSES = {"COMPLETED", "NO_SHOW", "CANCELLED"}
@@ -122,10 +123,12 @@ def cancel(db: Session, appointment: Appointment, patient: User, by_doctor: bool
 def finish(db: Session, appointment: Appointment, outcome: str) -> Appointment:
     """The doctor records that the visit happened (COMPLETED) or the patient did not come (NO_SHOW)."""
     _require_booked(appointment)
-    if as_utc(appointment.date) > clock.now():
+    if as_utc(appointment.date) > clock.now() and appointment.started_at is None:
         raise _conflict("This appointment has not started yet.")
     appointment.status = outcome
     notifications.visit_finished(db, appointment, outcome)
+    # Pays the visit (the caller's commit saves it); the award is kept for the screens that animate it.
+    appointment.gamification_result = gamification.on_finished(db, appointment, outcome)  # type: ignore[attr-defined]
     return appointment
 
 
