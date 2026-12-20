@@ -104,8 +104,7 @@ test.describe("weight and height", () => {
     const doctorContext = await browser.newContext();
     const doctorPage = await doctorContext.newPage();
     await signInAs(doctorPage, users.doctorWithAccess);
-    await doctorPage.goto("/dashboard/doctor");
-    await doctorPage.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await doctorPage.goto(`/dashboard/doctor/patients/${users.patient.id}/vitals`);
     const card = doctorPage.locator("#body-measurements");
     await expect(card.getByRole("heading", { name: new RegExp(`Weight and height: ${users.patient.fullName}`) })).toBeVisible({ timeout: 30_000 });
     // The doctor sees the category and the Asian-population note, and cannot touch the patient's reading.
@@ -136,8 +135,7 @@ test.describe("weight and height", () => {
   test("the medicine check says what weight it used and shows creatinine clearance for information only", async ({ page }) => {
     const { users } = fixtures();
     await signInAs(page, users.doctorWithAccess);
-    await page.goto("/dashboard/doctor");
-    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}/vitals`);
     const body = page.locator("#body-measurements");
     await expect(body.getByRole("heading", { name: /Weight and height:/ })).toBeVisible({ timeout: 30_000 });
     const form = body.getByRole("form", { name: "Add a reading" });
@@ -145,6 +143,7 @@ test.describe("weight and height", () => {
     await form.getByRole("button", { name: "Save reading" }).click();
     await expect(body.getByRole("region", { name: "Latest weight and height" }).getByText("71 kg")).toBeVisible();
 
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}/medicines`);
     const card = page.locator("#prescribe");
     await card.getByRole("combobox", { name: "Add a medicine" }).fill("glucophag");
     await card.getByRole("option", { name: /Glucophage/ }).click();

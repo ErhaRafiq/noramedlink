@@ -88,7 +88,7 @@ test.describe("home visits: the doctor's side", () => {
 
   test("with nothing waiting, the card says so and links to the settings", async ({ page }) => {
     await signInAs(page, fixtures().users.doctorHomeSetup);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/home-visits");
     const card = page.locator("#home-visits");
     await expect(card.getByRole("heading", { name: "Home visits" })).toBeVisible({ timeout: 30_000 });
     await expect(card.getByText("No home visit requests right now")).toBeVisible();
@@ -99,7 +99,7 @@ test.describe("home visits: the doctor's side", () => {
     const { users } = fixtures();
     const id = await patientRequests(users.patientHomeD);
     await signInAs(page, users.doctorHomeVisit);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/home-visits");
     const card = page.locator("#home-visits");
     const offer = card.getByRole("article", { name: "Home visit request waiting for you" });
     await expect(offer).toBeVisible({ timeout: 30_000 });
@@ -151,7 +151,7 @@ test.describe("home visits: the doctor's side", () => {
     const { users } = fixtures();
     const id = await patientRequests(users.patientHomeE);
     await signInAs(page, users.doctorHomeVisit);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/home-visits");
     const card = page.locator("#home-visits");
     const offer = card.getByRole("article", { name: "Home visit request waiting for you" });
     await expect(offer).toBeVisible({ timeout: 30_000 });
@@ -165,7 +165,7 @@ test.describe("home visits: the doctor's side", () => {
     const { users } = fixtures();
     const id = await patientRequests(users.patientHomeF);
     await signInAs(page, users.doctorHomeVisit);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/home-visits");
     const card = page.locator("#home-visits");
     await card.getByRole("article", { name: "Home visit request waiting for you" }).getByRole("button", { name: "Accept" }).click();
     const visit = card.getByRole("article", { name: `Home visit with ${users.patientHomeF.fullName}` });
@@ -184,7 +184,7 @@ test.describe("home visits: the doctor's side", () => {
     const { users } = fixtures();
     const id = await patientRequests(users.patientHomeE);
     await signInAs(page, users.doctorHomeVisit);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/home-visits");
     const card = page.locator("#home-visits");
     await card.getByRole("article", { name: "Home visit request waiting for you" }).getByRole("button", { name: "Accept" }).click();
     const visit = card.getByRole("article", { name: `Home visit with ${users.patientHomeE.fullName}` });
@@ -205,7 +205,7 @@ test.describe("home visits: the doctor's side", () => {
     const { users } = fixtures();
     const id = await patientRequests(users.patientHomeD);
     await signInAs(page, users.doctorHomeVisit);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/home-visits");
     const card = page.locator("#home-visits");
     await card.getByRole("article", { name: "Home visit request waiting for you" }).getByRole("button", { name: "Accept" }).click();
     const visit = card.getByRole("article", { name: `Home visit with ${users.patientHomeD.fullName}` });
@@ -231,7 +231,7 @@ test.describe("home visits: the doctor's side", () => {
     await page.getByRole("region", { name: "Clinic location" }).getByRole("button", { name: "Use my current location" }).click();
     await expect(page.getByRole("region", { name: "Clinic location" }).getByLabel("Address", { exact: true })).toBeVisible();
     await expectNoHorizontalScroll(page);
-    await page.goto("/dashboard/doctor");
+    await page.goto("/dashboard/doctor/home-visits");
     await expect(page.locator("#home-visits").getByRole("heading", { name: "Home visits" })).toBeVisible({ timeout: 30_000 });
     await expectNoHorizontalScroll(page);
   });

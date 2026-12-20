@@ -7,8 +7,7 @@ test.describe("consultation decision support", () => {
   test("a doctor enters symptoms, confirms a diagnosis and sees sourced medicine options; nothing is prescribed", async ({ page }) => {
     const { users } = fixtures();
     await signInAs(page, users.doctorWithAccess);
-    await page.goto("/dashboard/doctor");
-    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}/consultation`);
 
     const card = page.locator("#consultation");
     await expect(card.getByRole("heading", { name: `Consultation: ${users.patient.fullName}` })).toBeVisible({ timeout: 30_000 });
@@ -37,8 +36,7 @@ test.describe("consultation decision support", () => {
   test("@mobile the consultation card does not scroll sideways on a phone", async ({ page }) => {
     const { users } = fixtures();
     await signInAs(page, users.doctorWithAccess);
-    await page.goto("/dashboard/doctor");
-    await page.getByRole("button", { name: new RegExp(`${users.patient.fullName} \\d+ reports?`) }).click();
+    await page.goto(`/dashboard/doctor/patients/${users.patient.id}/consultation`);
     await expect(page.locator("#consultation").getByText("History from the record")).toBeVisible({ timeout: 30_000 });
     await expectNoHorizontalScroll(page);
   });

@@ -104,7 +104,7 @@ test.describe("link for an online visit (SRS FR-4.2)", () => {
 
     const doctorPage = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await signInAs(doctorPage, doctor);
-    await doctorPage.goto("/dashboard/doctor");
+    await doctorPage.goto("/dashboard/doctor/appointments");
     const item = doctorPage.locator("#appointments li").filter({ hasText: patient.fullName }).filter({ hasText: "Online" }).first();
     await expect(item).toBeVisible({ timeout: 30_000 });
     await item.getByLabel("Meeting link for this online visit").fill("http://meet.example.com/not-secure");

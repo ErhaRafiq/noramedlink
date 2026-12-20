@@ -1,5 +1,6 @@
 "use client";
 
+import { DOCTOR_NAV_GROUPS } from "@/lib/doctor-nav";
 import { HelpChat } from "@/components/help/HelpChat";
 import { Avatar } from "@/components/ui/avatar";
 import Link from "next/link";
@@ -42,7 +43,13 @@ function groupsFor(user: AuthUser, cycle: { available: boolean; discreet: boolea
     // Overview first, then the service pages (the reason a person is on these pages), then the rest of the dashboard.
     return [mine[0], { label: "Services", items: services }, ...mine.slice(1)];
   }
-  const home = user.role === "admin" ? "/admin" : "/dashboard/doctor";
+  if (user.role === "doctor") {
+    return [
+      ...DOCTOR_NAV_GROUPS.map((group) => ({ label: group.label, items: group.items.map(({ href, label, icon }) => ({ href, label, icon })) })),
+      { label: null, items: [{ href: "/notifications", label: "Notifications", icon: Bell }] },
+    ];
+  }
+  const home = "/admin";
   return [
     {
       label: null,
