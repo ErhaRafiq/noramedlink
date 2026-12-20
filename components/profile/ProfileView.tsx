@@ -18,6 +18,7 @@ import { AvailabilityEditor } from "./AvailabilityEditor";
 import { CloseAccountCard } from "./CloseAccountCard";
 import { ClinicLocationCard } from "./ClinicLocationCard";
 import { DoctorForm } from "./DoctorForm";
+import { FunEffectsCard } from "./FunEffectsCard";
 import { HomeVisitSettings } from "./HomeVisitSettings";
 import { PatientForm } from "./PatientForm";
 import { SecurityCard } from "./SecurityCard";
@@ -63,6 +64,7 @@ function ProfileContent({ role }: { role: "patient" | "doctor" | "admin" }) {
           {profile.doctor ? <AvailabilityEditor /> : null}
           {profile.doctor ? <ClinicLocationCard onSaved={() => { retry(); setLocationVersion((v) => v + 1); }} /> : null}
           {profile.doctor ? <HomeVisitSettings key={`hv-${locationVersion}`} /> : null}
+          <FunEffectsCard />
           <SecurityCard email={profile.account.email} />
           {role === "admin" ? null : <CloseAccountCard />}
         </div>

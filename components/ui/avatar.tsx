@@ -9,11 +9,13 @@ const SIZES = { sm: "h-8 w-8 text-xs", md: "h-10 w-10 text-sm", lg: "h-14 w-14 t
 
 function initials(name: string) {
   const parts = name
-    .replace(/^(dr\.?|mr\.?|mrs\.?|ms\.?)\s+/i, "")
+    .replace(/\[[^\]]*\]/g, " ") // a "[DEMO]" tag is not part of the name
+    .replace(/^\s*(dr\.?|mr\.?|mrs\.?|ms\.?)\s+/i, "")
     .split(/\s+/)
-    .filter(Boolean);
+    .filter((p) => /\p{L}/u.test(p));
   if (!parts.length) return "?";
-  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+  const letter = (p: string) => (p.match(/\p{L}/u)?.[0] ?? "").toUpperCase();
+  return letter(parts[0]) + (parts.length > 1 ? letter(parts[parts.length - 1]) : "");
 }
 
 /**

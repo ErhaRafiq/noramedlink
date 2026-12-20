@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /** Page width and padding shared by the standalone pages (doctors, payments, ...). */
-export function PageContainer({ children, className, narrow = false }: { children: ReactNode; className?: string; narrow?: boolean }) {
-  return <div className={cn("mx-auto w-full px-4 py-8 sm:px-6 lg:py-10", narrow ? "max-w-4xl" : "max-w-6xl", className)}>{children}</div>;
+/** `calm` switches the neon tap effects off inside (used on results and diagnoses). */
+export function PageContainer({ children, className, narrow = false, calm = false, neon }: { children: ReactNode; className?: string; narrow?: boolean; calm?: boolean; neon?: "pink" | "cyan" | "violet" | "lime" }) {
+  return <div data-calm={calm || undefined} data-neon={neon} className={cn("mx-auto w-full px-4 py-8 sm:px-6 lg:py-10", narrow ? "max-w-4xl" : "max-w-6xl", className)}>{children}</div>;
 }
 
 /** Eyebrow, title, description and optional actions at the top of a page. */

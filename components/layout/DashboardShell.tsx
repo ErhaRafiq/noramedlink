@@ -52,7 +52,7 @@ export function DashboardShell({
   }
 
   return (
-    <div className="min-h-screen bg-surface-page print:min-h-0 print:bg-white">
+    <div data-calm className="min-h-screen bg-surface-page print:min-h-0 print:bg-white">
       <aside className="site-chrome nm-sidebar fixed inset-y-3 left-3 z-30 hidden w-[248px] flex-col lg:flex">
         <NoraLogo inverse />
         <nav aria-label="Dashboard sections" className="mt-8 flex-1 space-y-1 overflow-y-auto">

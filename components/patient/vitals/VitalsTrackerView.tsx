@@ -1,7 +1,9 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { HeartBounce } from "@/components/fun/HeartBounce";
 import { PageContainer, PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -9,12 +11,12 @@ import { SkeletonCard } from "@/components/ui/skeleton";
 import { ErrorState, PageLoader } from "@/components/ui/spinner";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { useVitals } from "@/hooks/vitals/use-vitals";
-import { TRACKERS } from "@/lib/vitals";
 import type { VitalsKind } from "@/lib/types";
 import { PrivacyCard } from "./PrivacyCard";
 import { ReadingsHistory } from "./ReadingsHistory";
 import { ReadingToday, WeightToday } from "./TrackerToday";
 import { TrendCard } from "./TrendCard";
+import { VitalTiles } from "./VitalTiles";
 
 /** /dashboard/patient/vitals: blood pressure, blood sugar, weight and BMI, one tab each. */
 export function VitalsTrackerView() {
@@ -28,9 +30,16 @@ function VitalsContent() {
   const vitals = useVitals();
   const [kind, setKind] = useState<VitalsKind>("bp");
   const { overview } = vitals;
+  const [heart, setHeart] = useState(false);
+  const saved = async <T extends { ok: boolean }>(run: Promise<T>) => {
+    const result = await run;
+    if (result.ok) setHeart(true);
+    return result;
+  };
 
   return (
-    <PageContainer>
+    <PageContainer neon="pink">
+      <HeartBounce show={heart} onDone={() => setHeart(false)} />
       <PageHeader
         eyebrow="Health tracker"
         title="Blood pressure, sugar and weight"
@@ -46,27 +55,22 @@ function VitalsContent() {
       ) : (
         <div className="space-y-5">
           {overview.pregnancy_note ? <Alert tone="info">{overview.pregnancy_note}</Alert> : null}
-          <div role="tablist" aria-label="Choose a tracker" className="flex flex-wrap gap-2">
-            {TRACKERS.map((tracker) => (
-              <Button
-                key={tracker.kind}
-                role="tab"
-                id={`tab-${tracker.kind}`}
-                aria-selected={kind === tracker.kind}
-                aria-controls="tracker-panel"
-                variant={kind === tracker.kind ? "primary" : "secondary"}
-                size="sm"
-                onClick={() => setKind(tracker.kind)}
-              >
-                {tracker.label}
-              </Button>
-            ))}
+          <VitalTiles overview={overview} active={kind} onSelect={setKind} version={vitals.version} />
+          <div className="flex justify-end">
+            <Button
+              data-neon="pink"
+              size="lg"
+              icon={<Plus className="h-5 w-5" />}
+              onClick={() => document.querySelector<HTMLInputElement>("#tracker-panel form input")?.focus()}
+            >
+              Add reading
+            </Button>
           </div>
           <div id="tracker-panel" role="tabpanel" aria-labelledby={`tab-${kind}`} className="space-y-5">
             {kind === "weight" ? (
-              <WeightToday weight={overview.weight} pregnant={overview.pregnant} busy={vitals.busy} onAdd={vitals.addWeight} />
+              <WeightToday weight={overview.weight} pregnant={overview.pregnant} busy={vitals.busy} onAdd={(kg) => saved(vitals.addWeight(kg))} />
             ) : (
-              <ReadingToday key={`today-${kind}`} kind={kind} today={overview[kind]} busy={vitals.busy} onAdd={vitals.addReading} />
+              <ReadingToday key={`today-${kind}`} kind={kind} today={overview[kind]} busy={vitals.busy} onAdd={(input) => saved(vitals.addReading(input))} />
             )}
             <TrendCard key={`trend-${kind}`} kind={kind} version={vitals.version} />
             {kind !== "weight" ? <ReadingsHistory key={`history-${kind}`} kind={kind} version={vitals.version} busy={vitals.busy} onRemove={vitals.removeReading} /> : null}
