@@ -19,6 +19,8 @@ export default function PatientsLayout() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="[id]/index" options={{ title: "Patient record" }} />
       <Stack.Screen name="[id]/prescribe" options={{ title: "Prescribe" }} />
+      <Stack.Screen name="[id]/diagnoses" options={{ title: "Diagnoses" }} />
+      <Stack.Screen name="[id]/tests" options={{ title: "Suggested tests" }} />
     </Stack>
   );
 }
