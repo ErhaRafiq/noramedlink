@@ -136,6 +136,31 @@ async def test_an_overloaded_gemini_model_falls_back_to_the_next_newest_flash_mo
     assert ai_client._gemini_model_override == {}
 
 
+@pytest.mark.anyio
+async def test_an_over_quota_model_falls_back_to_the_stable_latest_name(provider_api, monkeypatch):
+    monkeypatch.setattr(ai_client, "_gemini_flash_models", None)
+    monkeypatch.setattr(ai_client, "_gemini_model_override", {})
+    state, calls, use = provider_api
+    use("AIzaSyTestKey")
+    listed = ["gemini-2.5-flash", "gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if not path.endswith(":generateContent"):
+            models = [{"name": f"models/{n}", "supportedGenerationMethods": ["generateContent"]} for n in listed]
+            return httpx.Response(200, json={"models": models})
+        if "gemini-flash-lite-latest" in path:
+            return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "A blood test."}]}}]})
+        status = 404 if "2.5" in path else 429
+        return httpx.Response(status, json={"error": {"message": "no"}})
+
+    state["handler"] = handler
+    result = await generate_text("i", "p")
+    assert result.ok and result.text == "A blood test."
+    last = [c for c in calls if c.url.path.endswith(":generateContent")][-1]
+    assert "gemini-flash-lite-latest" in last.url.path
+
+
 @pytest.mark.parametrize(
     "text",
     ['{"status": "ok"}', '```json\n{"status": "ok"}\n```', 'Here you go: {"status": "ok"} thanks'],
