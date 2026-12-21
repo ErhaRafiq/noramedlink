@@ -47,37 +47,25 @@ async def summarize_with_optional_llm(
     """
     result = await generate_text(
         instructions=(
-            "You explain a medical report to a patient with no medical background. "
-            "Write 2 to 3 short sentences in total, in plain everyday English, "
-            "like a kind friend would say it. No headings, no lists, no bullet points.\n\n"
-            "How to find results that are out of range:\n"
-            "- If the report marks a result as high, low, abnormal, H, L or with "
-            "a star or arrow, use that.\n"
-            "- If it has no such mark, compare the value with the reference range "
-            "printed next to it in the report. Below the range means low, above "
-            "it means high.\n"
-            "- If a result has no mark and no reference range, leave it out. "
-            "Do not guess ranges from your own knowledge.\n\n"
-            "Sentence 1: say in simple words what kind of test this is.\n"
-            "Sentence 2: say which areas of health are high or low, grouped "
-            "together in everyday words (for example: 'Your blood sugar is a bit "
-            "above the normal range and your blood count is below it.'). If "
-            "everything is within range, say so. If the report gives no ranges to "
-            "compare with, say the report does not show normal ranges, so a "
-            "doctor should go over it.\n"
-            "Sentence 3 (optional): one short question they could ask their doctor.\n\n"
-            "Rules: use only what the report says. No medical terms, test names or "
-            "numbers. Do not say whether anything is serious, do not diagnose, do not "
-            "suggest treatment, and do not use words like alarming or worrying. "
-            "Plain text only. Do not add a disclaimer."
+            "You explain medical report text to a person with no medical or technical background, in plain, "
+            "warm, everyday English (aim for a 12-year-old's reading level).\n\n"
+            "Write these sections, each heading on its own line:\n"
+            "What this report is\n  One or two sentences about the kind of test and why it is usually done.\n"
+            "Your results explained\n  One short bullet (starting with '- ') per result: the test, its value "
+            "and unit exactly as written, and in simple words what the test measures.\n"
+            "What the report marks\n  Only results the report itself marks as high, low or abnormal; if none, "
+            "say so, and that this does not mean everything is normal.\n"
+            "Questions to ask your doctor\n  Two or three short questions.\n\n"
+            "Rules: use only values and words from the text; never invent, round, convert or correct a value. "
+            "Do not decide yourself whether a value is high, low or dangerous. Do not diagnose or suggest "
+            "treatment. Plain text only, no markdown symbols such as ** or #. About 300 words at most. "
+            "End with: This is not a medical diagnosis. Please consult a doctor."
         ),
-        prompt=f"Report category: {category or 'not selected'}\n\nReport text:\n"
-        f"{redact_identifiers(text[:12000], identity)}",
-        # max_tokens=120,
+        prompt=f"Report category: {category or 'not selected'}\n\nReport text:\n{redact_identifiers(text[:12000], identity)}",
     )
 
     if result.text:
-        summary = result.text.strip().replace("**", "").replace("#", "")
+        summary = result.text.strip()
         if numbers_not_in_source(summary, text):
             # A number that is not in the report must never reach the reader (AGENTS.md 6).
             fallback = rewrite_sections(build_rule_based_summary(text, category))
@@ -86,8 +74,9 @@ async def summarize_with_optional_llm(
                 "rule_based",
                 "The AI summary used numbers that are not in the report, so it was not shown.",
             )
-        final_text = f"{summary}\n\n{DISCLAIMER}"
-        return rewrite_sections(final_text), result.provider or "openai", None
+        if DISCLAIMER.lower() not in summary.lower():
+            summary = f"{summary}\n\n{DISCLAIMER}"
+        return rewrite_sections(summary), result.provider or "openai", None
 
     fallback = rewrite_sections(build_rule_based_summary(text, category))
     notice = fallback_notice(result.error)
