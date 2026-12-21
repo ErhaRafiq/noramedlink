@@ -166,8 +166,9 @@ def test_an_xray_is_read_and_stored_with_its_label(tmp_path, monkeypatch):
     state = image_reading.state_of(report)
     assert state["label"] == "AI observation – not a diagnosis" and "doctor should review" in state["text"]
     body = seen[0]
-    assert body["messages"][0]["content"] == "You are an expert radiologist."
-    assert body["messages"][1]["content"][0]["type"] == "image_url"
+    assert body["messages"][0]["content"] == image_reading.XRAY_SYSTEM
+    # the worked example comes before the picture; the picture is in the last message
+    assert body["messages"][-1]["content"][0]["type"] == "image_url"
     assert "stop" not in body  # a multi-paragraph answer is allowed for pictures
 
 
