@@ -47,21 +47,27 @@ async def summarize_with_optional_llm(
     """
     result = await generate_text(
         instructions=(
-            "You explain medical report text to a person with no medical or technical background, in plain, "
-            "warm, everyday English (aim for a 12-year-old's reading level).\n\n"
-            "Write these sections, each heading on its own line:\n"
-            "What this report is\n  One or two sentences about the kind of test and why it is usually done.\n"
-            "Your results explained\n  One short bullet (starting with '- ') per result: the test, its value "
-            "and unit exactly as written, and in simple words what the test measures.\n"
-            "What the report marks\n  Only results the report itself marks as high, low or abnormal; if none, "
-            "say so, and that this does not mean everything is normal.\n"
-            "Questions to ask your doctor\n  Two or three short questions.\n\n"
-            "Rules: use only values and words from the text; never invent, round, convert or correct a value. "
-            "Do not decide yourself whether a value is high, low or dangerous. Do not diagnose or suggest "
-            "treatment. Plain text only, no markdown symbols such as ** or #. About 300 words at most. "
+            "Explain this medical report to a patient in simple, calm, everyday English. "
+            "Use short sentences and no medical words. Keep it under 80 words.\n\n"
+            "Use exactly these three parts, each heading on its own line:\n"
+            "What this test is\n"
+            "  One sentence.\n"
+            "What to pay attention to\n"
+            "  Look only at results the report itself marks as high, low or abnormal. "
+            "Group them by what they relate to in the body (for example blood sugar, "
+            "kidneys, liver, blood cells) and mention each group in one short, plain "
+            "sentence, saying whether the report marks it high or low. Do not list "
+            "values or test names. If nothing is marked, say so, and that this does "
+            "not mean everything is normal.\n"
+            "Ask your doctor\n"
+            "  One short question.\n\n"
+            "Rules: use only what the report says. Do not decide yourself whether "
+            "anything is serious or dangerous, and do not use words like alarming or "
+            "worrying. Do not diagnose or suggest treatment. Plain text only, no ** or #.\n"
             "End with: This is not a medical diagnosis. Please consult a doctor."
         ),
-        prompt=f"Report category: {category or 'not selected'}\n\nReport text:\n{redact_identifiers(text[:12000], identity)}",
+        prompt=f"Report category: {category or 'not selected'}\n\nReport text:\n"
+        f"{redact_identifiers(text[:12000], identity)}",
     )
 
     if result.text:

@@ -17,7 +17,7 @@ type UploadQueue = ReturnType<typeof useUploadQueue>;
 export function UploadCard({ upload, onAllUploaded }: { upload: UploadQueue; onAllUploaded: () => void }) {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("all");
-  const [kind, setKind] = useState<"auto" | "document" | "xray">("auto");
+  const [kind, setKind] = useState<"auto" | "document" | "xray">("document");
   const [dragActive, setDragActive] = useState(false);
 
   const idleCount = upload.queue.filter((i) => i.step === "idle").length;
@@ -98,7 +98,8 @@ export function UploadCard({ upload, onAllUploaded }: { upload: UploadQueue; onA
               placeholder="Report title (optional)"
             />
             <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} aria-label="What are you uploading" className="form-field text-sm sm:col-span-2">
-              <option value="auto">What is it? Let Nora decide</option>
+              {/* "auto" (Let Nora decide) hidden: OCR auto-detection was misrouting scans with burned-in
+                  scanner text (dates, slice thickness) as readable documents instead of pictures. */}
               <option value="document">A report or prescription (text on paper)</option>
               <option value="xray">An X-ray or scan picture</option>
             </select>
