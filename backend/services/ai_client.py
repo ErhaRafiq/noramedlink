@@ -127,9 +127,9 @@ async def _ranked_gemini_flash_models(client: httpx.AsyncClient) -> list[str]:
             elif name in _GEMINI_ALIASES:
                 aliases.append(name)
     versions.sort(reverse=True)
-    # The numbered models come first; the stable "-latest" names are the last resorts, because each model has its own
-    # quota and demand (a busy or over-quota numbered model does not stop an alias from answering).
-    _gemini_flash_models = [name for _, name in versions] + [a for a in _GEMINI_ALIASES if a in aliases]
+    # The stable "-latest" names come first: the newest numbered models are often busy or over quota, and walking down
+    # a list of them one slow failure at a time can use up the whole request. Each model has its own quota and demand.
+    _gemini_flash_models = [a for a in _GEMINI_ALIASES if a in aliases] + [name for _, name in versions]
     return _gemini_flash_models
 
 
