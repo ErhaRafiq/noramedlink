@@ -104,6 +104,7 @@ def _check(response: httpx.Response, name: str) -> None:
 # also gives a fallback model to try, for this request only, when the current one is overloaded (503).
 _gemini_model_override: dict[str, str] = {}
 _gemini_flash_models: list[str] | None = None  # newest first; filled in once per process
+_GEMINI_ALIASES = ("gemini-flash-latest", "gemini-flash-lite-latest")
 
 
 async def _ranked_gemini_flash_models(client: httpx.AsyncClient) -> list[str]:
@@ -114,14 +115,21 @@ async def _ranked_gemini_flash_models(client: httpx.AsyncClient) -> list[str]:
         f"{GEMINI_URL}/models", params={"pageSize": 200}, headers={"x-goog-api-key": settings.ai_api_key}
     )
     versions = []
+    aliases = []
     if response.status_code == 200:
         for item in response.json().get("models", []):
             name = str(item.get("name", "")).removeprefix("models/")
+            if "generateContent" not in item.get("supportedGenerationMethods", []):
+                continue
             match = re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash", name)
-            if match and "generateContent" in item.get("supportedGenerationMethods", []):
+            if match:
                 versions.append((float(match.group(1)), name))
+            elif name in _GEMINI_ALIASES:
+                aliases.append(name)
     versions.sort(reverse=True)
-    _gemini_flash_models = [name for _, name in versions]
+    # The numbered models come first; the stable "-latest" names are the last resorts, because each model has its own
+    # quota and demand (a busy or over-quota numbered model does not stop an alias from answering).
+    _gemini_flash_models = [name for _, name in versions] + [a for a in _GEMINI_ALIASES if a in aliases]
     return _gemini_flash_models
 
 
@@ -137,12 +145,14 @@ async def _gemini(instructions: str, prompt: str, model: str | None = None, trie
                 "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8192},
             },
         )
-        if response.status_code in {404, 503} and model not in tried:
+        if response.status_code in {404, 429, 503} and model not in tried:
             ranked = await _ranked_gemini_flash_models(client)
             remaining = [name for name in ranked if name not in tried | {model}]
             if remaining:
                 replacement = remaining[0]
-                reason = "is retired" if response.status_code == 404 else "is overloaded (503)"
+                reason = {404: "is retired", 429: "is over its quota (429)"}.get(
+                    response.status_code, "is overloaded (503)"
+                )
                 logger.warning("Gemini model %s %s; trying %s instead.", model, reason, replacement)
                 if response.status_code == 404:
                     # Permanent: a retired model never comes back, so remember it for next time too.
