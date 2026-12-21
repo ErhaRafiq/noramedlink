@@ -55,15 +55,29 @@ XRAY_NOTE = "A doctor should review this image. This is an AI observation, not a
 TRANSCRIBE_LABEL = "Read from the photo by AI (MedGemma). Check every word and number against the original."
 ADVISORY = "AI-generated, advisory, verify with a clinician."
 
-XRAY_SYSTEM = "You are an expert radiologist."
+XRAY_SYSTEM = (
+    "You describe the visible contents of medical images for a patient's saved health record. Describing what is "
+    "visible is your job here and is expected; you are not being asked to diagnose, treat or give medical advice. "
+    "A clinician reviews every note you write afterward."
+)
 XRAY_PROMPT = (
-    "This picture is a medical image, for example an X-ray, that belongs to a patient. Write for the patient in plain, "
-    "everyday words.\n"
-    "1. Describe what you can see.\n"
-    "2. List possible issues, each with your confidence (low, medium or high).\n"
-    "3. Do not give a definite diagnosis. Do not suggest medicines or doses.\n"
-    "4. End by saying a doctor should review the image.\n"
-    "If the picture is not a medical image, or is too unclear to describe, say so instead."
+    "Write a short, plain-language note describing this picture for the patient's record.\n"
+    "1. Say what kind of image it is and the body part, if you can tell.\n"
+    "2. Describe visible structures and anything that stands out, each noted as slight, moderate or clear.\n"
+    "3. Never state a disease name as fact, a diagnosis, or a medicine or dose.\n"
+    "4. End with exactly: 'A doctor should review this image.'\n"
+    "If the picture is not a medical image, or too unclear to describe, say only that.\n"
+    "Write the note itself, with no other remarks."
+)
+# One earlier exchange, given to the model as style guidance (no picture attached to it): the text benchmark in
+# docs/medgemma.md found that a worked example reduced refusals and copy-the-facts answers more than instructions alone.
+XRAY_EXAMPLE: tuple[tuple[str, str], ...] = (
+    (
+        "[A knee X-ray was attached.]",
+        "This is an X-ray of a knee, viewed from the front. The bones appear aligned, and the joint space looks "
+        "roughly even on both sides. There is a faint irregular edge near the top of the shin bone (slight), which "
+        "could be a normal variation or something worth checking. A doctor should review this image.",
+    ),
 )
 TRANSCRIBE_SYSTEM = "You read photographed medical documents exactly as they are written."
 TRANSCRIBE_PROMPT = (
@@ -222,10 +236,12 @@ async def process(db: Session, report_id: int, transport: Any = None) -> str | N
             "describe it" if kind == "xray" else "read its text",
         )
         system, prompt = (XRAY_SYSTEM, XRAY_PROMPT) if kind == "xray" else (TRANSCRIBE_SYSTEM, TRANSCRIBE_PROMPT)
+        examples = XRAY_EXAMPLE if kind == "xray" else ()
         try:
             result = await medgemma_client.chat(
                 system,
                 prompt,
+                examples=examples,
                 images=[prepared.jpeg],
                 max_tokens=700 if kind == "xray" else 1500,
                 stop=None,
